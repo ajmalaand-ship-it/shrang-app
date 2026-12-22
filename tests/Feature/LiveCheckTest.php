@@ -35,7 +35,12 @@ final class LiveCheckTest extends TestCase
         $steps = implode('', array_map(fn ($n) => '<section data-step="'.$n.'"></section>', range(1, 6)));
         $pack = '<div class="sh-card credits-package"><div class="credits-package__name">Starter</div>';
         $price = '<div class="credits-package__price">$5</div>';
+        $offer = '<section id="song-offer"><h2>Next song</h2><a data-other-packs href="/credits">Packs</a>'
+            .'<form method="POST" action="/credits/buy"><input name="package_id" value="pack"><button>Buy</button></form></section>';
         $cases = [
+            ['Create', $offer, null],
+            ['Create', $offer.$choice, 'Create missing gated editor'],
+            ['Create', str_replace('package_id', 'empty', $offer), 'Create missing buy screen'],
             ['Studio', $actions.$card.'</div>', null],
             ['Studio', $actions.'</div>', $missing],
             ['Studio', $actions.str_replace('<div ', '<div hidden ', $card).'</div>', $missing],

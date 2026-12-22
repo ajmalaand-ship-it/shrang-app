@@ -54,9 +54,12 @@ with sync_playwright() as p:
         page.click('[data-choice="have"]')
         lines=('Evening rain and light again'+chr(10))*21
         page.fill('#create-v2-lyrics',lines)
-        for i in range(4): page.click('#create-v2-next')
+        for i in range(3): page.click('#create-v2-next')
         shot('long')
-        page.locator('[data-affordable]').first.locator('button').first.click()
+        page.locator('label:has([name=song_length][value="180"])').click()
+        expect(page.locator('#song-offer')).to_be_visible()
+        page.keyboard.press('Escape')
+        page.locator('label:has([name=song_length][value="30"])').click()
         expect(page.locator('#create-v2-word-warning')).to_be_visible()
         assert page.input_value('#create-v2-lyrics')==lines
         shot('warning')
@@ -69,9 +72,10 @@ with sync_playwright() as p:
         player.evaluate('el=>{window.original=el;el.loop=true;el.muted=true;return el.play()}')
         page.wait_for_function("original.currentTime>0")
         page.evaluate('window.editorState=document.querySelector("[data-song-rename]")')
-        with ctx.expect_page() as popup:
-            page.click('[data-invite=result]')
-        new=popup.value
+        new=ctx.new_page()
+        new.goto(origin+studio)
+        new.click('[name=full_song]')
+        new.click('[data-other-packs]')
         new.locator('form[action$="/credits/buy"] button').first.click()
         new.wait_for_url('**/__smoke/checkout')
         assert new.evaluate("JSON.parse(sessionStorage.getItem(Object.keys(sessionStorage).find(k=>k.startsWith('shrang.conversion.checkout.')))).source")== 'result'
@@ -98,7 +102,7 @@ with sync_playwright() as p:
         new.reload()
         assert new.evaluate("dataLayer.filter(e=>e[1]==='purchase_return').length")==0
         page.bring_to_front()
-        expect(page.locator('[data-another-song] a[href*="seconds=180"]')).to_have_count(1)
+        expect(page.locator('[data-another-song] a[href*="create"]')).to_have_count(1)
         expect(page.locator('[data-another-song]')).to_have_attribute('data-available','38')
         expect(page.locator('[data-reel-upgrade]')).to_have_attribute('data-paid','1')
         assert page.evaluate("original===document.querySelector('video') && !original.paused && editorState===document.querySelector('[data-song-rename]')")
@@ -117,7 +121,7 @@ with sync_playwright() as p:
         print('PASS one passive shortfall across tabs', flush=True)
         new.close()
         print('PASS cross-tab decline and consent restoration',flush=True)
-        case(4)
+        case(14)
         visit('/create?lang=ps&fresh=1&seconds=180')
         page.click('#create-v2-next')
         page.click('[data-choice="have"]')
@@ -136,14 +140,14 @@ with sync_playwright() as p:
         def snapshot(): return page.evaluate("JSON.parse(sessionStorage.getItem(document.querySelector('#create-v2').dataset.draftKey))")
         saved=snapshot()
         assert saved['style'] and saved['occasion']=='none' and saved['language']=='ps' and saved['lengths']['ps']=='180' and saved['voice']!='no_preference'
-        page.click('[data-invite=create]')
+        page.click('.sh-nav__credits-pill')
         buy()
         assert orders()['count']==3
         visit('/credits?cancelled=1')
         page.click('[data-return-draft]')
         expect(page.locator('#create-v2-song-submit')).to_be_visible()
         assert saved==snapshot(),[k for k in saved if snapshot().get(k)!=saved[k]]
-        page.click('[data-invite=create]')
+        page.click('.sh-nav__credits-pill')
         buy()
         visit('/__smoke/paid')
         page.wait_for_url('**/create*')

@@ -15,6 +15,7 @@ class CreateController extends Controller
     public function index(Request $request, AdminSettingsService $settings, CreditService $credits, LyricsLanguageDetector $detector): View
     {
         $user = $request->user();
+        $balance = $credits->spendableBalance($user);
         $createV2 = $request->query('mode') === 'bed' || $user->isAdmin() || $settings->createV2Enabled() || $request->session()->getOldInput('_studio_reuse') === true;
         $lastSongLanguage = $createV2 ? $user->lastSongLanguage() : null;
         $profile = LanguageService::interfaceProfile();
@@ -31,13 +32,22 @@ class CreateController extends Controller
                 || ($requestedStyle === 'recitation' && \App\Services\PromptService::canRecite($user, $prefilledSongLanguage)))
             ? $requestedStyle : null;
 
+        if ($balance < $credits->minimumSongCost()
+            || ($request->query('mode') === 'bed' && $balance < $settings->creditCost('bed'))) {
+            return view('pages.create.shortage', [
+                'defaultSongLanguage' => $defaultSongLanguage,
+                'prefilledStyle' => $prefilledStyle,
+                'songSpendable' => $balance,
+            ]);
+        }
+
         return view('pages.create.index', [
             'prefilledStyle' => $prefilledStyle,
             'legacySongCosts' => app(\App\Services\PricingService::class)->legacySongPrices(),
             'songCost' => $settings->songCreditCost(\App\Services\AI\LyriaModeResolver::song($settings->get('lyria_song_mode'),$defaultSongLanguage,null)['duration_seconds']),
             'songLengthCosts' => array_combine(array_keys(AdminSettingsService::SONG_LENGTH_COSTS), array_map(fn ($seconds) => $settings->songCreditCost($seconds), array_keys(AdminSettingsService::SONG_LENGTH_COSTS))),
             'bedCost' => $settings->creditCost('bed'),
-            'songSpendable' => $credits->spendableBalance($request->user()),
+            'songSpendable' => $balance,
             'autoCoverEnabled' => $settings->autoCoverEnabled(),
             'lyricsMax' => $settings->lyricsMaxChars(),
             'createV2' => $createV2,

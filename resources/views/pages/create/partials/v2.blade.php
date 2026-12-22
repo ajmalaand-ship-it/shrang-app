@@ -153,14 +153,11 @@
     <header class="create-v2__header">
         <button type="button" class="sh-btn sh-btn--ghost create-v2__back-arrow" id="create-v2-top-back" aria-label="{{ __('ui.common.back') }}"><svg class="sh-directional-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m14 5-7 7 7 7M7 12h14"/></svg></button>
         <h1 class="create-v2__title" id="create-v2-page-title">{{ __('ui.product.create_song') }}</h1>
-        @unless(app(\App\Services\CheckoutLocation::class)->blocked(request()))
-            <a data-invite="create" data-credit-route href="{{ route('credits', ['from'=>'create']) }}" class="create-v2__buy">{{ __('conversion.buy') }}</a>
-        @endunless
     </header>
     @include('pages.create.partials.step-help')
     <div class="create-v2__quote">
         <button type="button" class="sh-btn sh-btn--ghost sh-btn--sm" data-step-help aria-haspopup="dialog">{{ __('create_start.how_link') }}</button>
-        <span aria-live="polite" data-quote data-short="{{ __('conversion.short') }}" data-left="{{ __('conversion.left') }}" data-cost="{{ __('ui.studio_text_labels.cost') }}" data-bed="{{ __('ui.product.background_music') }}"></span>
+        <span hidden data-quote data-short="{{ __('conversion.short') }}" data-left="{{ __('conversion.left') }}" data-cost="{{ __('ui.studio_text_labels.cost') }}" data-bed="{{ __('ui.product.background_music') }}"></span>
         <div data-affordable hidden></div>
     </div>
     <nav class="create-v2__progress" aria-label="{{ __('ui.create_text_labels.create_progress') }}" id="create-v2-progress">
@@ -354,9 +351,6 @@
             <x-legal-creation-note />
         </fieldset>
     </form>
-    <div id="create-v2-credit-backdrop" class="create-v2__dialog-backdrop" hidden><section class="create-v2__dialog" style="max-height:90dvh;overflow-y:auto;" role="dialog" aria-modal="true" aria-labelledby="create-v2-credit-title" tabindex="-1"><span class="create-v2__dialog-handle" aria-hidden="true"></span><h2 id="create-v2-credit-title">{{ __('ui.create_v2_text_labels.not_enough_credits') }}</h2><dl><div><dt>{{ __('ui.create_v2.required') }}</dt><dd id="create-v2-credit-required"></dd></div><div><dt>{{ __('ui.credits.balance') }}</dt><dd id="create-v2-credit-balance">@if(app()->isLocale('ar')){{ \App\Services\ArabicCount::phrase('points', $songSpendable) }}@else{{ (\App\Services\LanguageService::interfaceProfile()['group_create_counts'] ?? false) ? \App\Services\InterfaceFormat::number($songSpendable) : $songSpendable }}{{ \App\Services\InterfaceFormat::countSeparator() }}{{ __('ui.home.credits_word') }}@endif</dd></div></dl><p data-dialog-short></p><div data-affordable hidden></div>
-        @include('pages.create.partials.credit-offer')
-        <button type="button" class="sh-btn sh-btn--ghost sh-btn--full" id="create-v2-credit-cancel">{{ __('ui.common.cancel') }}</button></section></div>
     <noscript><p class="sh-notice">{{ __('ui.create_v2_text_labels.enable_javascript_to_use_the_step_by') }}</p></noscript>
 </div>
 <script type="module" src="{{ asset('js/create-language-detector.js') }}?v={{ filemtime(public_path('js/create-language-detector.js')) }}"></script>

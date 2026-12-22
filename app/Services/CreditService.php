@@ -14,6 +14,11 @@ class CreditService
 {
     public function __construct(private readonly AdminSettingsService $settings) {}
 
+    public function minimumSongCost(): int
+    {
+        return min(array_map($this->settings->songCreditCost(...), array_keys(AdminSettingsService::SONG_LENGTH_COSTS)));
+    }
+
     public function spendableBalance(User $user): int
     {
         $held = CreditReservation::where('user_id', $user->id)

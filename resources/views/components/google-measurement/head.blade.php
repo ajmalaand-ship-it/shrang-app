@@ -26,7 +26,7 @@
     d.addEventListener('visibilitychange', syncConsent);
     w.addEventListener('storage', e => { if (e.key === 'shrang.measurement.changed') syncConsent(); });
     d.addEventListener('shrang:offers-updated', observeInvites);
-    const sources = ['create', 'home', 'result', 'pricing'];
+    const sources = ['create', 'home', 'result', 'pricing', 'studio', 'cover', 'version', 'length'];
     // Short-lived first-party suppression only. Neither the scope nor the timestamp goes to GA.
     const onceKey = 'shrang.journey.v1';
     const scope = @js(auth()->check() ? substr(hash_hmac('sha256', 'journey:'.auth()->id(), config('app.key')), 0, 20) : 'guest');
@@ -70,6 +70,9 @@
             const ttl = returned ? 86400000 : passive ? 1800000 : name === 'invite_selected' ? 0 : 2000;
             if (ttl && !claim(name + returned, source, ttl)) return;
             gtag('event', name, {surface:source});
+            if (['invite_visible','invite_selected'].includes(name) && ['create','studio','length','cover','version'].includes(source)) {
+                gtag('event', name + '_' + source, {surface:source});
+            }
         };
         if ((passive || returned) && w.navigator.locks) w.navigator.locks.request(onceKey, send).catch(() => {});
         else send();
@@ -88,7 +91,7 @@
     d.addEventListener('DOMContentLoaded', observeInvites);
     d.addEventListener('click', event => {
         const link = event.target.closest('[data-invite], [data-balance-link], [data-credit-offer] a');
-        if (link) w.shrangConversion('invite_selected', link.dataset.invite || 'create');
+        if (link && !link.closest('#song-offer')) w.shrangConversion('invite_selected', link.dataset.invite || 'create');
     });
     function signals(state) {
         return {

@@ -224,7 +224,7 @@ class AudioRegenerationFeedbackTest extends TestCase
     public function test_create_keeps_the_shared_insufficient_credit_message_and_does_not_dispatch(): void
     {
         Bus::fake();
-        $user = User::factory()->create(['credit_balance' => 0, 'is_active' => true]);
+        $user = User::factory()->create(['credit_balance' => 10, 'is_active' => true]);
 
         $response = $this->actingAs($user)->followingRedirects()->post(route('create.song'), ['visibility' => 'private',
             'submission_token' => (string) Str::uuid(),
@@ -238,7 +238,7 @@ class AudioRegenerationFeedbackTest extends TestCase
 
         $response
             ->assertOk()
-            ->assertSeeText('Insufficient credits. You need 13 credits but have 0.');
+            ->assertSeeText('Insufficient credits. You need 13 credits but have 10.');
         $this->assertDatabaseHas('generation_jobs', ['status' => 'failed']);
         $this->assertDatabaseHas('clips', ['status' => 'failed']);
         $this->assertDatabaseMissing('generation_jobs', ['status' => 'pending']);
@@ -252,7 +252,7 @@ class AudioRegenerationFeedbackTest extends TestCase
     {
         Bus::fake();
         Log::shouldReceive('warning')->once()->andThrow(new UnexpectedValueException('Synthetic logger failure'));
-        $user = User::factory()->create(['credit_balance' => 0, 'is_active' => true]);
+        $user = User::factory()->create(['credit_balance' => 10, 'is_active' => true]);
 
         $response = $this->actingAs($user)->post(route('create.song'), ['visibility' => 'private',
             'submission_token' => (string) Str::uuid(),
@@ -266,7 +266,7 @@ class AudioRegenerationFeedbackTest extends TestCase
 
         $response
             ->assertRedirect(route('create'))
-            ->assertSessionHasErrors(['credits' => 'Insufficient credits. You need 13 credits but have 0.']);
+            ->assertSessionHasErrors(['credits' => 'Insufficient credits. You need 13 credits but have 10.']);
         $this->assertDatabaseHas('generation_jobs', ['status' => 'failed']);
         $this->assertDatabaseHas('clips', ['status' => 'failed']);
         $this->assertDatabaseCount('credit_reservations', 0);
@@ -277,8 +277,9 @@ class AudioRegenerationFeedbackTest extends TestCase
     public function test_create_bed_keeps_insufficient_credit_submission_fail_closed(): void
     {
         Bus::fake();
-        $user = User::factory()->create(['credit_balance' => 0, 'is_active' => true]);
+        $user = User::factory()->create(['credit_balance' => 10, 'is_active' => true]);
 
+        app(\App\Services\AdminSettingsService::class)->set('credit_cost_bed', 12);
         $response = $this->actingAs($user)->post(route('create.bed'), [
             'submission_token' => (string) Str::uuid(),
             'title' => 'Synthetic background music',
@@ -289,7 +290,7 @@ class AudioRegenerationFeedbackTest extends TestCase
 
         $response
             ->assertRedirect(route('create'))
-            ->assertSessionHasErrors(['credits' => 'Insufficient credits. You need 5 credits but have 0.']);
+            ->assertSessionHasErrors(['credits' => 'Insufficient credits. You need 12 credits but have 10.']);
         $this->assertDatabaseHas('generation_jobs', ['status' => 'failed']);
         $this->assertDatabaseHas('clips', ['status' => 'failed']);
         $this->assertDatabaseCount('credit_reservations', 0);
@@ -314,29 +315,18 @@ class AudioRegenerationFeedbackTest extends TestCase
 
         $response
             ->assertOk()
-            ->assertViewHas('songCost', 13)
             ->assertViewHas('songSpendable', 0)
-            ->assertSee('data-mode="song"', false)
-            ->assertSee('data-action-cost="13"', false)
-            ->assertSee('data-credit-eligible="false"', false)
-            ->assertSee('data-mode="bed"', false)
-            ->assertSee('data-action-cost="5"', false)
-            ->assertSee('data-song-cost="13"', false)
-            ->assertSee('data-spendable-balance="0"', false)
-            ->assertSeeText('You need more credits')
-            ->assertSee('data-insufficient-description="Creating a song requires 13 credits. You currently have 0 credits."', false)
-            ->assertSee('data-insufficient-description="Creating background music requires 5 credits. You currently have 0 credits."', false)
+            ->assertDontSee('data-mode="song"', false)
+            ->assertDontSee('data-mode="bed"', false)
+            ->assertSeeText(__('offer.title'))
             ->assertSee('href="'.route('credits', ['from' => 'create']).'"', false)
-            ->assertSeeText('See all packs')
-            ->assertSeeText('Cancel')
-            ->assertSee('window.openCreateCreditDialog(', false)
-            ->assertSee('window.openCreateCreditDialog = function(description, cost)', false)
+            ->assertSeeText(__('offer.packs'))
+            ->assertSeeText(__('offer.later'))
             ->assertDontSee('name="package_id"', false)
             ->assertDontSee('window.confirm', false)
             ->assertDontSee('window.alert', false);
 
-        self::assertSame(1, substr_count($response->getContent(), 'function selectCreateModeFromCard(card)'));
-        self::assertSame(1, substr_count($response->getContent(), 'window.openCreateCreditDialog = function(description, cost)'));
+        self::assertSame(1, substr_count($response->getContent(), 'id="song-offer"'));
     }
 
     public function test_create_page_keeps_sufficient_credit_submission_usable_and_transparent(): void
@@ -347,9 +337,9 @@ class AudioRegenerationFeedbackTest extends TestCase
             ->assertOk()
             ->assertViewHas('songCost', 13)
             ->assertViewHas('songSpendable', 20)
-            ->assertSeeText('Your balance: 20 credits')
+            ->assertDontSeeText('Your balance: 20 credits')
             ->assertSee('type="submit" class="sh-btn sh-btn--primary sh-btn--full create-submit-btn"', false)
-            ->assertSee('id="create-credit-dialog-backdrop" class="studio-dialog-backdrop" hidden', false);
+            ->assertSee('<dialog id="song-offer"', false);
     }
 
     public function test_create_entry_compares_each_action_cost_against_the_same_spendable_balance(): void

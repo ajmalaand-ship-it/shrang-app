@@ -134,7 +134,7 @@ final class ReelWatermarkTest extends TestCase
         $create = route('create', ['lang' => 'ar', 'fresh' => 1]);
         $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()
             ->assertSeeInOrder(['studio-next-title', 'data-open-reel', 'data-open-cover', 'data-another-song'], false)
-            ->assertSee($create)->assertSeeText('You have 13 credits — enough for about 1 more song.');
+            ->assertSee($create)->assertDontSeeText('You have 13 credits — enough for about 1 more song.');
         $this->get($create)->assertOk()->assertSee('data-choice-screen', false)
             ->assertSee('name="language" value="ar" checked', false)->assertDontSeeText('Test words');
         $owner->update(['credit_balance' => 22]);
@@ -142,26 +142,30 @@ final class ReelWatermarkTest extends TestCase
             'job_class' => \App\Jobs\GenerateSongJob::class, 'status' => 'done', 'ai_provider' => 'test']);
         $this->get(route('progress.show', $job))->assertOk()
             ->assertSeeInOrder(['data-another-song', 'data-open '], false)
-            ->assertSee($create)->assertSeeText('You have 14 credits — enough for about 2 more songs.');
+            ->assertSee($create)->assertDontSeeText('You have 14 credits — enough for about 2 more songs.');
         $this->assertDatabaseCount('credit_transactions', 0);
         $this->assertDatabaseHas('credit_reservations', ['amount' => 8, 'status' => 'held']);
         self::assertSame(22, $owner->fresh()->credit_balance);
     }
 
-    public function test_another_song_links_to_local_pricing_and_never_appears_on_failed_or_bed_pages(): void
+    public function test_another_song_offers_localized_credits_and_never_appears_on_failed_or_bed_pages(): void
     {
         $owner = $this->owner();
+        $pack = \App\Models\CreditPackage::create(['name'=>'Starter', 'credits'=>100, 'price_cents'=>500, 'currency'=>'USD', 'is_active'=>true]);
         $owner->update(['credit_balance' => 2]);
         $clip = $this->ready($owner);
         $url = route('studio.show', $clip);
-        $this->actingAs($owner)->get($url)->assertOk()->assertSeeText('Get more credits')
-            ->assertDontSeeText('Make another song');
+        $this->actingAs($owner)->get($url)->assertOk()->assertSeeText(__('offer.free'))
+            ->assertSeeText('Make another song');
+        \App\Models\PaymentOrder::create(['status'=>'paid','paid_at'=>now(),'user_id'=>$owner->id,
+            'credit_package_id'=>$pack->id,'amount_cents'=>500,'currency'=>'USD','purchased_credits'=>100,'package_name_snapshot'=>'Starter']);
+        $this->get($url)->assertOk()->assertSeeText(__('offer.paid'))->assertDontSeeText(__('offer.free'));
         foreach (['ps', 'ar', 'ur', 'fa', 'fa-ir'] as $locale) {
             app(\App\Services\LanguageService::class)->setInterfaceEnabled($locale, true);
             $owner->forceFill(['preferred_language' => $locale])->save();
             $this->get($url)->assertOk()->assertSee('dir="rtl"', false)
-                ->assertSee('href="'.route('interface.'.$locale.'.pricing').'"', false)
-                ->assertSeeText(__('studio_design.more_credits', [], $locale));
+                ->assertSee('data-get-credits', false)
+                ->assertSeeText(__('offer.get', [], $locale));
         }
         $clip->mediaAssets()->where('type', 'song_audio')->update(['type' => 'bed_audio']);
         $this->get($url)->assertOk()->assertDontSee('data-another-song', false);

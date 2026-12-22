@@ -263,6 +263,32 @@ class PricingTest extends TestCase
         }
     }
 
+    public function test_song_offer_gates_entry_and_preserves_short_and_unverified_paths(): void
+    {
+        $this->app->instance(\App\Services\GeoLiteCountry::class, $this->fakeCheckoutCountry());
+        $this->get('/create')->assertRedirect();
+        $member = $this->owner(0);
+        $this->actingAs($member);
+        $pack = CreditPackage::create(['name'=>'Small', 'credits'=>90, 'price_cents'=>425, 'currency'=>'USD', 'is_active'=>true]);
+        CreditPackage::create(['name'=>'Starter', 'credits'=>200, 'price_cents'=>800, 'currency'=>'USD', 'is_active'=>true]);
+        app(\App\Services\AdminSettingsService::class)->set('create_v2_enabled', 1);
+        foreach (['/create', '/create?lang=ps&style=ghazal', '/create?mode=bed'] as $path) {
+            $this->get($path)->assertOk()->assertSee($pack->id)->assertDontSee('id="create-v2"', false)
+                ->assertSeeText('Your next song is one step away')->assertSeeText('about 9 full songs')
+                ->assertSeeText('Buy for $4.25')->assertDontSee('<dialog id="song-offer"', false);
+        }
+        foreach (['create.song','create.bed'] as $action) {
+            $this->post(route($action))->assertRedirect(route('create'));
+        }
+        $this->assertDatabaseCount('generation_jobs', 0);
+        $member->forceFill(['email_verified_at'=>null, 'signup_bonus_status'=>'pending'])->save();
+        $this->get('/create')->assertOk()->assertSeeText('Verify your email')->assertDontSee($pack->id)
+            ->assertDontSeeText('Your next song is one step away');
+        $member->forceFill(['email_verified_at'=>now(), 'credit_balance'=>app(\App\Services\CreditService::class)->minimumSongCost()])->save();
+        $this->get('/create')->assertOk()->assertSee('id="create-v2"', false)
+            ->assertSee('<dialog id="song-offer"', false)->assertDontSee('class="create-v2__buy"', false);
+    }
+
     public function test_low_balance_recommends_starter_then_last_paid_active_pack(): void
     {
         $this->app->instance(\App\Services\GeoLiteCountry::class, $this->fakeCheckoutCountry());
@@ -271,7 +297,7 @@ class PricingTest extends TestCase
         $creator = CreditPackage::create(['name' => 'Creator', 'sort_order' => 1] + $pack);
         $starter = CreditPackage::create(['name' => 'Starter', 'sort_order' => 2] + $pack);
         $this->actingAs($member)->get('/create')->assertOk()->assertSee('data-credit-offer', false)
-            ->assertSee($starter->id)->assertDontSee($creator->id)->assertSee(__('checkout.all_packs'));
+            ->assertSee($starter->id)->assertDontSee($creator->id)->assertSee(__('offer.packs'));
         $order = ['user_id' => $member->id, 'credit_package_id' => $creator->id, 'amount_cents' => 500,
             'currency' => 'USD', 'purchased_credits' => 100, 'package_name_snapshot' => 'Creator'];
         $paid = \App\Models\PaymentOrder::create(['status' => 'paid', 'paid_at' => now()] + $order);

@@ -20,8 +20,9 @@
                 const path = @js(request()->query('from') === 'create')
                     ? sessionStorage.getItem(@js('shrang.createOrigin.'.auth()->id()))
                     : saved?.expires > Date.now() ? saved.url : null;
-                if (['/create', '/fa-ir/create'].includes(path)) {
-                    link.href = path + '#resume-create';
+                const target = path && new URL(path, location.origin);
+                if (target && target.origin === location.origin && ['/create', '/fa-ir/create'].includes(target.pathname)) {
+                    link.href = target.href + '#resume-create';
                     link.hidden = false;
                 }
                 @if($checkoutStatus === 'confirmed' || request()->boolean('cancelled'))
@@ -51,7 +52,13 @@
                         if (!entry || entry.pack !== @js($confirmedPackage) || entry.expires < Date.now()) return;
                         sessionStorage.removeItem(key);
                         const target = new URL(entry.url, location.origin);
-                        if (target.origin === location.origin && ['/create', '/fa-ir/create'].includes(target.pathname)) {
+                        if (target.origin !== location.origin) return;
+                        if (/^\/(?:fa-ir\/)?studio\/[a-f0-9-]{36}$/i.test(target.pathname)) {
+                            sessionStorage.setItem(key+'.ready', target.pathname);
+                            location.replace(target.href);
+                        } else if (['/create', '/fa-ir/create'].includes(target.pathname)) {
+                            sessionStorage.setItem(key+'.ready', target.pathname);
+                            target.searchParams.delete('fresh');
                             target.hash = 'resume-create';
                             location.replace(target.href);
                         }

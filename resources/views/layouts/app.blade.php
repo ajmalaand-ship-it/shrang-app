@@ -51,6 +51,18 @@
             </div>
         @endif
         @include('partials.gift-cards')
+        @auth
+            <p hidden id="credits-ready" role="status" class="sh-notice sh-notice--success">{{ __('offer.ready') }}</p>
+            <script>
+                try {
+                    const key = @js('shrang.returnToCreate.'.auth()->id().'.ready');
+                    if (sessionStorage.getItem(key) === location.pathname) {
+                        sessionStorage.removeItem(key);
+                        document.getElementById('credits-ready').hidden = false;
+                    }
+                } catch {}
+            </script>
+        @endauth
         @yield('content')
     </main>
     @include('components.footer')
@@ -98,5 +110,8 @@ document.addEventListener('DOMContentLoaded', function() {
     @include('components.dialogs')
     <script src="{{ asset('js/shrang-select.js') }}?v={{ filemtime(public_path('js/shrang-select.js')) }}" defer></script>
 @includeWhen(\App\Services\GoogleMeasurement::enabled() && ! request()->is('admin', 'admin/*'), 'components.google-measurement.banner')
+@auth
+    @includeUnless(isset($fullOffer), 'pages.create.partials.credit-offer')
+@endauth
 </body>
 </html>

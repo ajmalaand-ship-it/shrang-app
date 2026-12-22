@@ -20,6 +20,26 @@ class CreditPackage extends Model
         'is_active' => 'boolean',
     ];
 
+    public static function songOffer(User $user): ?array
+    {
+        $preferred = self::recommendedFor($user);
+        if (!$preferred) return null;
+
+        $package = self::where('is_active', true)->where('currency', $preferred->currency)
+            ->where('price_cents', '>', 0)->where('credits', '>', 0)
+            ->orderBy('price_cents')->orderByRaw('CASE WHEN id = ? THEN 0 ELSE 1 END', [$preferred->id])->orderBy('sort_order')->first();
+        if (!$package) return null;
+
+        $cost = app(\App\Services\AdminSettingsService::class)->songCreditCost(180);
+        $price = \App\Services\InterfaceFormat::price($package->price_cents, $package->currency);
+        return [
+            'package' => $package,
+            'credits' => \App\Services\ArabicCount::points($package->credits, 'ui.home.credits_word', group: true),
+            'price' => in_array(app()->getLocale(), ['ar','fa','fa-ir','ps','ur'], true) ? "\u{2066}{$price}\u{2069}" : $price,
+            'n' => \App\Services\InterfaceFormat::number(intdiv($package->credits, max(1, $cost))),
+        ];
+    }
+
     public static function recommendedFor(User $user): ?self
     {
         if (! \Illuminate\Support\Facades\Schema::hasTable('credit_packages')) {

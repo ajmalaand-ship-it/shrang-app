@@ -243,16 +243,13 @@ with sync_playwright() as p:
         for field, number in [('language',1),('lyrics',2),('style',3),('creative_direction',3),('voice',4),('song_length',5),('title',6)]:
             page.goto('https://wizard.test/error/' + field); step(number)
             expect(page.locator('.create-v2__server-error')).to_be_visible()
-        # A genuine low-balance rendered fixture exercises every cost in the bottom sheet.
-        reset('/poor'); review(30)
-        for seconds, cost in [(30,6),(60,8),(180,10)]:
-            go(5); page.locator(f'.create-v2__option-card:has([value="{seconds}"])').click(); page.locator('#create-v2-next').click(); step(6)
-            before = len(submissions); page.locator('#create-v2-song-submit').click()
-            expect(page.locator('#create-v2-credit-backdrop')).to_be_visible()
-            expect(page.locator('#create-v2-credit-required')).to_have_text(f'{cost} credits')
-            assert len(submissions) == before
-            if seconds == 180: page.screenshot(path=str(evidence / f'wizard-{width}-insufficient.png'), full_page=True)
-            page.keyboard.press('Escape'); expect(page.locator('#create-v2-credit-backdrop')).to_be_hidden()
+        # A member below every length sees no wizard or submission controls.
+        before = len(submissions)
+        page.goto('https://wizard.test/poor')
+        expect(page.locator('section#song-offer')).to_be_visible()
+        expect(page.locator('#create-v2-wizard')).to_have_count(0)
+        assert len(submissions) == before
+        page.screenshot(path=str(evidence / f'wizard-{width}-insufficient.png'), full_page=True)
         # Existing Bed route uses the same form, with song controls disabled.
         reset(); page.locator('[data-start-bed]').click()
         expect(page.locator('#create-v2-bed')).to_be_visible(); page.reload()

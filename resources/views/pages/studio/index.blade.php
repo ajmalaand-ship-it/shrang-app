@@ -213,7 +213,7 @@ $coverDefaults = session('progress_cover', []);
                             <button name="full_song" value="1" class="studio-next-action">@include('pages.studio.partials.icon', ['icon' => 'plus']) {{ __('checkout.make_full') }}</button>
                         </form>
                     @endif
-                    <a href="#studio-cover" class="studio-next-action" data-open-cover>
+                    <a href="#studio-cover" class="studio-next-action" data-open-cover data-change-kind="studio-cover" data-charge="{{ $freeRetry ? 0 : $coverNewCost }}">
                         @include('pages.studio.partials.icon', ['icon' => 'picture']) {{ __('reel_photo.cover') }}
                     </a>
                     @if($sendAsset)
@@ -241,7 +241,7 @@ $coverDefaults = session('progress_cover', []);
                     <div class="reel-invite">
                         {{ __('reel_photo.gentle') }}
                         <button type="button" class="sh-btn sh-btn--ghost" data-clean-download data-template="{{ $originalTemplate }}"
-                            data-first="{{ $original['opening_line_1'] ?? '' }}" data-second="{{ $original['opening_line_2'] ?? '' }}">{{ __('ui.create_v2.buy_credits') }}</button>
+                            data-first="{{ $original['opening_line_1'] ?? '' }}" data-second="{{ $original['opening_line_2'] ?? '' }}">{{ __('offer.packs') }}</button>
                     </div>
                 @endunless
             @endif
@@ -317,13 +317,13 @@ $coverDefaults = session('progress_cover', []);
             ])
         @endif
         @include('pages.studio.partials.change-card', [
-            'panel' => 'studio-cover', 'title' => __('ui.covers.new_cover'), 'icon' => 'picture',
+            'charge' => $freeRetry ? 0 : $coverNewCost, 'panel' => 'studio-cover', 'title' => __('ui.covers.new_cover'), 'icon' => 'picture',
             'description' => __('ui.song_studio.cover_options'),
             'price' => $creditLabel($freeRetry ? 0 : $coverNewCost),
         ])
         @if($canRegenerate)
             @include('pages.studio.partials.change-card', [
-                'panel' => 'studio-audio-regenerate', 'title' => __('ui.song_studio.new_version'), 'icon' => 'refresh',
+                'charge' => $regenerationCost, 'panel' => 'studio-audio-regenerate', 'title' => __('ui.song_studio.new_version'), 'icon' => 'refresh',
                 'description' => __('ui.song_studio.version_options'), 'price' => $creditLabel($regenerationCost),
             ])
         @endif
@@ -332,9 +332,7 @@ $coverDefaults = session('progress_cover', []);
             @include('pages.studio.partials.change-card', [
                 'title' => __('studio_design.reuse_title'), 'icon' => 'plus',
                 'description' => __('studio_design.reuse_description'),
-                'price' => app()->isLocale('ar')
-                    ? __('studio_design.from_price', ['credits' => \App\Services\ArabicCount::points($reuseCost, 'ui.home.credits_word')])
-                    : \App\Services\ArabicCount::label('studio_design.from_price', ['credits' => $reuseCost]),
+                'price' => '',
             ])
         @endif
     </div>
@@ -555,7 +553,7 @@ $coverDefaults = session('progress_cover', []);
                             && $songLength === 180
                             && ! app(\App\Services\AdminSettingsService::class)->threeMinuteAllowed((string) $clip->language);
                     @endphp
-                    <button id="audio-regeneration-open" @disabled($regenerationCost===null || $threeMinuteRestricted) type="button" class="sh-btn sh-btn--primary sh-btn--sm" onclick="studioOpenRegenerationDialog()">{{ __('ui.studio.start_regen') }} @if($regenerationCost!==null) · {{ $regenerationCost===0 ? __('ui.pricing_live.free') : \App\Services\ArabicCount::label('ui.pricing_live.credits', ['credits'=>$regenerationCost]) }} @endif</button>
+                    <button data-charge="{{ $regenerationCost }}" id="audio-regeneration-open" @disabled($regenerationCost===null || $threeMinuteRestricted) type="button" class="sh-btn sh-btn--primary sh-btn--sm" onclick="studioOpenRegenerationDialog()">{{ __('ui.studio.start_regen') }} @if($regenerationCost!==null) · {{ $regenerationCost===0 ? __('ui.pricing_live.free') : \App\Services\ArabicCount::label('ui.pricing_live.credits', ['credits'=>$regenerationCost]) }} @endif</button>
                     @if($threeMinuteRestricted)<p role="status">{{ __('ui.studio_text_labels.three_minute_songs_are_unavailable_for_this') }}</p>@elseif($regenerationCost===null)<p role="status">{{ __('ui.pricing_live.duration_unknown') }}</p>@endif
                 </div>
                 @if($reel)

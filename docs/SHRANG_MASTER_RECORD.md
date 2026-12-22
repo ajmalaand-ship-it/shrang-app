@@ -1,5 +1,10 @@
 # SHRANG MASTER RECORD
 
+## December 22, 2026 · Credit offers at the point of use
+
+Ajmal authorized deployment, focused checks, quick live verification and an explicit-path commit. Signed-in Create entry now uses the minimum configured song cost and spendable credits. The shared offer uses the lowest priced active pack in the checkout currency, with full songs calculated from the current three-minute cost. Studio keeps the next-song action and shows the free or returning buyer card only below the minimum. Length, cover and regeneration use their own costs. Confirmed checkout can return to Create or the original Studio song. Verification, pending payments, drafts, guest pricing and free reel actions are preserved. Consented Journey invitations include the source.
+
+
 ## December 22, 2026 · Optional music for poem voice tests
 
 Ajmal approved Algenib as written and authorized optional backing music in Admin Music lab. Poem voice tests default to no music and Low for mixes. Admins can add a new instrumental or reuse their own saved music and voice. Rebalancing saved tracks is free. Test songs retains the private player and separate files. Progress and failures appear on the recording page. No changes to member songs or styles. Real listening remains with Ajmal.

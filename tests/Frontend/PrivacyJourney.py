@@ -72,10 +72,10 @@ with sync_playwright() as p:
             page.click('#create-v2-next')
             if steps or b==14:shot('step6' if steps else 'enough6')
 
-        studio=case(4)
-        editor(4,True)
+        studio=case(14)
+        editor(14,True)
         oldKey=page.locator('#create-v2').get_attribute('data-draft-key')
-        page.click('[data-invite=create]')
+        page.click('.sh-nav__credits-pill')
         buy()
         pending=orders()['pending']
         visit('/credits?cancelled=1')

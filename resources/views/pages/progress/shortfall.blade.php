@@ -5,6 +5,6 @@
         <a data-recovery-lengths href="{{ route('progress.edit', ['generationJob'=>$jobId, 'mode'=>'duration']) }}"
            @if(empty($offer['alternatives'])) hidden @endif style="text-decoration:underline">{{ $offer['alternatives'] ?? '' }}</a>
         <a data-recovery-buy target="_blank" rel="noopener" href="{{ \App\Services\InterfaceLinks::route('pricing') }}"
-           style="color:var(--sh-orange);font-weight:600">{{ __('conversion.buy') }}</a>
+           style="color:var(--sh-orange);font-weight:600">{{ __('offer.packs') }}</a>
     </div>
 </div>

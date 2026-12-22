@@ -273,6 +273,10 @@ final class GoogleAnalyticsReports
         if ($section === 'journey') {
             $funnel = $this->funnel($property, $current);
             $names = ['invite_visible','invite_selected','credit_shortfall','checkout_started','checkout_cancelled','purchase_return','sign_up','purchase'];
+            foreach (['create','studio','length','cover','version'] as $surface) {
+                $names[] = 'invite_visible_'.$surface;
+                $names[] = 'invite_selected_'.$surface;
+            }
             $events = $this->request($property, 'runReport', [
                 'dateRanges' => [$current], 'dimensions' => $this->named(['eventName']),
                 'metrics' => $this->named(['eventCount','totalUsers']),

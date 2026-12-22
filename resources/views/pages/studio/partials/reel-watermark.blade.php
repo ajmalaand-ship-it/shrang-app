@@ -8,8 +8,8 @@
 @unless($paid)
     @if($brandingOffer)
         <div class="reel-offer">
-            <span>{{ $brandingOffer }}</span>
-            <button type="button" class="sh-btn sh-btn--ghost" data-buy>{{ __('ui.create_v2.buy_credits') }}</button>
+            <span>{{ __('reel_photo.gentle') }}</span>
+            <button type="button" class="sh-btn sh-btn--ghost" data-buy>{{ __('offer.packs') }}</button>
         </div>
     @endif
 @endunless

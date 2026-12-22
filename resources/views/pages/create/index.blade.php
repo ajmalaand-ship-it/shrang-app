@@ -103,7 +103,7 @@
                     <span class="create-mode-card__desc">{{ __('ui.create.song_desc') }}</span>
                 </span>
                 <span class="create-mode-card__side">
-                    <span class="create-credit-badge create-credit-badge--orange">{{ \App\Services\ArabicCount::points($songCost, 'ui.create.credits_unit') }}</span>
+                    <span hidden class="create-credit-badge create-credit-badge--orange">{{ \App\Services\ArabicCount::points($songCost, 'ui.create.credits_unit') }}</span>
                     <span class="create-mode-card__arrow">{{ \App\Services\InterfaceFormat::navigationArrow(true) }}</span>
                 </span>
             </button>
@@ -128,7 +128,7 @@
                     <span class="create-mode-card__desc">{{ __('ui.create.bed_desc') }}</span>
                 </span>
                 <span class="create-mode-card__side">
-                    <span class="create-credit-badge create-credit-badge--amber">{{ \App\Services\ArabicCount::points($bedCost, 'ui.create.credits_unit') }}</span>
+                    <span hidden class="create-credit-badge create-credit-badge--amber">{{ \App\Services\ArabicCount::points($bedCost, 'ui.create.credits_unit') }}</span>
                     <span class="create-mode-card__arrow">{{ \App\Services\InterfaceFormat::navigationArrow(true) }}</span>
                 </span>
             </button>
@@ -161,7 +161,7 @@
                 <strong id="create-summary-title">{{ __('ui.create.song') }}</strong>
                 <span id="create-summary-intent">{{ __('ui.create.intent_song') }}</span>
             </div>
-            <span class="create-credit-badge create-credit-badge--orange" id="create-summary-credit">{{ \App\Services\ArabicCount::points($songCost, 'ui.create.credits_unit') }}</span>
+            <span hidden class="create-credit-badge create-credit-badge--orange" id="create-summary-credit">{{ \App\Services\ArabicCount::points($songCost, 'ui.create.credits_unit') }}</span>
         </div>
 
         {{-- CREATE SONG FORM --}}
@@ -262,7 +262,6 @@
 
 
 
-                <p class="sh-text-muted create-credit-balance">{{ __('ui.create_text_labels.your_balance') }} <strong>{{ \App\Services\ArabicCount::points($songSpendable, 'ui.home.credits_word') }}</strong> <a data-credit-route href="{{ route('credits', ['from'=>'create']) }}" data-invite="create">{{ __('conversion.buy') }}</a></p>
                 @include('components.song-choice')
                     <x-legal-acceptance />
                 <button type="submit" class="sh-btn sh-btn--primary sh-btn--full create-submit-btn">
@@ -389,23 +388,6 @@
         </div>
     </section>
 
-    <div id="create-credit-dialog-backdrop" class="studio-dialog-backdrop" hidden>
-        <section id="create-credit-dialog" class="studio-dialog" role="dialog" aria-modal="true" aria-labelledby="create-credit-dialog-title" aria-describedby="create-credit-dialog-description" tabindex="-1">
-            <h2 id="create-credit-dialog-title" class="studio-dialog__title">{{ __('ui.create_v2.insufficient_title') }}</h2>
-            <p id="create-credit-dialog-description" class="studio-dialog__text"></p>
-            <p class="studio-dialog__text">{{ __('ui.studio_text_labels.add_credits_to_continue_creating_music') }}</p>
-
-            <dl class="studio-dialog__credit-summary">
-                <div><dt>{{ __('ui.studio_text_labels.cost') }}</dt><dd id="create-credit-dialog-cost"></dd></div>
-                <div><dt>{{ __('ui.credits.balance') }}</dt><dd>{{ \App\Services\ArabicCount::points($songSpendable, 'ui.home.credits_word') }}</dd></div>
-            </dl>
-
-            @include('pages.create.partials.credit-offer')
-            <div class="studio-dialog__actions">
-                <button type="button" class="sh-btn sh-btn--ghost" onclick="closeCreateCreditDialog()">{{ __('ui.common.cancel') }}</button>
-            </div>
-        </section>
-    </div>
 
 </div>
 @endif
@@ -508,12 +490,8 @@ function setCreateStep(step) {
 }
 
 function selectCreateModeFromCard(card) {
-    var cost = Number(card.getAttribute('data-action-cost') || 0);
     if (card.getAttribute('data-credit-eligible') !== 'true') {
-        window.openCreateCreditDialog(
-            card.getAttribute('data-insufficient-description') || '',
-            cost
-        );
+        window.showCreditOffer('create');
         return;
     }
 
@@ -638,76 +616,16 @@ function formatFileSize(bytes) {
         const index = count <= 2 ? count : count <= 10 ? 3 : count < 100 ? 4 : 5;
         return createPointForms[index].replace(':count', new Intl.NumberFormat('en-US').format(count));
     }
-    var createCreditDialogReturnFocus = null;
-    window.openCreateCreditDialog = function(description, cost) {
-        var backdrop = document.getElementById('create-credit-dialog-backdrop');
-        var dialog = document.getElementById('create-credit-dialog');
-        if (!backdrop || !dialog) return;
-        var descriptionElement = document.getElementById('create-credit-dialog-description');
-        var costElement = document.getElementById('create-credit-dialog-cost');
-        const missing = Number(cost) - @js($songSpendable);
-        backdrop.querySelector('[data-credit-offer]')?.dispatchEvent(new CustomEvent('shortage', {detail:missing}));
-        if (missing > 0) {
-            const count = formatCreatePoints(missing, @js(__('ui.create_v2_text_labels.credit_count')).replace(':count', missing));
-            description += ' · ' + @js(__('conversion.short')).replace(':n', count);
-            window.shrangConversion?.('credit_shortfall', 'create');
-        }
-        if (descriptionElement) descriptionElement.textContent = description;
-        if (costElement) costElement.textContent = formatCreatePoints(cost, @js(__('ui.create_v2_text_labels.credit_count')).replace(':count', cost));
-        createCreditDialogReturnFocus = document.activeElement;
-        backdrop.hidden = false;
-        document.body.classList.add('studio-dialog-open');
-        var firstAction = dialog.querySelector('a.sh-btn--primary, button');
-        (firstAction || dialog).focus();
-    };
-    window.closeCreateCreditDialog = function() {
-        var backdrop = document.getElementById('create-credit-dialog-backdrop');
-        if (!backdrop) return;
-        backdrop.hidden = true;
-        document.body.classList.remove('studio-dialog-open');
-        if (createCreditDialogReturnFocus) createCreditDialogReturnFocus.focus();
-    };
-
     document.querySelectorAll('.create-form[data-action-cost]').forEach(function(form) {
         form.addEventListener('submit', function(event) {
             var cost = Number(form.dataset.actionCost || 0);
             var spendable = Number(form.dataset.spendableBalance || 0);
             if (spendable < cost) {
                 event.preventDefault();
-                var description = form.dataset.actionType === 'bed'
-                    ? @js(__('ui.create_messages.creating_background_music_requires_cost_credits_you')).replace(':cost', cost).replace(':balance', spendable)
-                    : @js(__('ui.create_messages.creating_a_song_requires_cost_credits_you')).replace(':cost', cost).replace(':balance', spendable);
-                window.openCreateCreditDialog(description, cost);
+                window.showCreditOffer('create');
             }
         });
     });
-
-    var creditDialogBackdrop = document.getElementById('create-credit-dialog-backdrop');
-    if (creditDialogBackdrop) {
-        creditDialogBackdrop.addEventListener('click', function(event) {
-            if (event.target === this) window.closeCreateCreditDialog();
-        });
-        document.addEventListener('keydown', function(event) {
-            if (creditDialogBackdrop.hidden) return;
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                window.closeCreateCreditDialog();
-                return;
-            }
-            if (event.key !== 'Tab') return;
-            var controls = Array.from(creditDialogBackdrop.querySelectorAll('button:not([disabled]), a[href]')).filter(el => el.getClientRects().length);
-            if (!controls.length) return;
-            var first = controls[0];
-            var last = controls[controls.length - 1];
-            if (event.shiftKey && document.activeElement === first) {
-                event.preventDefault();
-                last.focus();
-            } else if (!event.shiftKey && document.activeElement === last) {
-                event.preventDefault();
-                first.focus();
-            }
-        });
-    }
 
     document.querySelectorAll('.create-form').forEach(function(form) {
         form.addEventListener('submit', function() {

@@ -15,7 +15,11 @@
                         <tbody>
                         @foreach($rows as $key=>$row)
                             <tr>
-                                <th scope="row" style="text-align:start;font-weight:400;white-space:normal">{{ __('journey.'.$key) }}</th>
+                                <th scope="row" style="text-align:start;font-weight:400;white-space:normal">@if(preg_match('/^(ga_invite_(?:visible|selected))_(create|studio|length|cover|version)$/', $key, $match))
+                                        {{ __('journey.'.$match[1]) }} · {{ __('offer.'.$match[2]) }}
+                                    @else
+                                        {{ __('journey.'.$key) }}
+                                    @endif</th>
                                 @foreach(['events','users'] as $column)
                                     <td style="text-align:center">{{ $row === null ? '—' : number_format($row[$column]) }}</td>
                                 @endforeach

@@ -63,11 +63,6 @@
                             : __('ui.account.member_since').' '.$membershipDate }}</span>
                 </div>
             </div>
-            <div style="text-align:center;">
-                <div style="font-size:1.5rem;font-weight:700;color:var(--sh-orange);">{{ \App\Services\InterfaceFormat::number($user->credit_balance ?? 0) }}</div>
-                <div class="sh-text-muted" style="font-size:0.8rem;">{{ __('ui.create.credits_unit') }}</div>
-                <a href="{{ route('credits') }}" class="sh-btn sh-btn--primary sh-btn--sm" style="margin-top:0.5rem;">{{ __('ui.account.buy_credits_btn') }}</a>
-            </div>
         </div>
     </div>
 

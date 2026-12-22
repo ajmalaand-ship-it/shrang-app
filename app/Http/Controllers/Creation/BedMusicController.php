@@ -23,6 +23,11 @@ class BedMusicController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $credits = app(\App\Services\CreditService::class);
+        if ($credits->spendableBalance($request->user()) < $credits->minimumSongCost()) {
+            return redirect()->route('create');
+        }
+
         $validated = $request->validate([
             'title' => ['nullable', 'string', 'max:200'],
             'description' => ['nullable', 'string', 'max:5000'],

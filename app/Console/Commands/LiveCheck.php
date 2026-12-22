@@ -188,7 +188,12 @@ final class LiveCheck extends Command
                     .'/following-sibling::*[@data-another-song]//a[normalize-space(@href) and normalize-space()'
                     .' and not(ancestor-or-self::*[@hidden or @aria-hidden="true"])]',
             ],
-            'Create' => [
+            'Create' => $xpath->evaluate('boolean(//section[@id="song-offer"])') ? [
+                'buy screen' => '//section[@id="song-offer" and not(@hidden)]'
+                    .'[.//h2[normalize-space()] and .//a[@data-other-packs and @href]]'
+                    .'//form[@method="POST" and @action][.//input[@name="package_id" and @value]]//button[normalize-space()]',
+                'gated editor' => 'not(//*[@data-choice-screen or @data-step])',
+            ] : [
                 'choice' => '//*[@data-choice-screen]//*[@data-choice="have"]',
                 'steps' => implode(' and ', array_map(fn ($n) => '//*[@data-step="'.$n.'"]', range(1, 6))),
             ],

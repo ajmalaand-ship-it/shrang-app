@@ -36,6 +36,9 @@
         const placeholderText = state.automatic_pending ? labels.making_cover : labels.no_cover;
         if (placeholderLabel.textContent !== placeholderText) placeholderLabel.textContent = placeholderText;
         const freeRetry = state.automatic_failed && state.can_make_free;
+        root.querySelectorAll('[data-open-cover], [data-change-card="studio-cover"]').forEach(button => {
+            button.dataset.charge = freeRetry ? 0 : state.cost;
+        });
         root.querySelector('[data-cover-failed]').hidden = !freeRetry;
         root.querySelector('[data-made-for-song]').hidden = !state.current?.made_for_song;
         root.querySelector('[data-cover-working]').hidden = !state.active || (state.automatic_pending && !state.current);

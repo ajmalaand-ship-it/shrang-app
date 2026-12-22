@@ -117,5 +117,8 @@ document.addEventListener('DOMContentLoaded', function() {
     @include('components.dialogs')
     <script src="{{ asset('js/shrang-select.js') }}?v={{ filemtime(public_path('js/shrang-select.js')) }}" defer></script>
 @includeWhen(\App\Services\GoogleMeasurement::enabled() && ! request()->is('admin', 'admin/*'), 'components.google-measurement.banner')
+@auth
+    @includeUnless(isset($fullOffer), 'pages.create.partials.credit-offer')
+@endauth
 </body>
 </html>
