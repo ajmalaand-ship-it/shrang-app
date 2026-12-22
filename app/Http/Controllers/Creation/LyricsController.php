@@ -14,12 +14,17 @@ final class LyricsController extends Controller
 {
     public function __invoke(Request $request, LyricsWriter $writer, PromptService $prompts): JsonResponse
     {
+        $language = $request->input('language');
+        $styles = $prompts->getStylesForLanguage(is_string($language) ? $language : '');
+        if ($prompts::canRecite($request->user(), $language)) {
+            $styles['recitation'] = 'Recitation';
+        }
         $input = $request->validate([
             'topic' => ['required', 'string', \App\Services\LyricsCharacterCount::limit(app(\App\Services\AdminSettingsService::class)->lyricsTopicMaxChars()), function ($attribute, $value, $fail) { if (trim($value) === '') $fail(__('ui.writer_validation.describe_song')); }],
             'language' => ['required', Rule::in(LanguageService::SUPPORTED)],
             'occasion' => ['nullable', Rule::in(['auto', 'none', ...array_keys(\App\Services\SongOccasions::WORDS)])],
             'song_length' => ['required', 'integer', Rule::in([30, 60, 180])],
-            'style' => ['nullable', 'string', Rule::in(array_keys($prompts->getStylesForLanguage(is_string($request->input('language')) ? $request->input('language') : '')))],
+            'style' => ['nullable', 'string', Rule::in(array_keys($styles))],
             'creative_direction' => ['nullable', 'string', 'max:500'],
         ]);
         if ((int) $input['song_length'] === 180 && ! app(\App\Services\AdminSettingsService::class)->threeMinuteAllowed($input['language'])) {

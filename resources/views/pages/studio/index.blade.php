@@ -467,10 +467,31 @@ $coverDefaults = session('progress_cover', []);
                     'en' => ['pop'=>__('ui.music_style_labels.pop'),'folk'=>__('ui.music_style_labels.folk'),'rnb'=>__('ui.music_style_labels.r_b_soul'),'cinematic'=>__('ui.create.mood_cinematic'),'acoustic'=>__('ui.music_style_labels.acoustic'),'sad'=>__('ui.music_style_labels.sad_and_emotional')],
                 ];
                 $currentStyleOptions = $styleOptions[$clip->language] ?? $styleOptions['en'];
+                if ($audioAsset->type === 'song_audio' && \App\Services\PromptService::canRecite(auth()->user(), $clip->language)) {
+                    $currentStyleOptions['recitation'] = __('ui.music_style_labels.ps_recitation');
+                } else {
+                    unset($currentStyleOptions['recitation']);
+                }
             @endphp
 
-            @php
-            @endphp
+            @if(isset($currentStyleOptions['recitation']))
+                <script type="module">
+                    const form = document.getElementById('audio-regeneration-form');
+                    let prior;
+                    function syncVoices() {
+                        const spoken = form.elements.style.value === 'recitation';
+                        if (spoken) prior ??= form.elements.voice.value;
+                        for (const input of form.querySelectorAll('[name="voice"]')) {
+                            input.disabled = spoken && !['male', 'female'].includes(input.value);
+                            input.closest('label').style.display = input.disabled ? 'none' : '';
+                        }
+                        if (spoken && !['male', 'female'].includes(form.elements.voice.value)) form.elements.voice.value = 'male';
+                        if (!spoken && prior) { form.elements.voice.value = prior; prior = null; }
+                    }
+                    form.querySelectorAll('[name="style"]').forEach(input => input.addEventListener('change', syncVoices));
+                    syncVoices();
+                </script>
+            @endif
             <form id="audio-regeneration-form" method="POST" action="{{ route('studio.audio.regenerate', $clip) }}"
                   data-regeneration-cost="{{ $regenerationCost }}"
                   data-spendable-balance="{{ $regenerationSpendable }}">

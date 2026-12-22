@@ -35,6 +35,19 @@
             <button class="sh-btn sh-btn--primary" type="submit">Save voice choices</button>
         </div>
     </form>
+    <form method="POST" action="{{ route('admin.ai.update') }}" class="sh-card">
+        <div class="sh-card__body">
+            @csrf
+            <input type="hidden" name="key" value="{{ \App\Services\AdminSettingsService::RECITATION_PUBLIC }}">
+            <input type="hidden" name="value" value="0">
+            <label class="sh-label">
+                <input id="recitation-access" type="checkbox" name="value" value="1" @checked(app(\App\Services\AdminSettingsService::class)->recitationPublic())>
+                {{ __('admin_sections.recitation_access') }}
+            </label>
+            <small>{{ __('admin_sections.recitation_help') }}</small>
+            <button class="sh-btn sh-btn--primary" type="submit">{{ __('admin_sections.save_recitation') }}</button>
+        </div>
+    </form>
     </section>
     <section data-model-panel="languages" @if($section !== 'languages') hidden @endif>
     <form method="POST" action="{{ route('admin.ai.update') }}" class="sh-card">

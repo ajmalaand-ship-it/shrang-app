@@ -40,7 +40,7 @@ class AudioController extends Controller
         $newVoices = app(AdminSettingsService::class)->newVoicesEnabled($request->user());
         $savedVoice = $audioAsset?->type === 'song_audio' ? SongVoices::savedFor($audioAsset) : SongVoices::DEFAULT;
         $availableVoices = $newVoices ? SongVoices::values() : [...SongVoices::LEGACY, $savedVoice];
-        if (PromptService::retiredStyle($request->input('style'))) {
+        if (PromptService::restrictedStyle($request->input('style'), $request->user(), $clip->language)) {
             $request->merge(['style' => '']);
             throw ValidationException::withMessages(['style' => __('ui.create_v2.option_unavailable')]);
         }
@@ -95,6 +95,9 @@ class AudioController extends Controller
         if (!$isBedMusic && !$songLength) throw ValidationException::withMessages(['credits'=>__('ui.pricing_live.duration_unknown')]);
         if ($songLength === 180 && ! app(AdminSettingsService::class)->threeMinuteAllowed((string) $clip->language)) {
             throw ValidationException::withMessages(['lyrics' => __('ui.studio_text_labels.three_minute_songs_are_unavailable_for_this')]);
+        }
+        if (($validated['style'] ?? '') === 'recitation') {
+            \App\Services\Pashto\SongShape::validateRecitation($lyricsForRegeneration, $songLength, $validated['voice'] ?? null);
         }
         if (!$isBedMusic) {
             $validated['song_length'] = $songLength;

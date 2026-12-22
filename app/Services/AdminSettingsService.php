@@ -144,6 +144,13 @@ class AdminSettingsService
         return in_array($language, $this->threeMinuteLanguages(), true);
     }
 
+    public const RECITATION_PUBLIC = 'recitation_for_members';
+
+    public function recitationPublic(): bool
+    {
+        return (bool) $this->get(self::RECITATION_PUBLIC, false);
+    }
+
     public const NEW_VOICE_CHOICES = 'new_voice_choices';
 
     public function newVoiceChoices(): string

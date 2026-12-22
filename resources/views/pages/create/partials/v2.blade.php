@@ -1,4 +1,5 @@
 @php
+    $readingLimits = array_map(\App\Services\Pashto\SongShape::recitationCapacity(...), array_combine([30, 60, 180], [30, 60, 180]));
     $lyricsWriterEnabled = app(\App\Services\AdminSettingsService::class)->lyricsEnabled();
     $v2Languages = app(\App\Services\LanguageService::class)->generationLanguages();
     $lowercaseLanguage = \App\Services\LanguageService::interfaceProfile()['lowercase_language_in_sentences'] ?? false;
@@ -30,6 +31,10 @@
             }
         }
         $v2Styles[$code] = $code === 'ps' ? app(\App\Services\PromptService::class)->pashtoOptions(forCreate: true) : array_map(fn ($label) => __($styleLabels[$label]), app(\App\Services\PromptService::class)->getStylesForLanguage($code));
+        if (\App\Services\PromptService::canRecite(auth()->user(), $code)) {
+            $v2Styles[$code]['recitation'] = __('ui.music_style_labels.ps_recitation');
+            $styleDescriptions[$code]['recitation'] = __('style_descriptions.ps_recitation');
+        }
     }
     uasort($v2Languages, fn ($a, $b) => strcmp($a['english'], $b['english']));
     $firstLanguages = [\App\Services\LanguageService::interfaceProfile()['song_default'], $lastSongLanguage === 'fa' ? 'fa_af' : $lastSongLanguage];
@@ -100,6 +105,9 @@
      data-chaharpareh-required="{{ __('ui.music_style_labels.chaharpareh_required') }}"
      data-tappa-limits='@json(app(\App\Services\AdminSettingsService::class)->tappaSettings())'
      data-tappa-fit="{{ __('ui.music_style_labels.tappa_fit') }}"
+     @if(isset($v2Styles['ps']['recitation']))
+     data-reading-limits='@json($readingLimits)'
+     @endif
      data-word-limits='@json(app(\App\Services\AdminSettingsService::class)->lyricWordLimits())'
      data-word-length-labels="{{ json_encode(array_replace_recursive(__('ui.create_v2.lyrics_word_fit_lengths', [], 'en'), __('ui.create_v2.lyrics_word_fit_lengths')), JSON_THROW_ON_ERROR) }}"
      data-choose-longer-labels="{{ json_encode(array_replace_recursive(__('ui.create_v2.lyrics_choose_longer', [], 'en'), __('ui.create_v2.lyrics_choose_longer')), JSON_THROW_ON_ERROR) }}"
@@ -275,7 +283,7 @@
                 </div>
             </section>
             <section class="create-v2__step" data-step="4" aria-labelledby="create-v2-heading-4" hidden>
-                <h2 id="create-v2-heading-4" tabindex="-1">{{ __('ui.create_v2_text_labels.who_should_sing') }}</h2>
+                <h2 data-voice-heading="{{ __('ui.create_choices.voice') }}" id="create-v2-heading-4" tabindex="-1">{{ __('ui.create_v2_text_labels.who_should_sing') }}</h2>
                 @if(app(\App\Services\AdminSettingsService::class)->newVoicesEnabled(auth()->user()))
                     @include('pages.create.partials.voice-choices')
                 @else

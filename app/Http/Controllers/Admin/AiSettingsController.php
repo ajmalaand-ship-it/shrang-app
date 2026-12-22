@@ -106,6 +106,18 @@ class AiSettingsController extends Controller
 
             return redirect()->route('admin.ai.index')->with('success', '3-minute song languages saved.');
         }
+        if ($request->input('key') === AdminSettingsService::RECITATION_PUBLIC) {
+            $value = $request->validate(['value' => ['required', 'boolean']])['value'];
+            $key = AdminSettingsService::RECITATION_PUBLIC;
+            AdminSetting::updateOrCreate(['key' => $key], [
+                'value' => (string) (int) $value, 'cast' => 'bool', 'group' => 'ai',
+                'label' => __('admin_sections.recitation_access'), 'is_public' => false,
+                'updated_by' => $request->user()->id,
+            ]);
+            $this->settings->flush($key);
+
+            return redirect()->route('admin.ai.index', ['section' => 'voices'])->with('success', __('admin_sections.saved'));
+        }
         if ($request->input('key') === AdminSettingsService::NEW_VOICE_CHOICES) {
             $mode = $request->validate(['value' => ['required', 'in:off,preview,on']])['value'];
             $key = AdminSettingsService::NEW_VOICE_CHOICES;

@@ -884,24 +884,111 @@ final class StableMusicPromptBaselineTest extends TestCase
         self::assertStringNotContainsString('Synthetic wedding rhythm', $styled);
     }
 
-    public function test_retired_recitation_is_unavailable_before_billing(): void
+    public function test_recitation_is_admin_only_until_explicitly_opened(): void
     {
-        $this->prepareFixtureOwner();
+        $admin = $this->prepareFixtureOwner();
         Http::preventStrayRequests();
+        $key = AdminSettingsService::RECITATION_PUBLIC;
         $this->post(route('admin.ai.update'), ['key' => 'recitation_vowel_marks', 'value' => 1])->assertSessionHasErrors('key');
-        $this->get('/admin/ai?section=voices')->assertOk()->assertDontSee('recitation_vowel_marks')->assertDontSee('Use vowel marks for Recitation');
+        $this->get('/admin/ai?section=voices')->assertOk()->assertSee('Offer Recitation to all members')
+            ->assertDontSee('recitation_vowel_marks')->assertDontSee('Use vowel marks for Recitation');
+        $this->get(route('create', ['lang' => 'ps', 'style' => 'recitation']))->assertOk()
+            ->assertViewHas('prefilledStyle', 'recitation')->assertSee('Recitation');
+        $request = [
+            'visibility' => 'private', 'submission_token' => (string) Str::uuid(),
+            'language' => 'ps', 'style' => 'recitation', 'voice' => 'male',
+            'song_length' => 60, 'lyrics' => 'Synthetic test text',
+        ];
+        $this->post(route('create.song'), ['language' => 'en'] + $request)->assertSessionHasErrors('style');
+        foreach (['duet', 'choir', 'no_preference'] as $voice) {
+            $this->post(route('create.song'), compact('voice') + $request)->assertSessionHasErrors('voice');
+        }
+        $this->post(route('create.song'), ['lyrics' => str_repeat('word ', 84)] + $request)->assertSessionHasErrors('lyrics');
+        $member = User::factory()->create(['is_active' => true, 'role' => 'user', 'credit_balance' => 100, 'song_language' => 'ps']);
+        AdminSetting::create(['key' => AdminSettingsService::CREATE_V2_KEY, 'label' => 'Create', 'value' => '1', 'cast' => 'bool', 'group' => 'ai']);
+        $this->actingAs($member)->post(route('admin.ai.update'), ['key' => $key, 'value' => 1])->assertForbidden();
         foreach (['ps', 'fa_af', 'fa_ir'] as $language) {
             $this->get(route('create', ['lang' => $language, 'style' => 'recitation']))
-                ->assertOk()->assertViewHas('prefilledStyle', null)->assertDontSee('recitation');
-            $this->post(route('create.song'), [
-                'visibility' => 'private', 'submission_token' => (string) Str::uuid(),
-                'language' => $language, 'style' => 'recitation', 'voice' => 'male',
-                'song_length' => 60, 'lyrics' => 'Synthetic test text',
-            ])->assertSessionHasErrors('style');
+                ->assertOk()->assertViewHas('prefilledStyle', null)->assertDontSee('recitation')->assertDontSee('Recitation');
+            $this->post(route('create.song'), compact('language') + $request)->assertSessionHasErrors('style');
         }
         Queue::assertNotPushed(GenerateSongJob::class);
         $this->assertDatabaseCount('credit_reservations', 0);
+        $this->actingAs($admin)->post(route('admin.ai.update'), ['key' => $key, 'value' => 1])->assertSessionHasNoErrors();
+        $this->actingAs($member)->get(route('create'))->assertOk()->assertSee('Recitation');
+        $this->post(route('create.song'), $request)->assertSessionHasNoErrors();
+        Queue::assertPushed(GenerateSongJob::class, 1);
+        $this->actingAs($admin)->post(route('admin.ai.update'), ['key' => $key, 'value' => 0])->assertSessionHasNoErrors();
+        $this->actingAs($member)->get(route('create'))->assertOk()->assertDontSee('Recitation');
         Http::assertNothingSent();
+    }
+
+    public function test_recitation_paces_full_marked_lines_and_accepts_short_playable_audio_once(): void
+    {
+        $this->prepareFixtureOwner();
+        Http::preventStrayRequests();
+        (new \App\Services\Pashto\WordDictionary('ps'))->save('کور', 'کُور', singAs: 'کُر');
+        $audio = base64_encode((new \Symfony\Component\Process\Process([
+            '/usr/bin/ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=3', '-f', 'mp3', 'pipe:1',
+        ]))->mustRun()->getOutput());
+        $music = [];
+        Http::fake([
+            'https://api.openai.com/*' => fn (Request $r) => Http::response(['output' => [['content' => [
+                ['text' => json_encode(['marked_lyrics' => str_replace(['شپه', 'شب'], ['شْپَه', 'شَب'], $r['input'])])],
+            ]]]]),
+            '*/v1beta/interactions' => function (Request $r) use (&$music, $audio) {
+                $music[] = [$r['model'], $r['input']];
+
+                return Http::response(['steps' => [['content' => [['type' => 'audio', 'data' => $audio]]]]]);
+            },
+            '*/v1beta/models/lyria-*' => function (Request $r) use (&$music, $audio) {
+                $music[] = [str_contains($r->url(), 'clip-preview') ? 'lyria-3-clip-preview' : 'lyria-3-pro-preview', $r['contents'][0]['parts'][0]['text']];
+
+                return Http::response(['candidates' => [['content' => ['parts' => [['inlineData' => ['data' => $audio]]]]]]]);
+            },
+        ]);
+        foreach ([
+            ['ps', 180, 20, 20, 70], ['ps', 30, 2, 2, 15], ['ps', 60, 20, 16, 60],
+            ['fa_af', 60, 4, 4, 20], ['fa_ir', 30, 10, 6, 30], ['fa_ir', 180, 20, 20, 70],
+            ['ps', 180, 60, 56, 180],
+        ] as $index => [$lang, $maximum, $count, $kept, $seconds]) {
+            $line = $lang === 'ps' ? 'شپه زما ښکلی کور' : 'شب در خانه روشن';
+            $poem = implode("\n", array_map(fn ($i) => "$line $i", range(1, $count)));
+            $voice = $index % 2 ? 'female' : 'male';
+            $worker = $this->queueSong($lang, $maximum, $poem, $index, 'recitation', voice: $voice);
+            $transport = \Mockery::mock(\Illuminate\Contracts\Queue\Job::class);
+            $transport->shouldReceive('attempts')->andReturn(1);
+            $transport->shouldNotReceive('release');
+            $worker->setJob($transport);
+            app()->call([$worker, 'handle']);
+            $job = GenerationJob::whereHas('clip', fn ($q) => $q->where('title', 'Synthetic sample '.$index))
+                ->where('job_class', GenerateSongJob::class)->sole();
+            $meta = $job->request_metadata;
+            self::assertSame('done', $job->status, "$lang $maximum $count");
+            self::assertSame($maximum, $meta['requested_duration']);
+            self::assertSame($seconds, $meta['recitation_seconds']);
+            self::assertCount($index + 1, $music);
+            [$model, $prompt] = $music[$index];
+            self::assertSame($seconds === 30 ? 'lyria-3-clip-preview' : ($lang === 'ps' ? 'lyria-3.5' : 'lyria-3-pro-preview'), $model);
+            self::assertSame($model, $meta['effective_model']);
+            $out = $meta['song_outbound_attempts'][0];
+            self::assertSame($seconds, $out['mode']['duration_seconds']);
+            self::assertTrue($prompt === $out['prompt']);
+            self::assertTrue(str_contains($prompt, "Duration: $seconds seconds."));
+            self::assertTrue(str_contains($prompt, $voice === 'male' ? 'deep, warm male' : 'soft, clear female'));
+            self::assertTrue(str_contains($prompt, 'Read at the normal pace of everyday speech. Short, natural pauses.'));
+            self::assertFalse(str_contains($prompt, 'unhurried') || str_contains($prompt, 'longer after each couplet'));
+            self::assertSame($kept, substr_count($prompt, '[Spoken] '));
+            self::assertTrue(str_ends_with($prompt, '[Spoken] '.str_replace("\n", "\n[Spoken] ", $out['lyrics'])));
+            preg_match_all('/[0-9]+/', $out['lyrics'], $numbers);
+            self::assertSame(range(1, $kept), array_map('intval', $numbers[0]));
+            self::assertTrue($job->clip->lyrics_input === $poem);
+            if ($lang !== 'fa_ir') {
+                $prepared = $meta[$lang === 'ps' ? 'pashto_singing' : 'dari_pronunciation']['lyrics'];
+                self::assertTrue($prepared === $out['lyrics'] && $prepared === $meta['lyrics_sent_to_lyria']);
+                self::assertTrue(str_contains($prompt, $lang === 'ps' ? 'کُر' : 'شَب'));
+            }
+        }
     }
 
     public function test_chaharpareh_fit_and_outbound_sections(): void

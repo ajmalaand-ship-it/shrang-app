@@ -1074,6 +1074,8 @@ return [
         'ghazal_approved' => 'स्वीकृत सेटिंग: धीमी 3, तेज़ 4',
         'ghazal_limit' => '3 मिनट में शेरों की संख्या',
         'ps_slow_ghazal' => 'धीमी ग़ज़ल',
+        'reading_line' => 'एक पूरी पंक्ति लिखें जिसे चुने गए समय में पढ़ा जा सके।',
+        'ps_recitation' => 'कविता पाठ',
         'ps_tappa' => 'Folk Tappa',
         'ps_modern_tappa' => 'आधुनिक टप्पा',
         'tappa_limits' => 'टप्पों की सीमा',

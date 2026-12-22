@@ -1076,6 +1076,8 @@ return [
         'ghazal_approved' => 'تنظیمات تأییدشده: آهسته ۳، تند ۴',
         'ghazal_limit' => 'تعداد بیت‌ها در ۳ دقیقه',
         'ps_slow_ghazal' => 'غزل آهسته',
+        'reading_line' => 'یک مصراع کامل بنویسید که در مدت انتخاب‌شده جا بگیرد.',
+        'ps_recitation' => 'دکلمه',
         'ps_tappa' => 'Folk Tappa',
         'ps_modern_tappa' => 'تپهٔ مدرن',
         'tappa_limits' => 'محدودیت تپه‌ها',

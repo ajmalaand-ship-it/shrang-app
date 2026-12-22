@@ -43,7 +43,8 @@ final class LyricsPromptService
         $guidance = array_filter(app(LyricsWriterSettings::class)->forLanguage($input['language']), fn ($text) => trim($text) !== '');
         $data = json_encode([
             'topic' => $input['topic'],
-            'style' => $this->styles->getStylesForLanguage($input['language'])[$input['style'] ?? ''] ?? 'Choose the best fit',
+            'style' => ($input['style'] ?? '') === 'recitation' ? 'Spoken poetry'
+                : ($this->styles->getStylesForLanguage($input['language'])[$input['style'] ?? ''] ?? 'Choose the best fit'),
             'sound' => $input['creative_direction'] ?? '',
         ] + array_filter(['occasion' => isset(SongOccasions::WORDS[$theme]) ? $theme : null,
             'occasion_music' => empty($input['style']) ? $occasion->direction($input['language'], $theme) : null,

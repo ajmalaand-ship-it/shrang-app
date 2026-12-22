@@ -36,7 +36,7 @@ class SongController extends Controller
         PreserveSongLyrics::restore($request);
 
         $voices = $settings->newVoicesEnabled($request->user()) ? SongVoices::values() : SongVoices::LEGACY;
-        if (PromptService::retiredStyle($request->input('style'))) {
+        if (PromptService::restrictedStyle($request->input('style'), $request->user(), $request->input('language'))) {
             $request->merge(['style' => '']);
             throw ValidationException::withMessages(['style' => __('ui.create_v2.option_unavailable')]);
         }
@@ -97,6 +97,9 @@ class SongController extends Controller
         if ($request->has('quoted_cost') && (int)$request->input('quoted_cost') !== $settings->songCreditCost($songLength)) throw ValidationException::withMessages(['credits'=>__('ui.pricing_live.changed')]);
         $generationMode = $songLength !== null ? LyriaModeResolver::SONG_LENGTH_MODES[$songLength] : ($validated['language'] === 'ps' ? 'dev_clip_30' : null);
 
+        if (($validated['style'] ?? '') === 'recitation') {
+            SongShape::validateRecitation($validated['lyrics'], $songLength, $validated['voice'] ?? null);
+        }
         if (SongShape::isChaharpareh($validated['style'] ?? null, $validated['language'])
             && ! SongShape::chaharparehInput(SongShape::withoutHeading($validated['lyrics']), $songLength, $settings->chaharparehLimits())['lines']) {
             throw ValidationException::withMessages(['lyrics' => __('ui.music_style_labels.chaharpareh_required')]);

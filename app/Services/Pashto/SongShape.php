@@ -7,6 +7,46 @@ use App\Services\SongContentRetry;
 
 final class SongShape
 {
+    public static function recitationText(string $text): string
+    {
+        return trim(preg_replace(self::SECTION, '', $text));
+    }
+
+    public static function recitationCapacity(int $seconds): int
+    {
+        // Five seconds on each side of a reading at 100 words per minute.
+        return intdiv(($seconds - 10) * 100, 60);
+    }
+
+    public static function recitationInput(string $text, int $maximum): array
+    {
+        $capacity = self::recitationCapacity($maximum);
+        $words = $lines = 0;
+        $kept = [];
+        foreach (preg_split('/\R/u', self::recitationText($text)) as $line) {
+            $count = SongContentRetry::words($line);
+            if ($words + $count > $capacity) {
+                break;
+            }
+            $kept[] = $line;
+            $words += $count;
+            $lines += (int) ($count > 0);
+        }
+        $seconds = min($maximum, 5 * (int) round((10 + $words * 0.6) / 5));
+
+        return ['lyrics' => trim(implode("\n", $kept)), 'lines' => $lines, 'seconds' => $seconds];
+    }
+
+    public static function validateRecitation(string $lyrics, ?int $seconds, ?string $voice): void
+    {
+        if (! $seconds || ! in_array($voice, ['male', 'female'], true)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['voice' => __('ui.create_v2.option_unavailable')]);
+        }
+        if (! self::recitationInput($lyrics, $seconds)['lines']) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['lyrics' => __('ui.music_style_labels.reading_line')]);
+        }
+    }
+
     private const SECTION = '/^\h*(\[(?:Closing|Intro - short vocal alaap "aaa", about 3 seconds|Outro - gentle fade, at most 5 seconds|Instrumental - harmonium and tabla solo, about [48] seconds|Intro|Verse|Chorus|Refrain|Hook|Pre-Chorus|Bridge|Instrumental(?: break| – harmonium and tabla solo, about 8 seconds)?|Outro)(?:\h+\d+)?\])\h*\r?$/imu';
 
     private const GHAZAL_STYLES = [
@@ -248,6 +288,9 @@ final class SongShape
     /** Arrange whole prepared lines. Tappa and three-minute Ghazal supply their own labels. */
     public static function pashto(string $source, string $marked, string $style, int $seconds, int $guide, array $limits = AdminSettingsService::GHAZAL_LIMITS, ?array $tappa = null): array
     {
+        if ($style === 'recitation') {
+            return ['lyrics' => $marked, 'sections' => []];
+        }
         $style = self::pashtoStyle($style, $source, $seconds);
         if (self::isChaharpareh($style)) {
             return self::chaharpareh($marked, $seconds, $style !== 'modern_chaharpareh');

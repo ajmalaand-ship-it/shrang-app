@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'ps_recitation' => 'Dein Gedicht, mit natürlicher Stimme vorgetragen und von sanfter Musik begleitet.',
     'pop' => 'Ein Arrangement für deinen Song im Stil „Pop“.',
     'rock' => 'Ein Arrangement für deinen Song im Stil „Rock“.',
     'r_b' => 'Ein Arrangement für deinen Song im Stil „R&B“.',

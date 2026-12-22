@@ -118,6 +118,25 @@ final class ClipSharingPrivacyTest extends TestCase
             ->assertViewHas('songStyle', fn ($value) => $value === null);
     }
 
+    public function test_admin_recitation_is_available_for_regeneration_only_with_one_voice(): void
+    {
+        [$clip, $admin] = $this->clip();
+        $admin->update(['role' => 'admin']);
+        $clip->update(['language' => 'fa_af', 'lyrics_input' => 'Synthetic words']);
+        $this->asset($clip)->update(['duration_seconds' => 60]);
+        $this->actingAs($admin)->get(route('studio.show', $clip))->assertOk()->assertSee('value="recitation"', false);
+        $url = route('studio.audio.regenerate', $clip);
+        $input = ['submission_token' => (string) Str::uuid(), 'style' => 'recitation'];
+        $this->post($url, $input + ['voice' => 'choir'])->assertSessionHasErrors('voice');
+        Bus::assertNotDispatched(GenerateSongJob::class);
+        $this->post($url, $input + ['voice' => 'female'])->assertSessionHasNoErrors();
+        Bus::assertDispatched(GenerateSongJob::class, function (GenerateSongJob $song) {
+            $params = (new \ReflectionProperty($song, 'params'))->getValue($song);
+
+            return $params['style'] === 'recitation' && $params['voice'] === 'female';
+        });
+    }
+
     public function test_retired_recitation_keeps_media_and_reuses_words_with_automatic_style(): void
     {
         [$clip, $owner] = $this->clip('public');

@@ -27,7 +27,8 @@ class CreateController extends Controller
 
         $requestedStyle = $request->query('style');
         $prefilledStyle = $prefilledSongLanguage && is_string($requestedStyle)
-            && isset(\App\Services\StyleGuide::options($prefilledSongLanguage)[$requestedStyle])
+            && (isset(\App\Services\StyleGuide::options($prefilledSongLanguage)[$requestedStyle])
+                || ($requestedStyle === 'recitation' && \App\Services\PromptService::canRecite($user, $prefilledSongLanguage)))
             ? $requestedStyle : null;
 
         return view('pages.create.index', [

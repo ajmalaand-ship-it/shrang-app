@@ -49,7 +49,7 @@ class ProgressController extends Controller
         $clip = $generationJob->clip;
         abort_unless($clip && $clip->user_id === $request->user()->id, 404);
         if ($kind === 'song' && isset($input['style'])) {
-            $input['style'] = PromptService::styleForReuse($input['style']);
+            $input['style'] = PromptService::styleForReuse($input['style'], $request->user(), $generationJob->clip?->language);
         }
         $input['mode'] = 'song';
         $input['_progress_step'] = $kind === 'song' && $request->query('mode') === 'duration' ? 5 : 2;

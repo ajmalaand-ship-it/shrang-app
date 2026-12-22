@@ -68,8 +68,10 @@ class GenerateSongJob implements ShouldQueue
         $mode = LyriaModeResolver::song($storedMode, $language, $this->params['generation_mode'] ?? null);
         $original = (string) ($this->params['lyrics'] ?? '');
         $selected = $language;
-        $pronunciation = new SongPronunciation($original, $selected, $mode['duration_seconds'], $job->user?->isAdmin() ?? false,
-            ['user_id' => $job->user_id, 'generation_job_id' => $job->id], $job->request_metadata ?? []);
+        $reading = ($this->params['style'] ?? '') === 'recitation'
+            ? SongShape::recitationInput($original, $mode['duration_seconds']) : null;
+        $pronunciation = new SongPronunciation($reading['lyrics'] ?? $original, $selected, $mode['duration_seconds'], $job->user?->isAdmin() ?? false,
+            ['user_id' => $job->user_id, 'generation_job_id' => $job->id], $job->request_metadata ?? [], $reading !== null);
         $sourceLyrics = $pronunciation->source;
         $detected = $pronunciation->detected;
         $language = $pronunciation->language;
@@ -99,10 +101,15 @@ class GenerateSongJob implements ShouldQueue
             return;
         }
         if ($retry === null) {
-            $this->recordRequestMetadata($job, LyriaModeResolver::songRoute($mode, $language, $skipPashto), $effectiveMode);
+            $route = LyriaModeResolver::songRoute($mode, $language, $skipPashto, $reading['seconds'] ?? null);
+            $this->recordRequestMetadata($job, $route, $effectiveMode, $reading === null ? null : $mode['duration_seconds']);
         }
         try {
             $selection = $job->request_metadata['song_first_lyrics'] ?? null;
+            if ($reading && $retry === null && $reading['lyrics'] !== $original) {
+                $selection = $reading;
+                $job->update(['request_metadata' => [...($job->request_metadata ?? []), 'song_first_lyrics' => $selection]]);
+            }
             $chaharpareh = SongShape::isChaharpareh($this->params['style'] ?? null, $language);
             if ($chaharpareh && $retry === null) {
                 if ($selection === null) {
@@ -127,6 +134,9 @@ class GenerateSongJob implements ShouldQueue
             if ($arrangement === 'ps' && ! $skipPashto) {
                 $requested = (string) ($providerParams['style'] ?? '');
                 $options = $promptService->getStylesForLanguage('ps');
+                if ($reading) {
+                    $options['recitation'] = 'Recitation';
+                }
                 $pashtoStyle = SongShape::pashtoStyle(isset($options[$requested]) ? $requested : '', $sourceLyrics, $mode['duration_seconds']);
                 $style = $occasionDirection ?? $options[$pashtoStyle];
                 $voice = $this->params['voice'] ?? null;
@@ -145,7 +155,7 @@ class GenerateSongJob implements ShouldQueue
                     $job->update(['request_metadata' => [...$metadata, 'song_first_lyrics' => $selection]]);
                 }
             }
-            if ($retry === null && $selection === null && $mode['duration_seconds'] === 30
+            if (! $reading && $retry === null && $selection === null && $mode['duration_seconds'] === 30
                 && SongContentRetry::words($sourceLyrics, $language) > $settings->lyricWordLimits()[30]) {
                 $selection = SongContentRetry::shorten($sourceLyrics, $settings->lyricWordLimits()[30], $language);
                 $job->update(['request_metadata' => [...($job->request_metadata ?? []), 'song_first_lyrics' => $selection]]);
@@ -250,7 +260,7 @@ class GenerateSongJob implements ShouldQueue
                     $social = SongShape::pashto($sourceLyrics, $marked, $pashtoStyle, $seconds, $settings->lyricWordLimits()[$seconds] ?? 0, $settings->ghazalLimits(), $tappa);
                     $providerParams['lyrics'] = $social['lyrics'];
                     $prompt = PashtoPrompt::build($social['lyrics'], $seconds, $style, $voice, $promptService->songIntro($seconds, $ghazal, $pashtoStyle), $creativeDirection, $ghazal, $pashtoStyle, SongShape::authored($sourceLyrics));
-                } else {
+                } elseif (! $reading) {
                     if (PromptService::usesFreeArrangement($language, $styleKey)) {
                         $providerParams['lyrics'] = SongShape::numberedVerses($providerParams['lyrics']);
                     } elseif ($chaharpareh) {
@@ -265,6 +275,12 @@ class GenerateSongJob implements ShouldQueue
                     }
                     $prompt = $promptService->buildSongPrompt($providerParams);
                 }
+            }
+            if ($reading && $retry === null) {
+                // Keep the prepared words intact. Only the delivery directions and transport duration differ.
+                $providerParams['recitation_seconds'] = $reading['seconds'];
+                $prompt = PromptService::recitation($language, $providerParams['lyrics'], $reading['seconds'],
+                    $this->params['voice'] ?? null, (string) ($this->params['creative_direction'] ?? ''));
             }
             if (isset($selection['lyrics'])) {
                 $selection['lyrics'] = $pronunciation->captions($original, $selection['lyrics']);
@@ -522,7 +538,7 @@ class GenerateSongJob implements ShouldQueue
         app(GenerationTerminalService::class)->failOrDefer($this->generationJobId, 'queue_attempts_exhausted', null, null, $diagnostics);
     }
 
-    private function recordRequestMetadata(GenerationJob $job, array $mode, string $effectiveMode): void
+    private function recordRequestMetadata(GenerationJob $job, array $mode, string $effectiveMode, ?int $selectedCeiling): void
     {
         $metadata = $job->request_metadata ?? [];
         $job->update(['request_metadata' => [...$metadata,
@@ -533,7 +549,8 @@ class GenerateSongJob implements ShouldQueue
             'voice' => SongVoices::normalize($this->params['voice'] ?? null),
             'creative_direction' => mb_substr((string) ($this->params['creative_direction'] ?? ''), 0, 200),
             'effective_model' => $mode['model'], 'mode' => $effectiveMode,
-            'requested_duration' => $mode['duration_seconds'], 'attempt' => (int) $job->attempts,
+            'requested_duration' => $selectedCeiling ?? $mode['duration_seconds'], 'attempt' => (int) $job->attempts,
+            ...($selectedCeiling === null ? [] : ['recitation_seconds' => $mode['duration_seconds']]),
         ]]);
     }
 }

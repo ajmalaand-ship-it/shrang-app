@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 21, 2026 New York · Admin Recitation trial
+
+Ajmal approved restoring Recitation for Admin testing in Pashto, Dari and Iranian Farsi. Admin → AI models → Voices can open the style to all members. The default is off. Public guides and the sitemap remain unchanged. The previous vowel switch remains removed. Recitation uses the prepared pronunciation text, male or female, with each nonblank line marked for speech. The target is 100 words per minute plus 10 seconds of music, rounded to 5 seconds within the selected length. Trimming retains complete lines from the start. Only a 30-second target uses Clip. The selected length still sets the credit cost and pronunciation settings. Listening remains with Ajmal. The retirement entry below is historical.
+
 ## December 21, 2026 New York · Recitation retired
 
 Ajmal reported continued singing and authorized removal of Recitation. Create, Studio and the public style catalog no longer offer it. Its guides, sitemap entries, custom generation logic and Admin vowel switch are removed. Direct submissions are rejected. Historical songs retain their assets, sharing permissions and job history. Reusing the old style defaults to Automatic. Normal Pashto and Dari songs keep their existing pronunciation pipeline. The Recitation entries below are historical.

@@ -2,21 +2,28 @@
 
 namespace App\Services;
 
+use App\Models\User;
 use App\Services\AI\LyriaModeResolver;
 use App\Services\Pashto\SongShape;
 use App\Services\Pashto\Clean;
 
 class PromptService
 {
-    public static function retiredStyle(mixed $style): bool
+    public static function canRecite(?User $user, mixed $language): bool
     {
-        return is_string($style) && strcasecmp(trim($style), 'recitation') === 0;
+        return $user && in_array($language, ['ps', 'fa_af', 'fa_ir'], true)
+            && ($user->isAdmin() || app(AdminSettingsService::class)->recitationPublic());
     }
 
-    // Saved jobs retain their original metadata. An empty style means Automatic.
-    public static function styleForReuse(?string $style): string
+    public static function restrictedStyle(mixed $style, ?User $user, mixed $language): bool
     {
-        return self::retiredStyle($style) ? '' : ($style ?? '');
+        return is_string($style) && strcasecmp(trim($style), 'recitation') === 0
+            && ($style !== 'recitation' || ! self::canRecite($user, $language));
+    }
+
+    public static function styleForReuse(?string $style, ?User $user, ?string $language): string
+    {
+        return self::restrictedStyle($style, $user, $language) ? '' : ($style ?? '');
     }
 
     public function __construct(private readonly AdminSettingsService $settings) {}
@@ -322,6 +329,26 @@ class PromptService
             .($closing ? 'Finish the last stanza fully before the closing. Repeat only the first stanza at [Closing]. '
                 : 'Finish the last stanza fully before the outro. No closing repeat. ')
             .'Keep [Outro] short, at most 5 seconds. Leave the labels unsung.'.$singing;
+    }
+
+    public static function recitation(string $language, string $lyrics, int $seconds, ?string $voice, string $direction): string
+    {
+        [$accent, $instrument] = match ($language) {
+            'ps' => ['Pashto', 'rubab'],
+            'fa_af' => ['Dari with a natural Kabuli accent', 'Afghan rubab'],
+            'fa_ir' => ['Iranian Persian with a standard Tehran accent', 'santoor'],
+        };
+        $speaker = SongVoices::normalize($voice) === 'female' ? 'soft, clear female' : 'deep, warm male';
+        $lines = preg_split('/\R/u', $lyrics);
+        $script = implode("\n", array_map(static fn ($line) => trim($line) === '' ? '' : '[Spoken] '.$line, $lines));
+
+        return "A poetry reading in {$accent} with background music, like a radio poetry program or an audiobook. Duration: {$seconds} seconds.\n"
+            ."One poet SPEAKING in a normal conversational speaking voice. A {$speaker} voice, expressive. Natural speech rhythm, independent of the music. Do not follow the beat. No pitch melody. No sustained notes.\n"
+            .self::creativeDirectionLine($direction)
+            ."Ambient, free-flowing background music with soft pads and strings and a light touch of {$instrument}. No drums or steady beat. Keep the music well below the voice.\n"
+            ."Begin with about 5 seconds of music. Read the poem once from the start, in order, without adding or repeating words. Read at the normal pace of everyday speech. Short, natural pauses. Never stretch a word or hold a vowel to fill time; if time is left, let the music play alone. The vowel marks show pronunciation only; this is not religious recitation. End with about 5 seconds of gentle music.\n"
+            ."Avoid: singing, sung vocals, melody in the voice, chanting, humming, vibrato, held notes, rhythmic vocals, rap.\n"
+            ."Spoken narration:\n{$script}";
     }
 
     public function buildSongPrompt(array $params): string

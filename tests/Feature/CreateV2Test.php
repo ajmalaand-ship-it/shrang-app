@@ -311,12 +311,15 @@ final class CreateV2Test extends TestCase
         self::assertSame(['en', 'ar', 'fa_af', 'fa_ir', 'fr', 'de', 'hi', 'ja', 'ko', 'ps', 'pt', 'es', 'ur'], array_map(fn ($node) => $node->getAttribute('value'), iterator_to_array($cards)));
         $styles = json_decode($xpath->query('//*[@id="create-v2"]')->item(0)->getAttribute('data-styles'), true, flags: JSON_THROW_ON_ERROR);
         $prompts = app(\App\Services\PromptService::class);
-        self::assertSame($prompts->pashtoOptions(forCreate: true), $styles['ps']);
+        foreach ($styles as $code => $options) {
+            self::assertSame(in_array($code, ['ps', 'fa_af', 'fa_ir'], true), isset($options['recitation']));
+        }
+        self::assertSame($prompts->pashtoOptions(forCreate: true) + ['recitation' => 'Recitation'], $styles['ps']);
         self::assertSame([
             '',
             'slow_ghazal', 'fast_ghazal', 'modern_ghazal', 'tappa', 'modern_tappa', 'chaharpareh', 'modern_chaharpareh',
             'badala', 'wedding_song', 'attan_wedding', 'pashto_folk', 'rubab_tabla', 'modern_emotional',
-            'sufi_kalam', 'sad_migration', 'romantic', 'patriotic', 'charbeta',
+            'sufi_kalam', 'sad_migration', 'romantic', 'patriotic', 'charbeta', 'recitation',
         ], array_keys($styles['ps']));
         self::assertArrayHasKey('lullaby', $prompts->pashtoOptions());
         self::assertSame('Lullaby', $prompts->getStylesForLanguage('ps')['lullaby']);
