@@ -39,7 +39,11 @@
     <a href="{{ route('admin.users.index') }}" class="sh-btn sh-btn--ghost sh-btn--sm">← Back to Users</a>
         <bdi data-added>{{ $user->email }}</bdi>
     </div>
-<x-admin.side-menu :links="$links" :section="$section">
+    <nav class="admin-tabs" aria-label="{{ __('admin_reports.sections') }}">
+        @foreach($links as $key => $url)
+            <a href="{{ $url }}" data-section="{{ $key }}" @if($key === $section) aria-current="page" @endif>{{ __($key === 'emails' ? 'admin_users.emails' : 'admin_sections.'.$key) }}</a>
+        @endforeach
+    </nav>
     @if(isset($errors) && $errors->any())
         <ul class="sh-notice sh-notice--danger" role="alert">
             @foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach
@@ -385,6 +389,5 @@ document.querySelectorAll('[data-user-confirm]').forEach(form => {
 </script>
         @break
     @endswitch
-</x-admin.side-menu>
 </div>
 @endsection

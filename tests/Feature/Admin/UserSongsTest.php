@@ -58,13 +58,16 @@ final class UserSongsTest extends TestCase
             ->assertSee('value="personal_information"', false)->assertSeeText(__('publication.personal'));
         $this->get('/admin/user-songs')->assertOk()->assertSeeText('User songs')
             ->assertSeeInOrder(['Public newer failure', 'Public older line'])
-            ->assertSeeText('The request was refused.')->assertSeeText('Failed')
+            ->assertDontSeeText('The request was refused.')->assertSeeText('Failed')
             ->assertDontSee('provider_rejected')
             ->assertDontSee($team->id)->assertDontSee($sandbox->id)
             ->assertDontSeeText('Do not show this second line')
             ->assertSee($sensitive->id)->assertSeeText('Unlisted private lyrics')->assertSee($preview)
             ->assertDontSee($failedMedia->delivery_url)
             ->assertSeeText('Reported (0)')
+            ->assertSee(route('admin.user-songs.show', $old));
+        $this->get(route('admin.user-songs.show', $failed))->assertOk()->assertSeeText('The request was refused.');
+        $this->get(route('admin.user-songs.show', $old))->assertOk()
             ->assertSee(route('admin.jobs.index', ['search' => $old->id]).'#job-'.$old->id);
         $this->get(route('admin.jobs.index', ['search' => $old->id]))->assertOk()->assertSee('id="job-'.$old->id.'"', false)
             ->assertSeeText('Do not show this second line');
@@ -199,8 +202,11 @@ final class UserSongsTest extends TestCase
         self::assertFalse($song->feature()->exists());
         $song->forceFill(['created_at' => now()->subDays(150)])->save();
         self::assertFalse(app(\App\Services\ClipExpiryRunner::class)->due()->contains('id', $song->id));
-        $this->actingAs($admin)->get('/admin/user-songs?publication=indexed')->assertOk()->assertSee($action, false);
+        $this->actingAs($admin)->get('/admin/user-songs?publication=indexed')->assertOk()
+            ->assertDontSee($action, false)->assertSee(route('admin.user-songs.show', $job));
+        $this->get(route('admin.user-songs.show', $job))->assertOk()->assertSee($action, false)->assertSeeText('Force noindex');
         $this->post($action, ['action' => 'block'])->assertRedirect();
+        $this->get(route('admin.user-songs.show', $job))->assertOk()->assertSeeText('Allow indexing')->assertSeeText('Noindex');
         $this->get($path)->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
         $this->post($action, ['action' => 'allow'])->assertRedirect();
         $this->get('/sitemap.xml')->assertSee($path);
@@ -211,6 +217,7 @@ final class UserSongsTest extends TestCase
         $this->assertSame('public', $song->fresh()->visibility);
         $this->post(route('admin.settings.publication'), ['enabled' => 1])->assertRedirect();
         $this->post($action, ['action' => 'hide'])->assertRedirect();
+        $this->get(route('admin.user-songs.show', $job))->assertOk()->assertSeeText('Unhide');
         $this->get($path)->assertNotFound();
         $this->actingAs($owner)->get(route('studio.show', $song))->assertSee(__('publication.removed'));
         $this->patch($toggle, ['visibility' => 'public'])->assertNotFound();
@@ -255,6 +262,55 @@ final class UserSongsTest extends TestCase
         $this->get('/sitemap.xml')->assertDontSee($path);
     }
 
+    public function test_song_detail_uses_original_input_and_compares_the_saved_writer_draft(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $owner = User::factory()->create(['is_active' => true]);
+        $job = $this->job($owner, "[Chorus]\n[Verse 1]\nFirst real line", visibility: 'private');
+        $job->clip->update(['title' => '[Chorus]']);
+        $url = route('admin.user-songs.show', $job);
+        $this->get($url)->assertRedirect('/login');
+        $this->actingAs($owner)->get($url)->assertForbidden();
+        $this->actingAs($admin)->get('/admin/user-songs')->assertOk()
+            ->assertSeeText('First real line')->assertDontSeeText('[Chorus]')->assertSee($url)
+            ->assertSee('data-jump="-10"', false)->assertSee('data-jump="10"', false)->assertSee('data-position', false);
+        $input = ['lyrics' => "  Original\n\n  line  ", 'creative_direction' => 'Soft piano', 'voice' => 'male'];
+        $meta = ['has_writer_source' => false, 'lyrics_sent_to_lyria' => 'مُوسِیقي', 'effective_model' => 'fixture-model',
+            'pashto_singing' => ['marking' => ['completeness' => 93]], 'song_outbound_attempts' => [['prompt' => 'private sentinel']]];
+        $job->update(['retry_request' => ['input' => $input], 'request_metadata' => $meta, 'credits_charged' => 7]);
+        $this->get($url)->assertOk()->assertSeeText(__('user_songs.own'))->assertSee($input['lyrics'])
+            ->assertSeeText('Soft piano')->assertSeeText('fixture-model')->assertSeeText('مُوسِیقي')->assertSeeText('93%')
+            ->assertSee(route('admin.users.show', $owner))->assertDontSee('private sentinel')->assertDontSee('name="action"', false);
+        $input['writer_source'] = ['lyrics' => $input['lyrics'], 'idea' => 'Morning light'];
+        $job->update(['retry_request' => ['input' => $input], 'request_metadata' => ['has_writer_source' => true]]);
+        $this->get($url)->assertOk()->assertSeeText(__('user_songs.written'))->assertSeeText('Morning light');
+        $input['lyrics'] = 'Edited line';
+        $job->update(['retry_request' => ['input' => $input]]);
+        $this->get($url)->assertOk()->assertSeeText(__('user_songs.mixed'))->assertSeeText('Edited line');
+        $this->get($url.'?internal=1')->assertNotFound();
+        $job->update(['user_id' => User::factory()->create()->id]);
+        $this->get($url)->assertNotFound();
+    }
+
+    public function test_song_detail_limits_versions_and_reels_to_the_owner_and_shows_missing_evidence_honestly(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $owner = User::factory()->create(['is_active' => true]);
+        $job = $this->job($owner, 'Matching words');
+        $other = $this->job($owner, 'Matching words');
+        $foreign = $this->job(User::factory()->create(), 'Matching words');
+        $reel = GenerationJob::create(['user_id' => $owner->id, 'clip_id' => $job->clip_id,
+            'job_class' => \App\Jobs\GenerateReelJob::class, 'status' => 'done']);
+        $job->update(['request_metadata' => ['pashto_skipped_for_language' => true, 'style' => 'pop']]);
+        $job->clip->update(['title' => 'A real title']);
+        ClipReport::create(['reporter_user_id' => $admin->id, 'reported_clip_id' => $job->clip_id, 'reason' => 'spam', 'status' => 'pending']);
+        $this->actingAs($admin)->get(route('admin.user-songs.show', $job))->assertOk()
+            ->assertSeeText('A real title')->assertSeeText(__('create_smart.skipped'))->assertSeeText('Not recorded')
+            ->assertSeeText('Spam')->assertSeeText('Pending')->assertSeeText('Noindex')
+            ->assertSee(route('admin.user-songs.show', $reel))->assertSee(route('admin.user-songs.show', $other))
+            ->assertDontSee($foreign->id);
+    }
+
     private function job(
         User $owner,
         string $lyrics,
@@ -264,7 +320,7 @@ final class UserSongsTest extends TestCase
         string $language = 'en',
     ): GenerationJob {
         $clip = Clip::create([
-            'user_id' => $owner->id, 'title' => 'Synthetic job title', 'slug' => Str::uuid()->toString(),
+            'user_id' => $owner->id, 'title' => '[Verse 1]', 'slug' => Str::uuid()->toString(),
             'lyrics_input' => $lyrics, 'language' => $language, 'visibility' => $visibility,
             'status' => 'ready', 'moderation_status' => 'active',
         ]);

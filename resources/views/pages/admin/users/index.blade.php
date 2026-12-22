@@ -10,46 +10,25 @@
 .users-index .sh-field{min-width:0;margin:0}
 .users-index .user-search{grid-column:1/-1}
 .users-index .user-search input{max-width:none!important}
-.users-index .user-links{min-width:0}
-.users-index .user-links summary{cursor:pointer;color:var(--sh-orange-light);padding:8px 0}
-.users-index .user-links a{display:block;padding:8px 0;color:inherit}
-.users-index .user-list th,.users-index .user-list td{padding:12px 5px}
-.users-index .user-list td:first-child{font-weight:600}
-.users-index .user-list .sh-btn{min-height:40px}
-.users-index .user-list td{vertical-align:top}
-.users-index .user-list{width:100%;table-layout:fixed;min-width:0}
-.users-index .user-list :is(th,td){white-space:normal;overflow-wrap:anywhere}
-.users-index .user-list tbody tr{cursor:pointer}
-.users-index .user-list tbody tr:hover{background:#ffffff08}
-.users-index .user-list th:nth-child(2){width:19%}
-.users-index .user-list th:nth-child(11){width:12%}
-.users-index .user-list th:nth-child(8){width:7%}
-.users-index .user-list th:nth-child(14){width:10%}
-.users-index .user-list th:last-child{width:13%}
-.users-index .user-list td:last-child .sh-btn{padding:4px}
-.users-index .user-list-wrap:not(:has(#more-columns:checked)) tr > :is(:nth-child(5),:nth-child(6),:nth-child(7),:nth-child(9),:nth-child(10),:nth-child(12)){display:none}
-@media(min-width:1121px){
-    .users-index .user-list-wrap:has(#more-columns:checked) .user-list :is(th,td){padding:10px 4px;font-size:12px}
-    .users-index .user-list-wrap:has(#more-columns:checked) .user-list th{width:auto}
-    .users-index .user-list-wrap:has(#more-columns:checked) .user-list th:nth-child(2){width:13%}
-    .users-index .user-list-wrap:has(#more-columns:checked) .user-list th:is(:nth-child(9),:nth-child(10)){width:4.5%}
-    .users-index .user-list-wrap:has(#more-columns:checked) .user-list th:is(:nth-child(11),:nth-child(14)){width:8%}
-    .users-index .user-list .sh-badge{white-space:normal;max-width:100%;padding:4px;font-size:10px}
-}
+.users-index .user-list{width:100%;font-size:14px}
+.users-index .user-list :is(td,th){padding:16px 10px;text-align:start;vertical-align:middle}
+.users-index .user-list tr{cursor:pointer}
+.users-index .user-list tbody tr:is(:hover,:focus-within){background:#ff812410}
+.users-index .user-name{color:inherit;font-weight:600}
+.users-index .verified{color:#67d9a5;margin-inline-start:.4em}
+.users-index .user-email{display:block;margin-top:4px;font-size:12px;overflow-wrap:anywhere;white-space:normal;max-width:19rem}
+.users-index .user-list-wrap{overflow-x:auto}
+.users-index .user-list-wrap:not(:has(#more-columns:checked)) .extra-col{display:none}
 @media(max-width:1120px){
-    .users-index .user-list,.users-index .user-list tbody{display:block;min-width:0;width:100%}
-    .users-index .user-list thead{position:absolute;width:1px;clip-path:inset(50%);height:1px;overflow:hidden}
-    .users-index .user-list tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;padding:16px;border-bottom:1px solid var(--sh-border)}
-    .users-index .user-list td{display:block;min-width:0;white-space:normal;overflow-wrap:anywhere;padding:0;border:0}
-    .users-index .user-list td::before{content:attr(data-label);display:block;font-size:12px;color:var(--sh-text-muted);margin-bottom:4px}
-    .users-index .user-list td:nth-child(1),.users-index .user-list td:nth-child(2){grid-column:span 3}
-    .users-index .user-list td:last-child{grid-column:1/-1;display:flex;gap:16px;align-items:start}
-    .users-index .user-list td:last-child::before{display:none}
+    .users-index .user-list,.users-index .user-list tbody{display:block}
+    .users-index .user-list thead{position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}
+    .users-index .user-list tbody tr{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:14px;padding:18px;border-bottom:1px solid var(--sh-border)}
+    .users-index .user-list td{display:block;padding:0;white-space:normal;overflow-wrap:anywhere}
+    .users-index .user-list td:first-child{grid-column:1/-1}
+    .users-index .user-list td:not(:first-child)::before{display:block;content:attr(data-label);font-size:12px;color:var(--sh-text-muted);margin-bottom:4px}
     .users-index .user-list-wrap{padding:0}
 }
 @media(max-width:940px){
-    .users-index .user-list tr{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .users-index .user-list td:nth-child(1),.users-index .user-list td:nth-child(2){grid-column:1/-1}
     .users-index .user-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
     .users-index .sh-label{white-space:normal}
     .users-index .user-filters select{font-size:14px;padding-inline:8px}
@@ -133,57 +112,45 @@
                 <input type="checkbox" id="more-columns"> {{ __('admin_sections.more_columns') }}
             </label>
             <table class="admin-page__table user-list">
-                <thead>
-                    <tr>
-                        <th>Name</th>
-                        <th>Email</th>
-                        <th>{{ __('admin_regions.country') }}</th>
-                        <th>{{ __('admin_regions.language') }}</th>
-                        <th>{{ __('admin_regions.interface') }}</th>
-                        <th>{{ __('admin_regions.browser') }}</th>
-                        <th>Role</th>
-                        <th>Credits</th>
-                        <th>Clips</th>
-                        <th>Failed</th>
-                        <th>Verification</th>
-                        <th>Status</th>
-                        <th>Joined</th>
-                        <th data-added>{{ __('admin_users.billing') }}</th>
-                        <th>{{ __('create_start.song_language') }}</th>
-                        <th></th>
-                    </tr>
-                </thead>
+                @php
+                    $columns = ['Name', __('admin_users.country'), __('create_start.song_language'), __('admin_regions.interface'),
+                        'Credits', __('admin_users.plan'), 'Joined', __('admin_users.last_active')];
+                    $more = [__('admin_regions.language'), __('admin_regions.browser'), 'Role', 'Clips', 'Failed', 'Verification', 'Status'];
+                @endphp
+                <thead><tr>
+                    @foreach($columns as $column)<th scope="col">{{ $column }}</th>@endforeach
+                    @foreach($more as $column)<th class="extra-col" scope="col">{{ $column }}</th>@endforeach
+                </tr></thead>
                 <tbody>
                     @foreach ($users as $user)
+                        @php
+                            // Visits have day precision. Use the same activity evidence as reminders.
+                            $last = max([$user->created_at?->toDateString(), $user->email_verified_at?->toDateString(),
+                                $user->country_checked_on, $user->latest_generation, $user->latest_checkout, '']);
+                            $values = [
+                                $countries[$user->last_country ?? $user->signup_country] ?? __('admin_regions.unknown'),
+                                $songLanguages[$user->song_language] ?? __('admin_regions.unknown'),
+                                $interfaces[$user->interface_language ?? $user->preferred_language] ?? __('admin_regions.unknown'),
+                                number_format($user->credit_balance), __('admin_users.'.($user->has_purchase ? 'paid' : 'free')),
+                                $user->created_at?->format('Y-m-d'), substr($last, 0, 10),
+                            ];
+                            $extras = [$songLanguages[$user->main_song_language] ?? __('admin_regions.unknown'),
+                                $user->browser_language ?? __('admin_regions.unknown'), $user->role, number_format($user->clips_count),
+                                number_format($user->failed_clips_count), $user->email_verified_at ? 'Verified' : 'Unverified',
+                                $user->is_active ? 'Active' : 'Banned'];
+                        @endphp
                         <tr>
-                            <td data-label="Name"><a class="user-name" href="{{ route('admin.users.show', $user) }}">{{ $user->name }}</a></td>
-                            <td data-label="Email">{{ $user->email }}</td>
-                            <td data-label="{{ __('admin_regions.country') }}">{{ $countries[$user->last_country ?? $user->signup_country] ?? __('admin_regions.unknown') }}</td>
-                            <td data-label="{{ __('admin_regions.language') }}">{{ $songLanguages[$user->main_song_language] ?? __('admin_regions.unknown') }}</td>
-                            <td data-label="{{ __('admin_regions.interface') }}">{{ $interfaces[$user->interface_language] ?? __('admin_regions.unknown') }}</td>
-                            <td data-label="{{ __('admin_regions.browser') }}">{{ $user->browser_language ?? __('admin_regions.unknown') }}</td>
-                            <td data-label="Role"><span class="sh-badge">{{ $user->role }}</span></td>
-                            <td data-label="Credits">{{ number_format($user->credit_balance) }}</td>
-                            <td data-label="Clips">{{ number_format($user->clips_count) }}</td>
-                            <td data-label="Failed">{{ number_format($user->failed_clips_count) }}</td>
-                            <td data-label="Verification"><span class="sh-badge">{{ $user->email_verified_at ? 'Verified' : 'Unverified' }}</span></td>
-                            <td data-label="Status">
-                                <span class="sh-badge {{ $user->is_active ? "sh-badge--status" : "sh-notice--danger" }}">
-                                    {{ $user->is_active ? "Active" : "Banned" }}
-                                </span>
+                            <td>
+                                <a class="user-name" href="{{ route('admin.users.show', $user) }}"><bdi>{{ $user->name }}</bdi></a>
+                                @if($user->email_verified_at)<span class="verified" role="img" aria-label="Verified" title="Verified">✓</span>@endif
+                                <small class="user-email sh-text-muted">{{ $user->email }}</small>
                             </td>
-                            <td data-label="Joined">{{ $user->created_at->format("Y-m-d") }}</td>
-                            <td data-added data-label="{{ __('admin_users.billing') }}">{{ __('admin_users.'.($user->has_purchase ? 'paid' : 'free')) }}</td>
-                            <td data-label="{{ __('create_start.song_language') }}">{{ $songLanguages[$user->song_language] ?? __('admin_regions.unknown') }}</td>
-                            <td data-label="">
-                                <a href="{{ route("admin.users.show", $user) }}" class="sh-btn sh-btn--sm sh-btn--ghost">View</a>
-                                <details class="user-links" data-added>
-                                    <summary>{{ __('admin_users.sections') }}</summary>
-                                    @foreach(['credits', 'songs', 'payments', 'emails', 'activity', 'actions'] as $section)
-                                        <a href="{{ route('admin.users.show', ['user' => $user, 'section' => $section]) }}">{{ __('admin_sections.'.$section) }}</a>
-                                    @endforeach
-                                </details>
-                            </td>
+                            @foreach($values as $key => $value)
+                                <td data-label="{{ $columns[$key+1] }}">{{ $value }}</td>
+                            @endforeach
+                            @foreach($extras as $key => $value)
+                                <td class="extra-col" data-label="{{ $more[$key] }}">{{ $value }}</td>
+                            @endforeach
                         </tr>
                     @endforeach
                 </tbody>

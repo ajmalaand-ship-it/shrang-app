@@ -31,6 +31,7 @@ final class AdminUserInvestigationTest extends TestCase
         self::assertSame(':memory:', config('database.connections.sqlite.database'));
         Schema::dropAllTables();
         $this->createSchema();
+        (require database_path('migrations/2026_12_22_010000_add_song_language_to_users.php'))->up();
         (require database_path('migrations/2026_12_12_033000_add_country_and_languages_to_users.php'))->up();
     }
 
@@ -45,7 +46,7 @@ final class AdminUserInvestigationTest extends TestCase
 
         $this->actingAs($admin)->get(route('admin.users.index'))
             ->assertOk()
-            ->assertSeeInOrder(['Name', 'Email', 'Role', 'Credits', 'Clips', 'Failed', 'Verification', 'Status', 'Joined'])
+            ->assertSeeInOrder(['Name', 'Country', 'Song language', 'Interface language', 'Credits', 'Paid/Free', 'Joined', 'Last active', 'Role', 'Clips', 'Failed', 'Verification', 'Status'])
             ->assertSeeInOrder(['Verified Active', 'Verified'])
             ->assertSeeInOrder(['Unverified Inactive', 'Unverified']);
 
@@ -53,9 +54,10 @@ final class AdminUserInvestigationTest extends TestCase
         $response->assertOk()
             ->assertSeeText('Verified Active')
             ->assertDontSeeText('Unverified Inactive')
-            ->assertSeeInOrder(['Name', 'Email', 'Role', 'Credits', 'Clips', 'Failed', 'Verification', 'Status', 'Joined'])
+            ->assertSeeInOrder(['Name', 'Country', 'Song language', 'Interface language', 'Credits', 'Paid/Free', 'Joined', 'Last active', 'Role', 'Clips', 'Failed', 'Verification', 'Status'])
             ->assertSee(route('admin.users.show', $active), false)
-            ->assertSeeText('View');
+            ->assertSeeText($active->email)->assertSee('aria-label="Verified"', false)
+            ->assertDontSeeText('Open section')->assertSeeText('More columns');
         $listed = $response->viewData('users')->firstWhere('id', $active->id);
         self::assertSame(2, $listed->clips_count);
         self::assertSame(1, $listed->failed_clips_count);
@@ -177,6 +179,7 @@ final class AdminUserInvestigationTest extends TestCase
             ->assertDontSee(route('admin.users.ban', $admin), false)
             ->assertDontSee(route('admin.users.test-account', $admin), false);
         $open('overview')
+            ->assertSeeInOrder(['Overview', 'Credits', 'Songs', 'Payments', 'Emails', 'Activity', 'Actions'])->assertDontSee('class="report-menu"', false)
             ->assertSeeInOrder(['Name', 'Owner Admin', 'Email Verification', 'Verified', 'Status', 'Active'])
             ->assertSeeInOrder(['Credit Balance', '75', 'Spendable Balance', '75']);
         $open('songs')->assertSeeText('Investigation Clip')

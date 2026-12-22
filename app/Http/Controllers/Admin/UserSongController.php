@@ -4,6 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ClipReport;
+use App\Models\GenerationJob;
+use App\Services\PromptService;
+use App\Services\PublicSongIndex;
+use App\Services\SongVoices;
 use App\Services\AdminSongPublication;
 use App\Services\FailurePresentationService;
 use App\Services\GenerationErrorCatalog;
@@ -14,7 +18,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
-use Illuminate\Support\Str;
 
 final class UserSongController extends Controller
 {
@@ -104,7 +107,7 @@ final class UserSongController extends Controller
                 : $query->whereHas('clip', fn ($clip) => $clip->where('visibility', $mode)))
             ->when($filters['job'] ?? null, fn ($query, $id) => $query->whereKey($id))
             ->select(['id', 'user_id', 'clip_id', 'job_class', 'status', 'created_at', 'error_message',
-                'request_metadata->has_writer_source as writer_source', 'request_metadata->language as requested_language', 'request_metadata->requested_duration as requested_seconds'])
+                'request_metadata->language as requested_language', 'request_metadata->requested_duration as requested_seconds'])
             ->with(['user:id,name', 'clip.mediaAssets' => UserSongFeed::assets(...)])
             ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
             ->when($filters['type'] ?? null, fn (Builder $query, string $type) => $query->where('job_class', UserSongFeed::TYPES[$type]))
@@ -135,42 +138,8 @@ final class UserSongController extends Controller
             if ($selectable) {
                 $seen[$job->clip_id] = true;
             }
-            $lyrics = UserSongFeed::mayReadContent($job) ? trim((string) $job->clip->lyrics_input) : '';
-            $line = preg_split('/\R/u', $lyrics, 2)[0] ?? '';
-            $language = $job->requested_language ?? $job->clip?->language ?? '';
-            $language = $language === 'fa' ? 'fa_af' : (is_string($language) ? $language : '');
-            $play = UserSongFeed::asset($job, 'play');
-            $cover = UserSongFeed::asset($job, 'cover');
-            $seconds = $job->requested_seconds ?? $play?->duration_seconds;
-            $code = GenerationErrorCatalog::code(FailurePresentationService::safeFailureCode(GenerationErrorCatalog::jobEvidence($job)));
-            $reason = match ($code) {
-                'provider_rejected', 'provider_blocked_other', 'known_work', 'prohibited_content' => 'refused',
-                'timeout' => 'timeout',
-                'provider_rate_limited', 'provider_unavailable', 'provider_credentials_unavailable', 'provider_500', 'provider_network' => 'busy',
-                'no_audio', 'no_image', 'render_failed' => 'output',
-                default => 'failed',
-            };
 
-            return [
-                'managed' => $selectable ? $job->clip_id : null,
-                'visibility' => $job->clip?->visibility,
-                'publication' => UserSongFeed::mayReadContent($job) && $job->job_class === \App\Jobs\GenerateSongJob::class ? $job->clip_id : null,
-                'hidden' => $job->clip?->moderation_status === 'hidden',
-                'blocked' => $job->clip?->ai_metadata['force_noindex'] ?? false,
-                'id' => $job->id,
-                'status' => $job->status,
-                'owner' => $job->user->name,
-                'type' => array_search($job->job_class, UserSongFeed::TYPES, true),
-                'language' => $languages[$language]['english'] ?? __('user_songs.unavailable'),
-                'seconds' => is_numeric($seconds) ? (int) $seconds : null,
-                'created' => $job->created_at?->diffForHumans(),
-                'writer_source' => in_array($job->writer_source, [true, 1, '1', 'true'], true),
-                'line' => Str::limit($line, 160),
-                'cover' => $cover ? route('admin.user-songs.preview', ['job' => $job, ...($internal ? ['internal' => 1] : []), 'kind' => 'cover']) : null,
-                'play' => $play ? route('admin.user-songs.preview', ['job' => $job, ...($internal ? ['internal' => 1] : []), 'kind' => 'play']) : null,
-                'video' => $play?->type === 'reel_video',
-                'reason' => __('user_songs.reasons.'.$reason),
-            ];
+            return $this->card($job, $languages, $internal) + ['managed' => $selectable ? $job->clip_id : null];
         });
 
         return response()->view('pages.admin.user-songs', [
@@ -181,5 +150,121 @@ final class UserSongController extends Controller
             'types' => array_keys(UserSongFeed::TYPES),
             'reportCount' => ClipReport::count(),
         ])->header('Cache-Control', 'private, no-store');
+    }
+
+    private function card(GenerationJob $job, array $languages, bool $internal): array
+    {
+        $clip = UserSongFeed::mayReadContent($job) ? $job->clip : null;
+        $language = $job->requested_language ?? $clip?->language;
+        $language = $language === 'fa' ? 'fa_af' : (is_string($language) ? $language : '');
+        $title = trim((string) $clip?->title);
+        $label = '/^(?:\[[^\]\r\n]+\]|\(?(?:intro|verse|strophe|pont|couplet|estrofa|estribillo|puente|refrão|ponte|verso|brücke|بند|کورس|پل|مطلع|مقطع|لازمة|مذهب|جسر|अंतरा|मुखड़ा|सेतु|サビ|ヴァース|コーラス|ブリッジ|후렴|벌스|브리지|pre[- ]?chorus|chorus|bridge|outro|hook|refrain|instrumental|solo|interlude)(?:\s*\d+)?\)?[:：]?)$/iu';
+        if ($title === '' || preg_match($label, $title)) {
+            $title = '';
+            foreach (preg_split('/\R/u', (string) $clip?->lyrics_input) as $line) {
+                if (preg_match('/[\p{L}\p{N}]/u', $line) && ! preg_match($label, trim($line))) {
+                    $title = trim($line);
+                    break;
+                }
+            }
+        }
+        $play = UserSongFeed::asset($job, 'play');
+        $cover = UserSongFeed::asset($job, 'cover');
+        $seconds = $play?->duration_seconds ?? $job->requested_seconds;
+        $code = GenerationErrorCatalog::code(FailurePresentationService::safeFailureCode(GenerationErrorCatalog::jobEvidence($job)));
+        $reason = match ($code) {
+            'provider_rejected', 'provider_blocked_other', 'known_work', 'prohibited_content' => 'refused',
+            'timeout' => 'timeout',
+            'provider_rate_limited', 'provider_unavailable', 'provider_credentials_unavailable', 'provider_500', 'provider_network' => 'busy',
+            'no_audio', 'no_image', 'render_failed' => 'output',
+            default => 'failed',
+        };
+
+        return [
+            'visibility' => $clip?->visibility,
+            'publication' => UserSongFeed::mayReadContent($job) && $job->job_class === \App\Jobs\GenerateSongJob::class ? $job->clip_id : null,
+            'hidden' => $clip?->moderation_status === 'hidden',
+            'blocked' => $clip?->ai_metadata['force_noindex'] ?? false,
+            'id' => $job->id,
+            'status' => $job->status,
+            'owner' => $job->user->name,
+            'type' => array_search($job->job_class, UserSongFeed::TYPES, true),
+            'language' => $languages[$language]['english'] ?? __('user_songs.unavailable'),
+            'duration' => is_numeric($seconds) ? gmdate('i:s', (int) $seconds) : __('user_songs.unavailable'),
+            'created' => $job->created_at?->diffForHumans(),
+            'title' => $title !== '' ? mb_substr($title, 0, 200) : __('ui.media_display.untitled_clip'),
+            'cover' => $cover ? route('admin.user-songs.preview', ['job' => $job, ...($internal ? ['internal' => 1] : []), 'kind' => 'cover']) : null,
+            'play' => $play ? route('admin.user-songs.preview', ['job' => $job, ...($internal ? ['internal' => 1] : []), 'kind' => 'play']) : null,
+            'video' => $play?->type === 'reel_video',
+            'reason' => __('user_songs.reasons.'.$reason),
+        ];
+    }
+
+    public function show(Request $request, string $job, LanguageService $languages, PublicSongIndex $index): Response
+    {
+        $internal = $request->boolean('internal');
+        $job = UserSongFeed::query($internal)->whereKey($job)
+            ->with(['user:id,name', 'clip.mediaAssets' => UserSongFeed::assets(...)])->firstOrFail();
+        abort_if($job->clip_id && ! UserSongFeed::mayReadContent($job), 404);
+        $clip = $job->clip;
+        $meta = $job->request_metadata ?? [];
+        try {
+            $input = $job->retry_request['input'] ?? [];
+        } catch (\Illuminate\Contracts\Encryption\DecryptException) {
+            $input = [];
+        }
+        $job->requested_language = $meta['language'] ?? $input['language'] ?? null;
+        $job->requested_seconds = $meta['requested_duration'] ?? $input['song_length'] ?? null;
+        $card = $this->card($job, $languages->generationLanguages(), $internal);
+        $writer = $input['writer_source'] ?? [];
+        $original = $input['lyrics'] ?? $meta['pashto_singing']['original'] ?? $clip?->lyrics_input;
+        $draft = $writer['lyrics'] ?? null;
+        $source = 'unknown';
+        if ($card['type'] === 'song') {
+            if (filled($draft) && is_string($original)) {
+                $normalize = static fn (string $text) => trim(str_replace(["\r\n", "\r"], "\n", $text));
+                $source = $normalize($draft) === $normalize($original) ? 'written' : 'mixed';
+            } elseif (($meta['has_writer_source'] ?? null) === false && ! $writer && filled($original)) {
+                $source = 'own';
+            }
+        }
+
+        $attempt = collect($meta['song_outbound_attempts'] ?? [])->last();
+        $trace = collect($meta['music_generation_attempts'] ?? [])->last();
+        $sent = $meta['lyrics_sent_to_lyria'] ?? $attempt['lyrics'] ?? null;
+        $marking = $meta['pashto_singing']['marking'] ?? $meta['dari_pronunciation'] ?? [];
+        $model = $meta['effective_model'] ?? $trace['reported_model_identity'] ?? $trace['requested_model_id'] ?? $attempt['mode']['model'] ?? null;
+        $style = $meta['style'] ?? $input['style'] ?? null;
+        if (is_string($style)) {
+            $options = app(PromptService::class)->getStylesForLanguage($job->requested_language ?? $clip?->language ?? 'en');
+            $style = $options[$style] ?? str_replace('_', ' ', ucfirst($style));
+        }
+        $voice = $meta['voice'] ?? $input['voice'] ?? null;
+        if (is_string($voice)) {
+            $key = 'ui.voices.options.'.SongVoices::normalize($voice).'.0';
+            $voice = __($key) === $key ? $voice : __($key);
+        }
+        $indexState = 'noindex';
+        if ($clip && $index->eligible($clip)) {
+            $indexState = $index->canonicalRecording($clip)->is($clip) ? 'indexed' : 'canonical';
+        }
+        $reports = $clip?->reports()->latest()->get(['status', 'reason', 'created_at']) ?? collect();
+        // Keep related recordings inside the same owner and the same Admin feed.
+        $related = $clip ? UserSongFeed::query($internal)->where('user_id', $job->user_id)
+            ->whereKeyNot($job->id)->where(function (Builder $query) use ($clip) {
+                $query->where('clip_id', $clip->id);
+                if (filled($clip->lyrics_input)) {
+                    $query->orWhere(fn (Builder $songs) => $songs->where('job_class', UserSongFeed::TYPES['song'])
+                        ->whereHas('clip', fn (Builder $take) => $take->where('user_id', $clip->user_id)
+                            ->where('lyrics_input', $clip->lyrics_input)));
+                }
+            })->latest()->get(['id', 'job_class', 'status', 'created_at']) : collect();
+        $reels = $related->where('job_class', UserSongFeed::TYPES['reel']);
+        $versions = $related->whereIn('job_class', [UserSongFeed::TYPES['song'], UserSongFeed::TYPES['bed']]);
+
+        return response()->view('pages.admin.user-song', compact(
+            'card', 'job', 'internal', 'source', 'original', 'writer', 'draft', 'sent', 'marking', 'model',
+            'style', 'voice', 'input', 'meta', 'indexState', 'reports', 'versions', 'reels'
+        ))->header('Cache-Control', 'private, no-store')->header('X-Robots-Tag', 'noindex, nofollow');
     }
 }

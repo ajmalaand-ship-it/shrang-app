@@ -83,8 +83,12 @@ class UserController extends Controller
         }
 
         $users = $query
-            ->select(['id', 'name', 'email', 'role', 'signup_country', 'last_country', 'song_language', 'main_song_language', 'interface_language', 'browser_language', 'credit_balance', 'is_active', 'email_verified_at', 'created_at'])
-            ->addSelect(['has_purchase' => (clone $purchases)->limit(1)])
+            ->select(['id', 'name', 'email', 'role', 'signup_country', 'last_country', 'preferred_language', 'song_language', 'main_song_language', 'interface_language', 'browser_language', 'credit_balance', 'is_active', 'email_verified_at', 'country_checked_on', 'created_at'])
+            ->addSelect([
+                'has_purchase' => (clone $purchases)->limit(1),
+                'latest_generation' => GenerationJob::select('created_at')->whereColumn('user_id', 'users.id')->latest()->limit(1),
+                'latest_checkout' => PaymentOrder::select('created_at')->whereColumn('user_id', 'users.id')->latest()->limit(1),
+            ])
             ->withCount([
                 'clips',
                 'clips as failed_clips_count' => fn (Builder $query) => $query->where('status', 'failed'),

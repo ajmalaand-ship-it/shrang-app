@@ -119,6 +119,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
     Route::get('/user-songs/{job}/preview/{kind}', [MediaDeliveryController::class, 'userSong'])
         ->whereIn('kind', ['play', 'cover'])->withoutMiddleware('audit')->name('user-songs.preview');
     Route::get('/user-songs/reports', [ModerationController::class, 'index'])->name('moderation.reports');
+    Route::get('/user-songs/{job}', [UserSongController::class, 'show'])->whereUuid('job')->withoutMiddleware('audit')->name('user-songs.show');
     Route::post('/moderation/{report}/review', [ModerationController::class, 'startReview'])->withoutMiddleware('audit')->name('moderation.review');
     Route::post('/moderation/{report}/dismiss', [ModerationController::class, 'dismiss'])->withoutMiddleware('audit')->name('moderation.dismiss');
     Route::post('/moderation/{report}/hide', [ModerationController::class, 'hide'])->withoutMiddleware('audit')->name('moderation.hide');

@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 21, 2026 New York · Admin Users and User songs
+
+Ajmal authorized the Admin-only update. Users rows open the seven existing sections as tabs. Last active shows the latest known date from account creation, verification, visit, generation or checkout. User songs cards open a private Admin detail page with the saved submission, writer evidence, singing copy, pronunciation, job details, related recordings, reports and the existing moderation controls. The saved writer draft is compared with the submission to distinguish unchanged and mixed lyrics. Missing evidence is marked as unrecorded. The grid and detail share one preview player per page. Public and member pages, media permissions, credit logic and publication rules are unchanged.
+
 ## December 21, 2026 New York · Saved song language
 
 Ajmal authorized deployment of the one-time member choice at /song-language. It uses the last ready song with primary audio, then the current interface. New email and Google registrations can switch to the matching enabled interface on first save. Existing members keep their interface. Verification and payment returns take priority. Create and Account use the saved preference independently of the interface and one-song overrides. Admin Users lists and filters this separately from main song language. The existing consent and signup event claim remain in use. Ajmal authorized English for the dedicated live-check member only.

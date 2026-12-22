@@ -1,6 +1,7 @@
 @extends('layouts.admin')
 @section('title', __('user_songs.title'))
 @section('content')
+@include('pages.admin.partials.song-styles')
 <div class="sh-stack" data-admin-media-preview>
     <div class="showcase-actions">
         <a class="sh-btn sh-btn--ghost" href="{{ route('admin.user-songs.index', $internal ? [] : ['internal' => 1]) }}">
@@ -69,46 +70,23 @@
             @php
                 $status = $card['status'];
                 $badge = match ($status) { 'done' => 'ready', 'failed' => 'failed', default => 'processing' };
-                $label = $card['line'] !== '' ? $card['line'] : __('user_songs.no_lyrics');
-                $seconds = $card['seconds'];
-                $length = $seconds === null ? __('user_songs.unavailable') : ($seconds >= 60 && $seconds % 60 === 0
-                    ? __('user_songs.minutes', ['count' => $seconds / 60]) : __('user_songs.seconds', ['count' => $seconds]));
+                $detail = route('admin.user-songs.show', ['job' => $card['id']] + ($internal ? ['internal' => 1] : []));
             @endphp
             <article class="sh-card showcase-song user-song-card" data-user-song="{{ $card['id'] }}">
-                @if($card['publication'] && !$card['managed'])
-                    <span class="sh-badge">{{ __('ui.clip_visibility.'.$card['visibility']) }}</span>
-                @endif
-                @if($card['managed'])
-                    <label style="padding:.75rem">
-                        <input data-internal-song form="internal-actions" type="checkbox" name="clips[]" value="{{ $card['managed'] }}">
-                        {{ __('ui.clip_visibility.'.$card['visibility']) }}
-                    </label>
-                @endif
-                <div class="showcase-cover">
-                    @if($card['cover'])<img loading="lazy" src="{{ $card['cover'] }}" alt="">@endif
-                    @if($card['play'])
-                        <button type="button" class="sh-btn sh-btn--sm sh-btn--primary" data-preview="{{ $card['play'] }}"
-                                data-preview-title="{{ $label }}" data-preview-video="{{ $card['video'] ? '1' : '0' }}"
-                                aria-label="{{ __('user_songs.play') }}">▶</button>
-                    @endif
-                </div>
+                @include('pages.admin.partials.song-cover')
                 <div class="sh-card__body sh-stack sh-stack--sm">
-                    <span class="sh-badge sh-badge--status-{{ $badge }}">{{ __('user_songs.statuses.'.$status) }}</span>
-                    @if($card['publication'] && ($card['hidden'] || $card['visibility'] === 'public'))
-                        <form method="POST" action="{{ route('admin.user-songs.publication', $card['publication']) }}" class="showcase-actions">
-                            @csrf
-                            @foreach([$card['hidden'] ? 'unhide' : 'hide', $card['blocked'] ? 'allow' : 'block'] as $action)
-                                <button class="sh-btn sh-btn--ghost sh-btn--sm" name="action" value="{{ $action }}">{{ __('publication.'.$action) }}</button>
-                            @endforeach
-                        </form>
-                    @endif
-                    <h2 class="sh-heading--sm" dir="auto">
-                        <a class="user-song-job-link" title="{{ __('user_songs.job_details') }}" href="{{ route('admin.jobs.index', ['search' => $card['id']]) }}#job-{{ $card['id'] }}">{{ $label }}</a>
-                    </h2>
-                    <p class="sh-text-muted">{{ $card['language'] }} · {{ $length }} · {{ __('user_songs.types.'.$card['type']) }}
-                        · <bdi>{{ $card['owner'] }}</bdi> · {{ $card['created'] }}</p>
-                    @if($card['writer_source'])<p class="sh-text-muted">{{ __('create_smart.writer_chain') }}</p>@endif
-                    @if($status === 'failed')<p class="sh-text-muted">{{ $card['reason'] }}</p>@endif
+                    <h2 class="song-title" dir="auto"><a class="user-song-job-link" href="{{ $detail }}">{{ $card['title'] }}</a></h2>
+                    <div class="song-info">{{ $card['language'] }} · {{ $card['duration'] }}</div>
+                    <div class="song-info sh-text-muted"><bdi>{{ $card['owner'] }}</bdi> · {{ $card['created'] }}</div>
+                    <div class="song-tags">
+                        <span class="sh-badge sh-badge--status-{{ $badge }}">{{ __('user_songs.statuses.'.$status) }}</span>
+                        @if($card['visibility'])
+                            <span class="sh-badge">{{ __('ui.clip_visibility.'.$card['visibility']) }}</span>
+                        @endif
+                        @if($card['managed'])
+                            <label><input data-internal-song form="internal-actions" type="checkbox" name="clips[]" value="{{ $card['managed'] }}" aria-label="{{ $card['title'] }}"></label>
+                        @endif
+                    </div>
                 </div>
             </article>
         @empty
@@ -116,6 +94,6 @@
         @endforelse
     </div>
     {{ $cards->links() }}
-    @include('pages.admin.partials.media-preview', ['withVideo' => true])
+    @include('pages.admin.partials.media-preview', ['tracks' => collect($cards->items())->whereNotNull('play')])
 </div>
 @endsection

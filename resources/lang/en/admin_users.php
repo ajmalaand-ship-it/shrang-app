@@ -2,7 +2,10 @@
 
 return [
     'search' => 'Search by name or email',
-    'sections' => 'Open section',
+    'last_active' => 'Last active',
+    'emails' => 'Emails',
+    'country' => 'Country',
+    'plan' => 'Paid/Free',
     'adjust' => 'Add or deduct credits and record the reason in the credit history.',
     'test' => 'Test accounts can be excluded from Admin reports.',
     'mark' => 'Mark :email as a test account?',
