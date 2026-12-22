@@ -311,6 +311,30 @@ final class UserSongsTest extends TestCase
             ->assertDontSee($foreign->id);
     }
 
+    public function test_admin_titles_skip_damaged_headings_and_keep_real_titles_without_editing_songs(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $owner = User::factory()->create(['is_active' => true]);
+        $lyrics = "\u{200B}[Intro]\n**[Intro – soft]**\n_(Intro)_\nVerse 1]\n[Chorus\n[بند ۲]First real line\nAnother line";
+        $labels = ['Verse]', 'verse 1]', '[Verse 1', 'Chorus]', '[Choru', 'ntro]', '1]', 'Verso ۲]', 'INTRO – soft]', '[Chorus]', ''];
+        foreach ($labels as $label) {
+            $job = $this->job($owner, $lyrics);
+            $job->clip->update(['title' => $label]);
+        }
+        $real = $this->job($owner, $lyrics);
+        $real->clip->update(['title' => 'A verse for you']);
+        $inline = $this->job($owner, '[Verse 1]Sunrise [Chorus]Evening');
+        $empty = $this->job($owner, "Chorus]\n[Intro]");
+        $cards = $this->actingAs($admin)->get('/admin/user-songs')->assertOk()->viewData('cards')->keyBy('id');
+        self::assertCount(count($labels), $cards->where('title', 'First real line'));
+        self::assertSame('A verse for you', $cards[$real->id]['title']);
+        self::assertSame('Sunrise', $cards[$inline->id]['title']);
+        self::assertSame(__('ui.media_display.untitled_clip'), $cards[$empty->id]['title']);
+        $this->get(route('admin.user-songs.show', $job))->assertOk()->assertSeeText('First real line');
+        self::assertSame($lyrics, $job->clip->fresh()->lyrics_input);
+        self::assertSame('[Verse 1]', $inline->clip->fresh()->title);
+    }
+
     private function job(
         User $owner,
         string $lyrics,

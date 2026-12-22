@@ -152,22 +152,65 @@ final class UserSongController extends Controller
         ])->header('Cache-Control', 'private, no-store');
     }
 
+    private static function cardTitle(?string $title, ?string $lyrics): string
+    {
+        $sections = 'intro|verse|strophe|pont|couplet|estrofa|estribillo|puente|refrão|ponte|verso|brücke|بند|کورس|پل|مطلع|مقطع|مقدمه|لازمة|مذهب|جسر|अंतरा|मुखड़ा|सेतु|サビ|ヴァース|コーラス|ブリッジ|후렴|벌스|브리지|pre-chorus|post-chorus|chorus|bridge|outro|hook|refrain|instrumental|solo|interlude|break';
+        $section = '(?:'.str_replace('-', '[- ]?', $sections).')(?:\s*\p{N}+)?';
+        $edge = '[\s\p{Cf}*_~]*';
+        $heading = '/^'.$edge.'(?:\[[^\]\r\n]+\]|\(?'.$section.'\)?)[:：]?'.$edge.'$/iu';
+
+        $candidate = static function (string $line) use ($heading, $sections, $section, $edge): string {
+            $line = trim($line);
+            if (preg_match($heading, $line)) {
+                return '';
+            }
+
+            // Preserve words sharing a line with a heading, stopping at the next section.
+            $line = preg_replace('/^'.$edge.'(?:\[?\s*'.$section.'(?:\s*[-–—:：][^\]]*)?\s*\]'.$edge.')+/iu', '', $line);
+            $line = trim(preg_split('/\[\s*'.$section.'\b/iu', $line, 2)[0]);
+            if (preg_match($heading, $line)) {
+                return '';
+            }
+
+            // Damaged brackets can leave a number, a clipped label or a stage direction.
+            if (strpbrk($line, '[]') !== false) {
+                $fragment = trim(preg_replace('/^[\s\p{Cf}*_~\[\]({]+|[\s\p{Cf}*_~\[\])}:：]+$/u', '', $line));
+                if (preg_match('/^'.$section.'(?:\s*[-–—:：].*)?$/iu', $fragment)
+                    || (str_contains($line, '[') && preg_match('/^\p{L}{2,20}\s*[:：]/u', $fragment))) {
+                    return '';
+                }
+
+                $piece = mb_strtolower(preg_replace('/\s*\p{N}+$/u', '', $fragment));
+                foreach (explode('|', $sections) as $word) {
+                    if (str_starts_with($word, $piece) || str_ends_with($word, $piece)) {
+                        return '';
+                    }
+                }
+            }
+
+            return preg_match('/[\p{L}\p{N}]/u', $line) ? $line : '';
+        };
+
+        $name = $candidate((string) $title);
+        if ($name !== '') {
+            return $name;
+        }
+        foreach (preg_split('/\R/u', (string) $lyrics) as $line) {
+            $name = $candidate($line);
+            if ($name !== '') {
+                return $name;
+            }
+        }
+
+        return '';
+    }
+
     private function card(GenerationJob $job, array $languages, bool $internal): array
     {
         $clip = UserSongFeed::mayReadContent($job) ? $job->clip : null;
         $language = $job->requested_language ?? $clip?->language;
         $language = $language === 'fa' ? 'fa_af' : (is_string($language) ? $language : '');
-        $title = trim((string) $clip?->title);
-        $label = '/^(?:\[[^\]\r\n]+\]|\(?(?:intro|verse|strophe|pont|couplet|estrofa|estribillo|puente|refrão|ponte|verso|brücke|بند|کورس|پل|مطلع|مقطع|لازمة|مذهب|جسر|अंतरा|मुखड़ा|सेतु|サビ|ヴァース|コーラス|ブリッジ|후렴|벌스|브리지|pre[- ]?chorus|chorus|bridge|outro|hook|refrain|instrumental|solo|interlude)(?:\s*\d+)?\)?[:：]?)$/iu';
-        if ($title === '' || preg_match($label, $title)) {
-            $title = '';
-            foreach (preg_split('/\R/u', (string) $clip?->lyrics_input) as $line) {
-                if (preg_match('/[\p{L}\p{N}]/u', $line) && ! preg_match($label, trim($line))) {
-                    $title = trim($line);
-                    break;
-                }
-            }
-        }
+        $title = self::cardTitle($clip?->title, $clip?->lyrics_input);
         $play = UserSongFeed::asset($job, 'play');
         $cover = UserSongFeed::asset($job, 'cover');
         $seconds = $play?->duration_seconds ?? $job->requested_seconds;

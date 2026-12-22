@@ -54,7 +54,7 @@ final class UserRegionsTest extends TestCase
 
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true, 'song_language' => null]);
         $this->actingAs($admin)->get('/admin/users?song_language=ja')->assertOk()
-            ->assertSee('Song language')->assertSee('Main song language')
+            ->assertSee('Song language')->assertSee('Most-used song language')->assertDontSee('Main song language')
             ->assertViewHas('users', fn ($users) => $users->pluck('id')->all() === [$member->id]);
         $this->get('/create')->assertOk();
     }

@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 21, 2026 New York · Admin title fallback and language label
+
+Ajmal authorized an Admin-only correction. User songs skips damaged and formatted section headings in both the title and lyric fallback. The Users filter, extra column and summary call the activity-based value Most-used song language. Song language remains the saved choice. No stored titles, lyrics, counts or preferences were rewritten.
+
 ## December 21, 2026 New York · Admin Users and User songs
 
 Ajmal authorized the Admin-only update. Users rows open the seven existing sections as tabs. Last active shows the latest known date from account creation, verification, visit, generation or checkout. User songs cards open a private Admin detail page with the saved submission, writer evidence, singing copy, pronunciation, job details, related recordings, reports and the existing moderation controls. The saved writer draft is compared with the submission to distinguish unchanged and mixed lyrics. Missing evidence is marked as unrecorded. The grid and detail share one preview player per page. Public and member pages, media permissions, credit logic and publication rules are unchanged.
