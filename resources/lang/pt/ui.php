@@ -1074,7 +1074,6 @@ return [
         'ghazal_approved' => 'Configurações aprovadas: lento 3, rápido 4',
         'ghazal_limit' => 'Dísticos em 3 minutos',
         'ps_slow_ghazal' => 'Ghazal lento',
-        'ps_recitation' => 'Declamação',
         'ps_tappa' => 'Folk Tappa',
         'ps_modern_tappa' => 'Tappa moderna',
         'tappa_limits' => 'Limites de tappas',

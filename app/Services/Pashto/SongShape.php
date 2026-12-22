@@ -7,27 +7,6 @@ use App\Services\SongContentRetry;
 
 final class SongShape
 {
-    public const RECITATION_LANGUAGES = ['ps', 'fa_af', 'fa_ir'];
-
-    public static function validateRecitation(string $language, ?string $voice, string $lyrics): void
-    {
-        if (! in_array($language, self::RECITATION_LANGUAGES, true)) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['style' => __('ui.create_v2.option_unavailable')]);
-        }
-        if (! SongContentRetry::words(self::recitationText($lyrics), $language)) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['lyrics' => __('ui.create_review.add_lyrics')]);
-        }
-        if (! in_array($voice, ['male', 'female'], true)) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['voice' => __('ui.create_v2.option_unavailable')]);
-        }
-    }
-
-    public static function recitationText(string $text): string
-    {
-        // A section name is a direction, never a line to read aloud.
-        return trim(preg_replace(self::SECTION, '', $text));
-    }
-
     private const SECTION = '/^\h*(\[(?:Closing|Intro - short vocal alaap "aaa", about 3 seconds|Outro - gentle fade, at most 5 seconds|Instrumental - harmonium and tabla solo, about [48] seconds|Intro|Verse|Chorus|Refrain|Hook|Pre-Chorus|Bridge|Instrumental(?: break| – harmonium and tabla solo, about 8 seconds)?|Outro)(?:\h+\d+)?\])\h*\r?$/imu';
 
     private const GHAZAL_STYLES = [
@@ -269,9 +248,6 @@ final class SongShape
     /** Arrange whole prepared lines. Tappa and three-minute Ghazal supply their own labels. */
     public static function pashto(string $source, string $marked, string $style, int $seconds, int $guide, array $limits = AdminSettingsService::GHAZAL_LIMITS, ?array $tappa = null): array
     {
-        if ($style === 'recitation') {
-            return ['lyrics' => $marked, 'sections' => []];
-        }
         $style = self::pashtoStyle($style, $source, $seconds);
         if (self::isChaharpareh($style)) {
             return self::chaharpareh($marked, $seconds, $style !== 'modern_chaharpareh');

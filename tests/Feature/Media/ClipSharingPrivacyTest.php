@@ -118,6 +118,39 @@ final class ClipSharingPrivacyTest extends TestCase
             ->assertViewHas('songStyle', fn ($value) => $value === null);
     }
 
+    public function test_retired_recitation_keeps_media_and_reuses_words_with_automatic_style(): void
+    {
+        [$clip, $owner] = $this->clip('public');
+        $clip->update(['language' => 'ps', 'allow_download' => true, 'lyrics_input' => 'Synthetic words to reuse']);
+        $this->placeOnDiscover($clip);
+        $audio = $this->asset($clip);
+        $job = GenerationJob::create([
+            'user_id' => $owner->id, 'clip_id' => $clip->id, 'job_class' => GenerateSongJob::class,
+            'status' => 'done', 'request_metadata' => ['style' => 'recitation', 'voice' => 'male', 'requested_duration' => 60],
+        ]);
+        $audio->update(['generation_job_id' => $job->id, 'duration_seconds' => 60]);
+        $this->get(route('player.show', $clip->slug))->assertOk()->assertSee('Download MP3')
+            ->assertDontSee('recitation')->assertDontSee('Recitation');
+        $this->get($audio->delivery_url)->assertOk();
+        $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()->assertSee('id="studioAudio"', false)
+            ->assertDontSee('recitation')->assertDontSee('Recitation')->assertViewHas('songStyle', null);
+        $this->post(route('studio.reuse-lyrics', $clip), ['full_song' => 1])
+            ->assertSessionHas('_old_input.style', '')->assertSessionHas('_old_input.voice', 'male');
+        $this->post(route('studio.audio.regenerate', $clip), [
+            'submission_token' => (string) Str::uuid(), 'style' => 'recitation',
+        ])->assertSessionHasErrors('style');
+        $this->assertSame('recitation', $job->fresh()->request_metadata['style']);
+        Bus::assertNotDispatched(GenerateSongJob::class);
+        $this->post(route('studio.audio.regenerate', $clip), [
+            'submission_token' => (string) Str::uuid(), 'style' => '',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        Bus::assertDispatched(GenerateSongJob::class, function (GenerateSongJob $song) {
+            $params = (new \ReflectionProperty($song, 'params'))->getValue($song);
+
+            return $params['is_regeneration'] && $params['style'] === '';
+        });
+    }
+
     public function test_old_share_links_and_unplaced_public_slugs_do_not_disclose_media_or_metadata(): void
     {
         [$clip] = $this->clip('public');

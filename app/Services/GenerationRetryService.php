@@ -63,6 +63,9 @@ final class GenerationRetryService
         abort_unless(is_array($snapshot) && in_array($snapshot['route'] ?? '', self::ROUTES, true), 409);
         $route = $snapshot['route'];
         $input = $snapshot['input'];
+        if ($job->job_class === GenerateSongJob::class && isset($input['style'])) {
+            $input['style'] = PromptService::styleForReuse($input['style']);
+        }
         // Replaying a failed request must never upgrade a private or legacy song.
         if ($route === 'create.song' && ! ($job->clip?->ai_metadata['owner_public'] ?? false)) {
             $input['visibility'] = 'private';

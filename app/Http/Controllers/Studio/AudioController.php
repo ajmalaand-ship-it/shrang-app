@@ -11,6 +11,7 @@ use App\Services\AdminSettingsService;
 use App\Services\GenerationBillingService;
 use App\Services\GenerationTerminalService;
 use App\Services\PaidSubmissionService;
+use App\Services\PromptService;
 use App\Services\SongVoices;
 use Illuminate\Validation\Rule;
 use Illuminate\Http\RedirectResponse;
@@ -39,6 +40,10 @@ class AudioController extends Controller
         $newVoices = app(AdminSettingsService::class)->newVoicesEnabled($request->user());
         $savedVoice = $audioAsset?->type === 'song_audio' ? SongVoices::savedFor($audioAsset) : SongVoices::DEFAULT;
         $availableVoices = $newVoices ? SongVoices::values() : [...SongVoices::LEGACY, $savedVoice];
+        if (PromptService::retiredStyle($request->input('style'))) {
+            $request->merge(['style' => '']);
+            throw ValidationException::withMessages(['style' => __('ui.create_v2.option_unavailable')]);
+        }
         $savedRetryVoice = $request->attributes->get(SongVoices::class);
         if (is_string($savedRetryVoice) && isset(SongVoices::PROMPTS[$savedRetryVoice])) {
             $availableVoices[] = $savedRetryVoice;
@@ -86,11 +91,6 @@ class AudioController extends Controller
         $user = $request->user();
         $lyricsForRegeneration = $validated['lyrics'] ?? ($clip->lyrics_input ?? '');
         $isBedMusic = $audioAsset->type === 'bed_audio';
-        if (($validated['style'] ?? '') === 'recitation') {
-            \App\Services\Pashto\SongShape::validateRecitation(
-                $audioAsset->type === 'song_audio' ? $clip->language : '', $validated['voice'] ?? null, $lyricsForRegeneration,
-            );
-        }
         $songLength = $isBedMusic ? null : app(\App\Services\SongLengthResolver::class)->forAudio($audioAsset);
         if (!$isBedMusic && !$songLength) throw ValidationException::withMessages(['credits'=>__('ui.pricing_live.duration_unknown')]);
         if ($songLength === 180 && ! app(AdminSettingsService::class)->threeMinuteAllowed((string) $clip->language)) {

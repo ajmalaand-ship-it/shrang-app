@@ -22,7 +22,7 @@ class LyriaProvider implements AIProviderInterface
         \App\Services\Pashto\SongPronunciation::requirePreparation($params);
         $mode = LyriaModeResolver::song($this->settings->get('lyria_song_mode'), (string) ($params['language'] ?? 'en'), $params['generation_mode'] ?? null);
         // Keep the original duration hint for unprepared full songs, independently of transport.
-        $omitHint = ($params['style'] ?? '') === 'recitation' || in_array($mode['duration_seconds'], [30, 60], true) || ! empty($params['ghazal']) || ! empty($params['pashto_singing']);
+        $omitHint = in_array($mode['duration_seconds'], [30, 60], true) || ! empty($params['ghazal']) || ! empty($params['pashto_singing']);
         $prompt = ($params['prompt'] ?? '').($omitHint ? '' : $mode['hint']);
         $mode = LyriaModeResolver::songRoute($mode, $params['language'] ?? 'en', $params['pashto_skipped_for_language'] ?? false);
 

@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 21, 2026 New York · Recitation retired
+
+Ajmal reported continued singing and authorized removal of Recitation. Create, Studio and the public style catalog no longer offer it. Its guides, sitemap entries, custom generation logic and Admin vowel switch are removed. Direct submissions are rejected. Historical songs retain their assets, sharing permissions and job history. Reusing the old style defaults to Automatic. Normal Pashto and Dari songs keep their existing pronunciation pipeline. The Recitation entries below are historical.
+
 ## December 21, 2026 New York · Recitation delivery
 
 Ajmal reported slow singing and authorized a Recitation-only deployment. The Lyria request now uses line-by-line narration cues, a conversational poetry reading, quiet ambient accompaniment without a beat and explicit exclusions. Recitation removes harakat from the prepared words by default after dictionary corrections. Admin → AI models → Voices can restore them. Other styles retain their existing pronunciation and arrangements. Google does not document a guaranteed speech mode for these music models. Ajmal checks delivery through normal use.

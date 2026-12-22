@@ -8,6 +8,17 @@ use App\Services\Pashto\Clean;
 
 class PromptService
 {
+    public static function retiredStyle(mixed $style): bool
+    {
+        return is_string($style) && strcasecmp(trim($style), 'recitation') === 0;
+    }
+
+    // Saved jobs retain their original metadata. An empty style means Automatic.
+    public static function styleForReuse(?string $style): string
+    {
+        return self::retiredStyle($style) ? '' : ($style ?? '');
+    }
+
     public function __construct(private readonly AdminSettingsService $settings) {}
 
     /**
@@ -99,10 +110,6 @@ class PromptService
 
     public static function usesFreeArrangement(string $language, string $style = ''): bool
     {
-        if ($style === 'recitation' && in_array($language, SongShape::RECITATION_LANGUAGES, true)) {
-            return false;
-        }
-
         // An automatic entry enables the whole language. Otherwise only listed styles opt in.
         return isset(self::FREE_ARRANGEMENT[$language]['']) || isset(self::FREE_ARRANGEMENT[$language][$style]);
     }
@@ -227,15 +234,11 @@ class PromptService
             return ['pop' => 'Pop', 'ballad' => 'Ballad', 'acoustic' => 'Acoustic', 'rnb' => 'R&B', 'rock' => 'Rock'];
         }
 
-        $styles = $this->stylesByLanguage[$language] ?? $this->stylesByLanguage['en'];
         if (in_array($language, SongShape::CHAHARPAREH_LANGUAGES, true)) {
-            $styles += SongShape::CHAHARPAREH;
-        }
-        if (in_array($language, SongShape::RECITATION_LANGUAGES, true)) {
-            $styles['recitation'] = 'Recitation';
+            return $this->stylesByLanguage[$language] + SongShape::CHAHARPAREH;
         }
 
-        return $styles;
+        return $this->stylesByLanguage[$language] ?? $this->stylesByLanguage['en'];
     }
 
     public function styleTranslation(string $language, string $style): ?string
@@ -254,7 +257,7 @@ class PromptService
         $keys = $forCreate ? [
             'slow_ghazal', 'fast_ghazal', 'modern_ghazal', 'tappa', 'modern_tappa', 'chaharpareh', 'modern_chaharpareh',
             'badala', 'wedding_song', 'attan_wedding', 'pashto_folk', 'rubab_tabla', 'modern_emotional',
-            'sufi_kalam', 'sad_migration', 'romantic', 'patriotic', 'charbeta', 'recitation',
+            'sufi_kalam', 'sad_migration', 'romantic', 'patriotic', 'charbeta',
         ] : array_keys($this->getStylesForLanguage('ps'));
         foreach ($keys as $key) {
             $options[$key] = __('ui.music_style_labels.ps_'.$key);
@@ -321,34 +324,6 @@ class PromptService
             .'Keep [Outro] short, at most 5 seconds. Leave the labels unsung.'.$singing;
     }
 
-    public static function recitationWords(string $text): string
-    {
-        // Strip harakat after dictionary substitutions. Preserve letters, hamza and joiners.
-        return app(AdminSettingsService::class)->recitationMarks()
-            ? $text
-            : preg_replace('/[\x{064B}-\x{0652}\x{0670}]/u', '', $text);
-    }
-
-    public static function recitation(string $language, string $lyrics, int $seconds, ?string $voice, string $direction): string
-    {
-        [$accent, $instrument] = match ($language) {
-            'ps' => ['Pashto', 'rubab'],
-            'fa_af' => ['Dari with a natural Kabuli accent', 'Afghan rubab'],
-            'fa_ir' => ['Iranian Persian with a standard Tehran accent', 'santoor'],
-        };
-        $speaker = SongVoices::normalize($voice) === 'female' ? 'soft, clear female' : 'deep, warm male';
-        $lines = preg_split('/\R/u', self::recitationWords($lyrics));
-        $script = implode("\n", array_map(static fn ($line) => trim($line) === '' ? '' : '[Spoken] '.$line, $lines));
-
-        return "A poetry reading in {$accent} with background music, like a radio poetry program or an audiobook. Duration: {$seconds} seconds.\n"
-            ."One poet SPEAKING in a normal conversational speaking voice. A {$speaker} voice, expressive and unhurried. Natural speech rhythm, independent of the music. Do not follow the beat. No pitch melody. No sustained notes.\n"
-            .self::creativeDirectionLine($direction)
-            ."Ambient, free-flowing background music with soft pads and strings and a light touch of {$instrument}. No drums or steady beat. Keep the music well below the voice.\n"
-            ."Begin with a short music intro. Read the poem once from the start, in order, without adding or repeating words. Pause briefly after each line and longer after each couplet. End with a gentle music outro.\n"
-            ."Avoid: singing, sung vocals, melody in the voice, chanting, humming, vibrato, held notes, rhythmic vocals, rap.\n"
-            ."Spoken narration:\n{$script}";
-    }
-
     public function buildSongPrompt(array $params): string
     {
         $lyrics = Clean::withoutTatweel($params['lyrics'] ?? '');
@@ -362,9 +337,6 @@ class PromptService
         $musicStyle = $style === 'fast_ghazal' ? ($language === 'ur' ? 'ghazal' : 'dari_ghazal') : $style;
         $styleLabel = $this->getStylesForLanguage($language)[$musicStyle] ?? $style;
         $seconds = $this->songDurationSeconds($language, $params['generation_mode'] ?? null);
-        if ($style === 'recitation' && in_array($language, SongShape::RECITATION_LANGUAGES, true)) {
-            return self::recitation($language, $lyrics, $seconds, $voice, $params['creative_direction'] ?? '');
-        }
         $ghazal = $params['ghazal'] ?? false;
         $chaharpareh = SongShape::isChaharpareh($style, $language);
         $lengthPhrase = match (true) {

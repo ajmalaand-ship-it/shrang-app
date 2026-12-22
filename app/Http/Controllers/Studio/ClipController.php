@@ -109,7 +109,7 @@ class ClipController extends Controller
             if ($sources->count() === 1) {
                 $source = $sources->first();
                 $style = $source->request_metadata['style'] ?? $source->retry_request['input']['style'] ?? null;
-                if (is_string($style) && trim($style) !== '') {
+                if (is_string($style) && trim($style) !== '' && ! PromptService::retiredStyle($style)) {
                     $label = app(PromptService::class)->getStylesForLanguage($clip->language)[$style] ?? $style;
                     $key = app(PromptService::class)->styleTranslation($clip->language, $style);
                     $songStyle = $key ? __($key) : $label;
@@ -151,7 +151,7 @@ class ClipController extends Controller
             $input = ($source?->request_metadata ?? []) + ($source?->retry_request['input'] ?? []);
             $full = [
                 'song_length' => 180,
-                'style' => $input['style'] ?? '',
+                'style' => PromptService::styleForReuse($input['style'] ?? null),
                 'voice' => SongVoices::normalize($input['voice'] ?? null),
                 'creative_direction' => $input['creative_direction'] ?? '',
                 '_progress_step' => 6,

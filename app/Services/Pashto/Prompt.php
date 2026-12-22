@@ -69,9 +69,6 @@ final class Prompt
 
     public static function build(string $lyrics, int $seconds, string $style, ?string $voice, ?string $intro = null, string $creativeDirection = '', bool $ghazal = false, ?string $styleKey = null, bool $authored = false): string
     {
-        if ($styleKey === 'recitation') {
-            return PromptService::recitation('ps', $lyrics, $seconds, $voice, $creativeDirection);
-        }
         $style = preg_replace('/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+|\b(?:Hindi|Arabic|Urdu|Persian)\b/iu', ' ', $style);
         $style = trim($style ?? '');
         if ($styleKey === 'sufi_kalam') {

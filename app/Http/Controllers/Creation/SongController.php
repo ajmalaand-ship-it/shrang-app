@@ -13,6 +13,7 @@ use App\Services\GenerationFailureDiagnostics;
 use App\Services\GenerationTerminalService;
 use App\Services\LyricsLanguageDetector;
 use App\Services\PaidSubmissionService;
+use App\Services\PromptService;
 use App\Services\Pashto\SongShape;
 use App\Services\LanguageService;
 use Illuminate\Validation\Rule;
@@ -35,6 +36,10 @@ class SongController extends Controller
         PreserveSongLyrics::restore($request);
 
         $voices = $settings->newVoicesEnabled($request->user()) ? SongVoices::values() : SongVoices::LEGACY;
+        if (PromptService::retiredStyle($request->input('style'))) {
+            $request->merge(['style' => '']);
+            throw ValidationException::withMessages(['style' => __('ui.create_v2.option_unavailable')]);
+        }
         $savedRetryVoice = $request->attributes->get(SongVoices::class);
         if (is_string($savedRetryVoice) && in_array($savedRetryVoice, SongVoices::values(), true)) {
             $voices[] = $savedRetryVoice;
@@ -57,9 +62,6 @@ class SongController extends Controller
             'writer_link' => ['nullable', 'string', 'max:100000'],
         ]);
 
-        if (($validated['style'] ?? '') === 'recitation') {
-            SongShape::validateRecitation($validated['language'], $validated['voice'] ?? null, $validated['lyrics']);
-        }
         if ($validated['language'] !== 'ps' && ! empty($validated['pashto_mode'])) {
             throw ValidationException::withMessages(['pashto_mode' => __('ui.create_v2.pashto_option_pashto_only')]);
         }

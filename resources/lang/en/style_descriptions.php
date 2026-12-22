@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'ps_recitation' => 'Your poem, recited in a natural voice over gentle music.',
     'iranian_pop' => 'Bright synths and a clear pop melody.',
     'persian_fusion' => 'Traditional singing with tar, piano and soft beats.',
     'persian_classical' => 'Ornamented Persian singing with tar.',

@@ -1074,7 +1074,6 @@ return [
         'ghazal_approved' => '承認済みの設定：ゆっくり 3、速め 4',
         'ghazal_limit' => '3分間に収まる二行連の数',
         'ps_slow_ghazal' => 'ゆっくりしたガザル',
-        'ps_recitation' => '朗読',
         'ps_tappa' => 'Folk Tappa',
         'ps_modern_tappa' => '現代風のタッパ',
         'tappa_limits' => 'タッパの上限',

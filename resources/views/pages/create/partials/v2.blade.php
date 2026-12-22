@@ -275,7 +275,7 @@
                 </div>
             </section>
             <section class="create-v2__step" data-step="4" aria-labelledby="create-v2-heading-4" hidden>
-                <h2 data-voice-heading="{{ __('ui.create_choices.voice') }}" id="create-v2-heading-4" tabindex="-1">{{ __('ui.create_v2_text_labels.who_should_sing') }}</h2>
+                <h2 id="create-v2-heading-4" tabindex="-1">{{ __('ui.create_v2_text_labels.who_should_sing') }}</h2>
                 @if(app(\App\Services\AdminSettingsService::class)->newVoicesEnabled(auth()->user()))
                     @include('pages.create.partials.voice-choices')
                 @else

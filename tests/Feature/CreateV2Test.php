@@ -312,17 +312,11 @@ final class CreateV2Test extends TestCase
         $styles = json_decode($xpath->query('//*[@id="create-v2"]')->item(0)->getAttribute('data-styles'), true, flags: JSON_THROW_ON_ERROR);
         $prompts = app(\App\Services\PromptService::class);
         self::assertSame($prompts->pashtoOptions(forCreate: true), $styles['ps']);
-        foreach ($styles as $language => $options) {
-            self::assertSame(in_array($language, ['ps', 'fa_af', 'fa_ir'], true), isset($options['recitation']));
-        }
-        foreach (array_keys(config('interface.locales')) as $locale) {
-            self::assertTrue(\Illuminate\Support\Facades\Lang::hasForLocale('style_descriptions.ps_recitation', $locale));
-        }
         self::assertSame([
             '',
             'slow_ghazal', 'fast_ghazal', 'modern_ghazal', 'tappa', 'modern_tappa', 'chaharpareh', 'modern_chaharpareh',
             'badala', 'wedding_song', 'attan_wedding', 'pashto_folk', 'rubab_tabla', 'modern_emotional',
-            'sufi_kalam', 'sad_migration', 'romantic', 'patriotic', 'charbeta', 'recitation',
+            'sufi_kalam', 'sad_migration', 'romantic', 'patriotic', 'charbeta',
         ], array_keys($styles['ps']));
         self::assertArrayHasKey('lullaby', $prompts->pashtoOptions());
         self::assertSame('Lullaby', $prompts->getStylesForLanguage('ps')['lullaby']);

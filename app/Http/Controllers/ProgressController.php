@@ -7,6 +7,7 @@ use App\Services\AdminSettingsService;
 use App\Services\JobFailureDetails;
 use App\Services\GenerationProgressService;
 use App\Services\GenerationRetryService;
+use App\Services\PromptService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -47,6 +48,9 @@ class ProgressController extends Controller
         $input = $snapshot['input'] ?? [];
         $clip = $generationJob->clip;
         abort_unless($clip && $clip->user_id === $request->user()->id, 404);
+        if ($kind === 'song' && isset($input['style'])) {
+            $input['style'] = PromptService::styleForReuse($input['style']);
+        }
         $input['mode'] = 'song';
         $input['_progress_step'] = $kind === 'song' && $request->query('mode') === 'duration' ? 5 : 2;
         $input['_studio_reuse'] = true;

@@ -79,6 +79,23 @@ class GenerationProgressTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_retired_recitation_replays_as_automatic_without_changing_history(): void
+    {
+        [$user, $url, $input] = $this->fixture('song');
+        $input['language'] = 'ps';
+        $this->actingAs($user)->post($url, $input)->assertSessionHasNoErrors();
+        $old = GenerationJob::sole();
+        $snapshot = $old->retry_request;
+        $snapshot['input']['style'] = 'recitation';
+        $old->update(['retry_request' => $snapshot]);
+        app(GenerationTerminalService::class)->fail($old->id, 'terminal_provider_or_output_failure');
+        $this->get(route('progress.edit', $old))->assertSessionHas('_old_input.style', '');
+        $this->post(route('progress.retry', $old))->assertSessionHasNoErrors()->assertRedirect();
+        $new = GenerationJob::where('id', '!=', $old->id)->sole();
+        self::assertSame('', $new->retry_request['input']['style'] ?? '');
+        self::assertSame('recitation', $old->fresh()->retry_request['input']['style']);
+    }
+
     public function test_policy_owner_admin_stranger_and_guest_and_retry_denial(): void
     {
         [$owner,$url,$input] = $this->fixture('song');

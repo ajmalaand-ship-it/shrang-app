@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'ps_recitation' => 'Votre poème récité d’une voix naturelle sur un fond de musique douce.',
     'pop' => 'Un arrangement pour votre chanson, dans le style « Pop ».',
     'rock' => 'Un arrangement pour votre chanson, dans le style « Rock ».',
     'r_b' => 'Un arrangement pour votre chanson, dans le style « R&B ».',
