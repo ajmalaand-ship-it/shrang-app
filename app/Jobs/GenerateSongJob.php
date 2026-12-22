@@ -67,9 +67,10 @@ class GenerateSongJob implements ShouldQueue
         $effectiveMode = LyriaModeResolver::songMode($storedMode, $language, $this->params['generation_mode'] ?? null);
         $mode = LyriaModeResolver::song($storedMode, $language, $this->params['generation_mode'] ?? null);
         $original = (string) ($this->params['lyrics'] ?? '');
+        $recitation = ($this->params['style'] ?? '') === 'recitation' && in_array($language, SongShape::RECITATION_LANGUAGES, true);
         $selected = $language;
         $pronunciation = new SongPronunciation($original, $selected, $mode['duration_seconds'], $job->user?->isAdmin() ?? false,
-            ['user_id' => $job->user_id, 'generation_job_id' => $job->id], $job->request_metadata ?? []);
+            ['user_id' => $job->user_id, 'generation_job_id' => $job->id], $job->request_metadata ?? [], $recitation);
         $sourceLyrics = $pronunciation->source;
         $detected = $pronunciation->detected;
         $language = $pronunciation->language;
@@ -104,6 +105,14 @@ class GenerateSongJob implements ShouldQueue
         try {
             $selection = $job->request_metadata['song_first_lyrics'] ?? null;
             $chaharpareh = SongShape::isChaharpareh($this->params['style'] ?? null, $language);
+            if ($recitation && $retry === null) {
+                $limit = $settings->lyricWordLimits()[$mode['duration_seconds']];
+                if ($selection === null && SongContentRetry::words($sourceLyrics, $language) > $limit) {
+                    $selection = SongContentRetry::shorten($sourceLyrics, $limit, $language);
+                    $job->update(['request_metadata' => [...($job->request_metadata ?? []), 'song_first_lyrics' => $selection]]);
+                }
+                $sourceLyrics = $selection['lyrics'] ?? $sourceLyrics;
+            }
             if ($chaharpareh && $retry === null) {
                 if ($selection === null) {
                     $selection = SongShape::chaharparehInput($sourceLyrics, $mode['duration_seconds'], $settings->chaharparehLimits());
@@ -256,7 +265,7 @@ class GenerateSongJob implements ShouldQueue
                     } elseif ($chaharpareh) {
                         $social = SongShape::chaharpareh($providerParams['lyrics'], $mode['duration_seconds']);
                         $providerParams['lyrics'] = $social['lyrics'];
-                    } elseif (in_array($mode['duration_seconds'], [30, 60], true)) {
+                    } elseif (! $recitation && in_array($mode['duration_seconds'], [30, 60], true)) {
                         $seconds = $mode['duration_seconds'];
                         $social = SongShape::social($sourceLyrics, $providerParams['lyrics'], $language, $seconds, $settings->lyricWordLimits()[$seconds], $ghazal);
                         $providerParams['lyrics'] = $social['lyrics'];

@@ -86,6 +86,11 @@ class AudioController extends Controller
         $user = $request->user();
         $lyricsForRegeneration = $validated['lyrics'] ?? ($clip->lyrics_input ?? '');
         $isBedMusic = $audioAsset->type === 'bed_audio';
+        if (($validated['style'] ?? '') === 'recitation') {
+            \App\Services\Pashto\SongShape::validateRecitation(
+                $audioAsset->type === 'song_audio' ? $clip->language : '', $validated['voice'] ?? null, $lyricsForRegeneration,
+            );
+        }
         $songLength = $isBedMusic ? null : app(\App\Services\SongLengthResolver::class)->forAudio($audioAsset);
         if (!$isBedMusic && !$songLength) throw ValidationException::withMessages(['credits'=>__('ui.pricing_live.duration_unknown')]);
         if ($songLength === 180 && ! app(AdminSettingsService::class)->threeMinuteAllowed((string) $clip->language)) {

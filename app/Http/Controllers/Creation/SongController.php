@@ -57,6 +57,9 @@ class SongController extends Controller
             'writer_link' => ['nullable', 'string', 'max:100000'],
         ]);
 
+        if (($validated['style'] ?? '') === 'recitation') {
+            SongShape::validateRecitation($validated['language'], $validated['voice'] ?? null, $validated['lyrics']);
+        }
         if ($validated['language'] !== 'ps' && ! empty($validated['pashto_mode'])) {
             throw ValidationException::withMessages(['pashto_mode' => __('ui.create_v2.pashto_option_pashto_only')]);
         }

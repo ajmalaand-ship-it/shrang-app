@@ -1074,6 +1074,7 @@ return [
         'ghazal_approved' => 'منظور شدہ سیٹنگز: آہستہ ۳، تیز ۴',
         'ghazal_limit' => '۳ منٹ میں اشعار کی تعداد',
         'ps_slow_ghazal' => 'آہستہ غزل',
+        'ps_recitation' => 'تحت اللفظ',
         'ps_tappa' => 'Folk Tappa',
         'ps_modern_tappa' => 'جدید ٹپہ',
         'tappa_limits' => 'ٹپوں کی حد',

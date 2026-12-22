@@ -745,7 +745,22 @@ function initCreateV2(root) {
         });
         syncDirectionChips();
     }
-    function syncStyleCards() { root.querySelectorAll('[data-style-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.styleChoice === style.value))); }
+    let priorVoice;
+    function syncStyleCards() {
+        root.querySelectorAll('[data-style-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.styleChoice === style.value)));
+        const spoken = style.value === 'recitation';
+        const heading = root.querySelector('#create-v2-heading-4');
+        heading.dataset.songHeading ??= heading.textContent;
+        heading.textContent = spoken ? heading.dataset.voiceHeading : heading.dataset.songHeading;
+        if (spoken) priorVoice ??= selectedVoice();
+        wizard.querySelectorAll('[name="voice"]').forEach(input => {
+            input.disabled = spoken && !['male', 'female'].includes(input.value);
+            input.closest('label').style.display = input.disabled ? 'none' : '';
+            input.closest("label").querySelector("small").style.display = spoken ? "none" : "";
+        });
+        if (spoken && !['male', 'female'].includes(selectedVoice())) restoreRadio('voice', 'male');
+        if (!spoken && priorVoice) { restoreRadio('voice', priorVoice); priorVoice = null; }
+    }
     function updateSuggestions() {
         const tags = root.querySelectorAll('[data-occasion-tag]');
         const occasion = field('occasion').value === 'none' ? null

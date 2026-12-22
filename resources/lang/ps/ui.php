@@ -1089,6 +1089,7 @@ return [
         'ghazal_approved' => 'تایید شوي سیټینګونه: ورو ۳، چټک ۴',
         'ghazal_limit' => 'په ۳ دقیقو کې د بیتونو شمېر',
         'ps_slow_ghazal' => 'ورو غزل',
+        'ps_recitation' => 'دکلمه',
         'ps_tappa' => 'ولسي ټپې',
         'ps_modern_tappa' => 'نوې ټپې',
         'tappa_limits' => 'د ټپو شمېر',

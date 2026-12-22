@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'Recitation' => 'ui.music_style_labels.ps_recitation',
     'Lullaby' => 'ui.music_style_labels.ps_lullaby',
     'Sufi Kalam' => 'ui.music_style_labels.ps_sufi_kalam',
     'Modern Pashto' => 'ui.music_style_labels.ps_modern_emotional',

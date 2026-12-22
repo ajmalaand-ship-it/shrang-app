@@ -972,6 +972,7 @@ return [
         'ghazal_approved' => 'Approved settings: Slow 3, Fast 4',
         'ghazal_limit' => 'Couplets in 3 minutes',
         'ps_slow_ghazal' => 'Slow Ghazal',
+        'ps_recitation' => 'Recitation',
         'ps_tappa' => 'Folk Tappa',
         'ps_modern_tappa' => 'Modern Tappa',
         'tappa_limits' => 'Tappa limits',

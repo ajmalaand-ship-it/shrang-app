@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 21, 2026 New York · Recitation
+
+Ajmal authorized deployment of one Lyria style, Recitation (دکلمه), for Pashto, Dari and Iranian Farsi. Create and Studio offer solo male and female voices. Recitation keeps the poem in order, trims long input from the end at the configured song word limits and uses existing pronunciation, lengths and credits. Create descriptions cover 13 interfaces. The three local style guides share the existing examples and FAQ system. The previous Gemini TTS experiment was discarded without a commit or deployment. Audio quality remains for Ajmal to assess through normal song creation.
+
 ## December 21, 2026 New York · Admin title fallback and language label
 
 Ajmal authorized an Admin-only correction. User songs skips damaged and formatted section headings in both the title and lyric fallback. The Users filter, extra column and summary call the activity-based value Most-used song language. Song language remains the saved choice. No stored titles, lyrics, counts or preferences were rewritten.

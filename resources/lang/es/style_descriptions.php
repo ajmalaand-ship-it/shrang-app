@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'ps_recitation' => 'Tu poema, recitado con voz natural y música suave de fondo.',
     'pop' => 'Un arreglo pop para tu canción.',
     'rock' => 'Un arreglo rock para tu canción.',
     'r_b' => 'Un arreglo de R&B para tu canción.',

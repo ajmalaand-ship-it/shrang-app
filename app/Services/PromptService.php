@@ -99,6 +99,10 @@ class PromptService
 
     public static function usesFreeArrangement(string $language, string $style = ''): bool
     {
+        if ($style === 'recitation' && in_array($language, SongShape::RECITATION_LANGUAGES, true)) {
+            return false;
+        }
+
         // An automatic entry enables the whole language. Otherwise only listed styles opt in.
         return isset(self::FREE_ARRANGEMENT[$language]['']) || isset(self::FREE_ARRANGEMENT[$language][$style]);
     }
@@ -223,11 +227,15 @@ class PromptService
             return ['pop' => 'Pop', 'ballad' => 'Ballad', 'acoustic' => 'Acoustic', 'rnb' => 'R&B', 'rock' => 'Rock'];
         }
 
+        $styles = $this->stylesByLanguage[$language] ?? $this->stylesByLanguage['en'];
         if (in_array($language, SongShape::CHAHARPAREH_LANGUAGES, true)) {
-            return $this->stylesByLanguage[$language] + SongShape::CHAHARPAREH;
+            $styles += SongShape::CHAHARPAREH;
+        }
+        if (in_array($language, SongShape::RECITATION_LANGUAGES, true)) {
+            $styles['recitation'] = 'Recitation';
         }
 
-        return $this->stylesByLanguage[$language] ?? $this->stylesByLanguage['en'];
+        return $styles;
     }
 
     public function styleTranslation(string $language, string $style): ?string
@@ -246,7 +254,7 @@ class PromptService
         $keys = $forCreate ? [
             'slow_ghazal', 'fast_ghazal', 'modern_ghazal', 'tappa', 'modern_tappa', 'chaharpareh', 'modern_chaharpareh',
             'badala', 'wedding_song', 'attan_wedding', 'pashto_folk', 'rubab_tabla', 'modern_emotional',
-            'sufi_kalam', 'sad_migration', 'romantic', 'patriotic', 'charbeta',
+            'sufi_kalam', 'sad_migration', 'romantic', 'patriotic', 'charbeta', 'recitation',
         ] : array_keys($this->getStylesForLanguage('ps'));
         foreach ($keys as $key) {
             $options[$key] = __('ui.music_style_labels.ps_'.$key);
@@ -313,6 +321,23 @@ class PromptService
             .'Keep [Outro] short, at most 5 seconds. Leave the labels unsung.'.$singing;
     }
 
+    public static function recitation(string $language, string $lyrics, int $seconds, ?string $voice, string $direction): string
+    {
+        [$accent, $music] = match ($language) {
+            'ps' => ['Pashto', 'soft rubab and strings'],
+            'fa_af' => ['Dari with a natural Kabuli accent', 'soft Afghan rubab and piano'],
+            'fa_ir' => ['Iranian Persian with a standard Tehran accent', 'soft santoor and strings'],
+        };
+        $speaker = SongVoices::normalize($voice) === 'female' ? 'soft, clear female' : 'deep, warm male';
+
+        return "Spoken-word poetry in {$accent}. Duration: {$seconds} seconds.\n"
+            ."One {$speaker} voice. Speak slowly, naturally and with feeling, like a poet reading to a quiet audience. Never sing or chant. No vocal melody.\n"
+            ."Calm instrumental accompaniment with {$music}, always quieter than the voice.\n"
+            .self::creativeDirectionLine($direction)
+            ."Short instrumental intro. Recite the supplied words exactly once from the first line, in order. Follow the vowel marks. Pause briefly after each line and longer after each couplet. No chorus, repeats or added words. End with a gentle instrumental outro.\n"
+            ."Lyrics:\n[Spoken Word]\n{$lyrics}";
+    }
+
     public function buildSongPrompt(array $params): string
     {
         $lyrics = Clean::withoutTatweel($params['lyrics'] ?? '');
@@ -326,6 +351,9 @@ class PromptService
         $musicStyle = $style === 'fast_ghazal' ? ($language === 'ur' ? 'ghazal' : 'dari_ghazal') : $style;
         $styleLabel = $this->getStylesForLanguage($language)[$musicStyle] ?? $style;
         $seconds = $this->songDurationSeconds($language, $params['generation_mode'] ?? null);
+        if ($style === 'recitation' && in_array($language, SongShape::RECITATION_LANGUAGES, true)) {
+            return self::recitation($language, $lyrics, $seconds, $voice, $params['creative_direction'] ?? '');
+        }
         $ghazal = $params['ghazal'] ?? false;
         $chaharpareh = SongShape::isChaharpareh($style, $language);
         $lengthPhrase = match (true) {
