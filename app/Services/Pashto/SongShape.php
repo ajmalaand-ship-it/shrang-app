@@ -12,27 +12,47 @@ final class SongShape
         return trim(preg_replace(self::SECTION, '', $text));
     }
 
+    // Three seconds of intro, five of outro, and 100 words per minute.
+    private const READING_BOOKENDS = 8;
+    private const PART_BREAK = 2.5;
+
     public static function recitationCapacity(int $seconds): int
     {
-        // Five seconds on each side of a reading at 100 words per minute.
-        return intdiv(($seconds - 10) * 100, 60);
+        return intdiv(($seconds - self::READING_BOOKENDS) * 100, 60);
+    }
+
+    public static function recitationLyrics(string $prepared): string
+    {
+        // Look past combining marks and joining controls before deciding a word ends.
+        return preg_replace('/\x{0652}(?![\p{M}\x{200C}\x{200D}]*[\p{L}\p{N}])/u', '', $prepared);
     }
 
     public static function recitationInput(string $text, int $maximum): array
     {
-        $capacity = self::recitationCapacity($maximum);
-        $words = $lines = 0;
+        $words = $lines = $breaks = 0;
         $kept = [];
+        $pendingBreak = false;
         foreach (preg_split('/\R/u', self::recitationText($text)) as $line) {
+            if (preg_match('/^\h*$/u', $line)) {
+                $pendingBreak = $lines > 0;
+                continue;
+            }
             $count = SongContentRetry::words($line);
-            if ($words + $count > $capacity) {
+            $nextBreaks = $breaks + (int) $pendingBreak;
+            if (self::READING_BOOKENDS + ($words + $count) * 0.6 + $nextBreaks * self::PART_BREAK > $maximum) {
                 break;
             }
+            if ($pendingBreak) {
+                $kept[] = '';
+                $pendingBreak = false;
+            }
+            $breaks = $nextBreaks;
             $kept[] = $line;
             $words += $count;
             $lines += (int) ($count > 0);
         }
-        $seconds = min($maximum, 5 * (int) round((10 + $words * 0.6) / 5));
+        $duration = self::READING_BOOKENDS + $words * 0.6 + $breaks * self::PART_BREAK;
+        $seconds = min($maximum, 5 * (int) round($duration / 5));
 
         return ['lyrics' => trim(implode("\n", $kept)), 'lines' => $lines, 'seconds' => $seconds];
     }

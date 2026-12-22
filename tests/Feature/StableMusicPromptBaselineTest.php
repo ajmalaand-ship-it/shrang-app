@@ -903,7 +903,7 @@ final class StableMusicPromptBaselineTest extends TestCase
         foreach (['duet', 'choir', 'no_preference'] as $voice) {
             $this->post(route('create.song'), compact('voice') + $request)->assertSessionHasErrors('voice');
         }
-        $this->post(route('create.song'), ['lyrics' => str_repeat('word ', 84)] + $request)->assertSessionHasErrors('lyrics');
+        $this->post(route('create.song'), ['lyrics' => str_repeat('word ', 87)] + $request)->assertSessionHasErrors('lyrics');
         $member = User::factory()->create(['is_active' => true, 'role' => 'user', 'credit_balance' => 100, 'song_language' => 'ps']);
         AdminSetting::create(['key' => AdminSettingsService::CREATE_V2_KEY, 'label' => 'Create', 'value' => '1', 'cast' => 'bool', 'group' => 'ai']);
         $this->actingAs($member)->post(route('admin.ai.update'), ['key' => $key, 'value' => 1])->assertForbidden();
@@ -923,7 +923,22 @@ final class StableMusicPromptBaselineTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_recitation_removes_only_sukun_from_prepared_lines_and_accepts_short_playable_audio_once(): void
+    public function test_recitation_clusters_and_parts(): void
+    {
+        self::assertSame("شْپه لْمَر زْمُوږ دْرَنېږي اُوږْدېږي پَر، مَلَنْګ\nنَاسْت",
+            \App\Services\Pashto\SongShape::recitationLyrics("شْپه لْمَر زْمُوږ دْرَنېږي اُوږْدېږي پَرْ، مَلَنْګْ\nنَاسْتْ"));
+        $line = trim(str_repeat('word ', 10));
+        $reading = \App\Services\Pashto\SongShape::recitationInput("$line\r\n \r\n\r\n$line\n\n$line\n\n$line", 30);
+        self::assertSame(2, $reading['lines']);
+        self::assertSame(25, $reading['seconds']);
+        self::assertSame("$line\n\n$line", $reading['lyrics']);
+        $prompt = \App\Services\PromptService::recitation('ps', $reading['lyrics'], 25, 'male', '');
+        self::assertStringEndsWith("[Spoken] $line\n[Instrumental]\n[Spoken] $line", $prompt);
+        self::assertStringContainsString('Between parts, pause the voice and let the music play alone for 2–3 seconds.', $prompt);
+        self::assertSame(10, \App\Services\Pashto\SongShape::recitationInput('one two three four five', 60)['seconds']);
+    }
+
+    public function test_recitation_removes_only_final_sukun_from_prepared_lines_and_accepts_short_playable_audio_once(): void
     {
         $this->prepareFixtureOwner();
         Http::preventStrayRequests();
@@ -948,12 +963,13 @@ final class StableMusicPromptBaselineTest extends TestCase
             },
         ]);
         foreach ([
-            ['ps', 180, 20, 20, 70], ['ps', 30, 2, 2, 15], ['ps', 60, 20, 16, 60],
-            ['fa_af', 60, 4, 4, 20], ['fa_ir', 30, 10, 6, 30], ['fa_ir', 180, 20, 20, 70],
-            ['ps', 180, 60, 56, 180],
+            ['ps', 180, 20, 20, 70], ['ps', 30, 2, 2, 15], ['ps', 60, 20, 17, 60],
+            ['fa_af', 60, 4, 4, 20], ['fa_ir', 30, 10, 7, 30], ['fa_ir', 180, 20, 20, 70],
+            ['ps', 180, 60, 57, 180],
         ] as $index => [$lang, $maximum, $count, $kept, $seconds]) {
             $line = $lang === 'ps' ? 'شپه زما ښکلی کور' : ($lang === 'fa_ir' ? 'شَبْ دِلِ خانۀ تُو' : 'شب در خانه روشن');
-            $poem = implode("\n", array_map(fn ($i) => "$line $i", range(1, $count)));
+            $stanzas = $index === 0;
+            $poem = implode("\n", array_map(fn ($i) => ($stanzas && $i === 11 ? "\n" : '')."$line $i", range(1, $count)));
             $voice = $index % 2 ? 'female' : 'male';
             $worker = $this->queueSong($lang, $maximum, $poem, $index, 'recitation', voice: $voice);
             $transport = \Mockery::mock(\Illuminate\Contracts\Queue\Job::class);
@@ -979,9 +995,10 @@ final class StableMusicPromptBaselineTest extends TestCase
             self::assertTrue(str_contains($prompt, 'Read at the normal pace of everyday speech. Short, natural pauses.'));
             self::assertFalse(str_contains($prompt, 'unhurried') || str_contains($prompt, 'longer after each couplet'));
             self::assertStringContainsString('Read in full flowing phrases, like natural speech. Join the words of each line smoothly; never pause between single words.', $prompt);
-            self::assertSame(1, substr_count($prompt, '[Spoken]'));
-            self::assertTrue(str_ends_with($prompt, '[Spoken] '.$out['lyrics']));
-            self::assertStringNotContainsString("\u{0652}", $out['lyrics']);
+            self::assertSame($stanzas ? 2 : 1, substr_count($prompt, '[Spoken]'));
+            self::assertSame($stanzas ? 1 : 0, substr_count($prompt, '[Instrumental]'));
+            self::assertTrue(str_ends_with($prompt, '[Spoken] '.str_replace("\n\n", "\n[Instrumental]\n[Spoken] ", $out['lyrics'])));
+            self::assertStringContainsString('Start speaking at 2–3 seconds, no later.', $prompt);
             preg_match_all('/[0-9]+/', $out['lyrics'], $numbers);
             self::assertSame(range(1, $kept), array_map('intval', $numbers[0]));
             self::assertTrue($job->clip->lyrics_input === $poem);
@@ -992,7 +1009,7 @@ final class StableMusicPromptBaselineTest extends TestCase
                 if ($lang === 'ps') {
                     self::assertStringContainsString("\u{0652}", $prepared);
                 }
-                self::assertSame(str_replace("\u{0652}", '', $prepared), $out['lyrics']);
+                self::assertSame($prepared, $out['lyrics']);
                 self::assertSame($out['lyrics'], $meta['lyrics_sent_to_lyria']);
                 self::assertTrue(str_contains($prompt, $lang === 'ps' ? 'کُر' : 'شَب'));
             }

@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 21, 2026 New York · Poem Reading stanzas
+
+Ajmal authorized word-final sukun removal only in Admin Poem Reading. Internal sukun stays. The voice should begin at 2–3 seconds. Blank lines separate spoken parts with a music-only break. Timing reserves 3 seconds for the intro, 2.5 seconds per included break and 5 seconds for the outro within the selected cap. Normal songs are unchanged.
+
 ## December 21, 2026 New York · Poem Reading phrasing
 
 For the Admin Recitation trial, Ajmal requested one [Spoken] label for the whole poem, flowing phrases and removal of only sukun (U+0652) after normal preparation. All other marks and letters remain. Normal songs retain full preparation.

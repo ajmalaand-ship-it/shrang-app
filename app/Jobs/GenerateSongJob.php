@@ -277,8 +277,7 @@ class GenerateSongJob implements ShouldQueue
                 }
             }
             if ($reading && $retry === null) {
-                // Remove only sukun after pronunciation preparation for Poem Reading.
-                $providerParams['lyrics'] = str_replace("\u{0652}", '', $providerParams['lyrics']);
+                $providerParams['lyrics'] = SongShape::recitationLyrics($providerParams['lyrics']);
                 $providerParams['recitation_seconds'] = $reading['seconds'];
                 $prompt = PromptService::recitation($language, $providerParams['lyrics'], $reading['seconds'],
                     $this->params['voice'] ?? null, (string) ($this->params['creative_direction'] ?? ''));
