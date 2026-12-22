@@ -230,7 +230,7 @@ with sync_playwright() as p:
                 assert metrics['lineHeight'] >= 1.69
                 expect(content.locator('li').first).to_be_visible()
                 if name in ['terms','privacy']:
-                    expect(content).to_contain_text('Last updated: December 7, 2026' if name == 'terms' else 'Last updated: December 2026')
+                    expect(content).to_contain_text('Last updated: December 21, 2026' if name == 'terms' else 'Last updated: December 2026')
                 if name == 'privacy':
                     expect(cards.nth(1)).to_contain_text('Shrang staff may view and listen to your creations, including private ones')
             elif name == 'help':

@@ -20,7 +20,7 @@ Con cualquier paquete de créditos, elige **Tu logo**. Sube un PNG, JPG o WebP d
         'create_notice' => 'Al pulsar «:action», aceptas nuestros :terms. Léelos primero, por favor.',
         'changed' => 'Los términos han cambiado. Léelos y vuelve a intentarlo.',
         'terms' => 'Términos de uso
-Última actualización: 7 de diciembre de 2026
+Última actualización: 21 de diciembre de 2026
 
 Estos Términos son un acuerdo entre tú y Shrang («Shrang», «nosotros»). Al crear una cuenta o usar shrang.com, los aceptas. Si no estás de acuerdo, no uses Shrang.
 
@@ -54,7 +54,11 @@ Cada canción se crea con IA y el resultado es diferente cada vez. Antes de crea
 - Autorizas a Shrang a procesar tus palabras, incluido su envío a nuestros proveedores de IA, únicamente para crear y entregarte tus canciones.
 - Al elegir Pública, confirmas que tienes derecho a usar la letra y concedes a Shrang una licencia no exclusiva para mostrar y compartir la canción en Shrang. Puedes hacerla privada en cualquier momento. Shrang puede retirar contenido.
 - Retirada por infracción de derechos de autor — support@shrang.com
-- Puedes usar las canciones que creas con fines personales y no comerciales. Para un uso comercial, escribe a support@shrang.com.
+Shrang no reclama la propiedad de las canciones que creas. En tu relación con Shrang, las canciones son tuyas y puedes usarlas para cualquier fin, personal o comercial. Por ejemplo, puedes publicarlas y monetizarlas en YouTube, en servicios de streaming como Spotify y Apple Music y en redes sociales.
+- Esto se aplica a todas las canciones, tanto si usaste créditos comprados como gratuitos.
+- Conservas tus derechos aunque dejes de usar Shrang o elimines tu cuenta.
+- No necesitas una licencia adicional ni tienes que pagar regalías a Shrang, compartir tus ingresos con Shrang o mencionar a Shrang en los créditos.
+Respeta las reglas de cada plataforma, incluida la obligación de identificar la música generada por IA cuando corresponda. Como la IA puede crear música similar para distintas personas, no podemos garantizar que los sistemas de identificación de contenido como YouTube Content ID acepten una canción.
 
 6. Usos prohibidos
 No puedes usar Shrang para crear ni subir:
@@ -199,13 +203,14 @@ Actualizaremos esta política cuando cambien nuestras prácticas y mostraremos l
         'privacy_policy' => 'Política de privacidad',
     ],
     'terms_labels' => [
+        'updated' => 'Última actualización: 21 de diciembre de 2026',
         'support_link' => 'Si tienes preguntas sobre estos términos, contáctanos mediante :support.',
         '7_contact' => '7. Contacto',
         'shrang_is_provided_as_is_we_are' => 'Shrang se ofrece tal como está. No respondemos por daños indirectos, incidentales o consecuentes derivados del uso de la plataforma.',
         '6_limitation_of_liability' => '6. Límite de responsabilidad',
         'we_reserve_the_right_to_suspend_or' => 'Podemos suspender o cerrar cuentas que incumplan estos términos. Puedes eliminar tu cuenta en cualquier momento desde Configuración de la cuenta.',
         '5_account_termination' => '5. Cierre de la cuenta',
-        'you_retain_ownership_of_the_lyrics_and' => 'Conservas los derechos sobre las letras y poemas que envías. La música creada con IA se te concede bajo licencia para uso personal y no comercial. Hay licencias comerciales disponibles. Contáctanos para más detalles.',
+        'you_retain_ownership_of_the_lyrics_and' => 'Conservas todos los derechos sobre las letras y poemas que envías. Shrang no reclama la propiedad de las canciones que creas. En tu relación con Shrang, las canciones son tuyas y puedes usarlas para cualquier fin, personal o comercial. Esto se aplica a todas las canciones, tanto si usaste créditos comprados como gratuitos.',
         '4_intellectual_property' => '4. Propiedad intelectual',
         'credits_are_non_refundable_except_where_required' => 'Los créditos no son reembolsables, salvo cuando lo exija la ley. Los trabajos fallidos no consumen créditos. Stripe procesa los pagos de forma segura.',
         '3_credits_and_payments' => '3. Créditos y pagos',
@@ -283,7 +288,7 @@ Actualizaremos esta política cuando cambien nuestras prácticas y mostraremos l
     'faq' => [
         'a_languages' => 'Shrang admite pastún, darí o persa, urdu, árabe, hindi e inglés. Puedes usar la escritura de derecha a izquierda en pastún, darí, urdu y árabe.',
         'a_how_long' => 'Crear una canción suele tardar 60–90 segundos. La música de fondo puede tardar hasta 3 minutos. La página se actualiza automáticamente cuando tu canción está lista.',
-        'a_own_music' => 'Conservas todos los derechos para compartir y usar la música que creas en Shrang con fines personales y no comerciales. Para obtener derechos de uso comercial, contáctanos.',
+        'a_own_music' => 'Shrang no reclama la propiedad de las canciones que creas. En tu relación con Shrang, las canciones son tuyas y puedes usarlas para cualquier fin, personal o comercial. Esto se aplica a todas las canciones, tanto si usaste créditos comprados como gratuitos.',
         'a_credits_fail' => 'Solo se descuentan créditos si la canción se crea con éxito. Si el proceso falla por cualquier motivo, los créditos vuelven automáticamente a tu saldo.',
         'a_download' => 'Sí. Puedes descargar todas las canciones que creaste como archivos MP3 desde Estudio. Las descargas están disponibles mientras tu cuenta siga activa.',
         'a_more_credits' => 'En Créditos puedes comprar paquetes con un pago seguro por tarjeta a través de Stripe. Los créditos se agregan a tu cuenta justo después del pago.',

@@ -27,7 +27,7 @@ final class LegalLaunchTest extends TestCase
     public function test_legal_pages_and_create_require_only_the_current_version_when_live(): void
     {
         $user = User::factory()->create(['is_active' => true]);
-        $this->get('/terms')->assertOk()->assertSee('May 2026');
+        $this->get('/terms')->assertOk()->assertSee('December 21, 2026')->assertSee('personal or commercial');
         $this->get('/privacy')->assertOk()->assertSee('May 2026');
         $this->actingAs($user)->get('/create')->assertOk()->assertDontSee('name="accept_legal"', false)
             ->assertDontSee(__('ui.legal.note'));
@@ -38,7 +38,7 @@ final class LegalLaunchTest extends TestCase
             'key' => LegalSettings::LIVE, 'value' => '1',
         ])->assertRedirect(route('admin.settings.index'));
         $this->actingAs($user);
-        $this->get('/terms')->assertOk()->assertSeeInOrder(['December 7, 2026', '1. Who can use Shrang', 'By choosing Public', '13. Contact']);
+        $this->get('/terms')->assertOk()->assertSeeInOrder(['December 21, 2026', '1. Who can use Shrang', 'By choosing Public', '13. Contact']);
         $this->get('/privacy')->assertOk()->assertSeeInOrder(['December 2026', '1. What we collect', '9. Changes']);
         $this->get('/create')->assertOk()->assertDontSee('name="accept_legal"', false)
             ->assertSee('name="legal_version" value="2026-12"', false)
@@ -94,6 +94,8 @@ final class LegalLaunchTest extends TestCase
                 app(\App\Services\LanguageService::class)->setInterfaceEnabled($locale, true);
             }
             $user->forceFill(['preferred_language' => $locale])->save();
+            $terms = $this->actingAs($user)->get(($locale === 'en' ? '' : '/'.$locale).'/terms')->assertOk();
+            $terms->assertSeeInOrder(['Spotify', 'Apple Music', 'YouTube Content ID']);
             $page = $this->actingAs($user)->get('/create')->assertOk();
             $dom = new \DOMDocument();
             @$dom->loadHTML($page->getContent());

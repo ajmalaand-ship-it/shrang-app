@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 21, 2026 New York · Song usage rights
+
+Ajmal authorized deployment of section 5 in all 13 interfaces. Shrang claims no ownership. Personal and commercial use is allowed for songs made with free or purchased credits, including after account deletion. Platform rules apply and Content ID acceptance is not guaranteed. The fallback Terms and FAQ answer agree. The acceptance version is unchanged.
+
 ## December 21, 2026 UTC · Meta Pixel
 
 Ajmal approved the optional Meta Pixel on the same non-Admin pages as Google measurement. META_PIXEL_ID enables it. PageView uses the shared consent gate. CompleteRegistration and Purchase reuse the same once-claimed Google events. Purchase carries the paid value, currency and order ID. All 13 privacy notices mention Meta next to Google Ads.

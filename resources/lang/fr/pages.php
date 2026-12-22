@@ -20,7 +20,7 @@ Avec tout pack de crédits, choisissez **Votre logo**. Importez un PNG, JPG ou W
         'create_notice' => 'En appuyant sur « :action », vous acceptez nos :terms. Merci de les lire avant de continuer.',
         'changed' => 'Les conditions ont changé. Veuillez les lire et réessayer.',
         'terms' => 'Conditions d’utilisation
-Dernière mise à jour : 7 décembre 2026
+Dernière mise à jour : 21 décembre 2026
 
 Ces conditions constituent un accord entre vous et Shrang (« Shrang », « nous »). En créant un compte ou en utilisant shrang.com, vous les acceptez. Si vous ne les acceptez pas, veuillez ne pas utiliser Shrang.
 
@@ -54,7 +54,11 @@ Chaque chanson est créée par l’IA et le résultat est différent à chaque f
 - Vous autorisez Shrang à traiter vos mots, y compris à les envoyer à nos fournisseurs de services d’IA, uniquement pour créer et vous livrer vos chansons.
 - En choisissant Publique, vous confirmez avoir le droit d’utiliser les paroles et accordez à Shrang une licence non exclusive pour présenter et partager la chanson sur Shrang. Vous pouvez la rendre privée à tout moment. Shrang peut retirer du contenu.
 - Retrait pour atteinte au droit d’auteur — support@shrang.com
-- Vous pouvez utiliser vos chansons à titre personnel et non commercial. Pour un usage commercial, contactez support@shrang.com.
+Shrang ne revendique aucun droit de propriété sur les chansons que vous créez. Dans le cadre de vos relations avec Shrang, elles vous appartiennent et vous pouvez les utiliser à toutes fins, personnelles ou commerciales. Vous pouvez par exemple les publier et les monétiser sur YouTube, sur des services de streaming comme Spotify et Apple Music et sur les réseaux sociaux.
+- Cela vaut pour toutes les chansons, que vous ayez utilisé des crédits achetés ou gratuits.
+- Vous conservez vos droits même si vous cessez d’utiliser Shrang ou supprimez votre compte.
+- Vous n’avez pas besoin de licence distincte et vous n’avez à verser à Shrang ni redevances ni part de vos revenus. Vous n’avez pas non plus à citer Shrang.
+Respectez les règles de chaque plateforme, notamment toute obligation de signaler qu’une musique a été générée par IA. Comme l’IA peut créer des musiques similaires pour différentes personnes, nous ne pouvons pas garantir qu’un système d’identification de contenu comme YouTube Content ID acceptera une chanson.
 
 6. Ce qui est interdit
 Vous ne pouvez pas utiliser Shrang pour créer ou importer :
@@ -199,13 +203,14 @@ Nous actualiserons cette politique si nos pratiques changent et afficherons la n
         'privacy_policy' => 'Politique de confidentialité',
     ],
     'terms_labels' => [
+        'updated' => 'Dernière mise à jour : 21 décembre 2026',
         'support_link' => 'Pour toute question sur ces conditions, contactez-nous via :support.',
         '7_contact' => '7. Contact',
         'shrang_is_provided_as_is_we_are' => 'Shrang est fourni en l’état. Nous ne sommes pas responsables des dommages indirects, accessoires ou consécutifs liés à l’utilisation de la plateforme.',
         '6_limitation_of_liability' => '6. Limitation de responsabilité',
         'we_reserve_the_right_to_suspend_or' => 'Nous nous réservons le droit de suspendre ou de fermer les comptes qui enfreignent ces conditions. Vous pouvez supprimer votre compte à tout moment depuis les paramètres de votre compte.',
         '5_account_termination' => '5. Fermeture du compte',
-        'you_retain_ownership_of_the_lyrics_and' => 'Vous gardez la propriété des paroles et poèmes que vous envoyez. La musique créée par l’IA vous est concédée sous licence pour un usage personnel et non commercial. Une licence commerciale est possible. Contactez-nous pour en savoir plus.',
+        'you_retain_ownership_of_the_lyrics_and' => 'Vous gardez tous les droits sur les paroles et les poèmes que vous envoyez. Shrang ne revendique aucun droit de propriété sur les chansons que vous créez. Dans le cadre de vos relations avec Shrang, elles vous appartiennent et vous pouvez les utiliser à toutes fins, personnelles ou commerciales. Cela vaut pour toutes les chansons, que vous ayez utilisé des crédits achetés ou gratuits.',
         '4_intellectual_property' => '4. Propriété intellectuelle',
         'credits_are_non_refundable_except_where_required' => 'Les crédits ne sont pas remboursables, sauf si la loi l’exige. Les créations qui échouent ne consomment pas de crédits. Stripe traite les paiements de façon sécurisée.',
         '3_credits_and_payments' => '3. Crédits et paiements',
@@ -283,7 +288,7 @@ Nous actualiserons cette politique si nos pratiques changent et afficherons la n
     'faq' => [
         'a_languages' => 'Shrang prend en charge le pachto, le dari/farsi, l’ourdou, l’arabe, l’hindi et l’anglais. L’écriture de droite à gauche est entièrement prise en charge pour le pachto, le dari, l’ourdou et l’arabe.',
         'a_how_long' => 'La création d’une chanson prend généralement 60 à 90 secondes. La musique de fond peut prendre jusqu’à 3 minutes. La page se met à jour automatiquement quand votre chanson est prête.',
-        'a_own_music' => 'Vous gardez tous les droits de partage et d’utilisation de la musique créée sur Shrang à titre personnel et non commercial. Pour les droits d’utilisation commerciale, contactez-nous.',
+        'a_own_music' => 'Shrang ne revendique aucun droit de propriété sur les chansons que vous créez. Dans le cadre de vos relations avec Shrang, elles vous appartiennent et vous pouvez les utiliser à toutes fins, personnelles ou commerciales. Cela vaut pour toutes les chansons, que vous ayez utilisé des crédits achetés ou gratuits.',
         'a_credits_fail' => 'Les crédits sont déduits uniquement lorsqu’une chanson est créée avec succès. Si la création échoue, vos crédits reviennent automatiquement sur votre solde.',
         'a_download' => 'Oui. Vous pouvez télécharger toutes vos chansons au format MP3 depuis Studio. Les téléchargements restent disponibles tant que votre compte est actif.',
         'a_more_credits' => 'Ouvrez la page Crédits pour acheter des packs avec Stripe et payer par carte de façon sécurisée. Votre compte reçoit les crédits dès le paiement.',

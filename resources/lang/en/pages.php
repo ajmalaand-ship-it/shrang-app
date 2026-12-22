@@ -24,7 +24,7 @@ TEXT,
         'changed' => 'The Terms have changed. Please review them and try again.',
     'terms' => <<<'TEXT'
 Terms of Service
-Last updated: December 7, 2026
+Last updated: December 21, 2026
 
 These Terms are an agreement between you and Shrang ("Shrang", "we", "us"). By creating an account or using shrang.com, you agree to them. If you do not agree, please do not use Shrang.
 
@@ -58,7 +58,11 @@ Every song is created by AI, and the result is different each time. Please under
 - You allow Shrang to process your words, including sending them to our AI service providers, only to create and deliver your songs.
 - By choosing Public, you confirm you have the right to use the words and give Shrang a non-exclusive license to display and share the song on Shrang. You can make it private anytime. Shrang may remove content.
 - Copyright takedowns — support@shrang.com
-- You may use the songs you create for personal, non-commercial purposes. For commercial use, contact support@shrang.com.
+Shrang claims no ownership of the songs you create. As between you and Shrang, they are yours to use for any purpose, personal or commercial. For example, you may publish and monetize them on YouTube, streaming services such as Spotify and Apple Music, and social media.
+- This applies to every song, whether made with purchased or free credits.
+- Your rights continue even if you stop using Shrang or delete your account.
+- No separate license, royalties, revenue share or credit to Shrang is required.
+Please follow each platform's own rules, including any requirement to label AI-generated music. Because AI can create similar music for different people, we cannot guarantee that a song will be accepted by content-identification systems such as YouTube Content ID.
 
 6. Not allowed
 You may not use Shrang to create or upload:
@@ -206,13 +210,14 @@ TEXT,
         'privacy_policy' => 'Privacy Policy',
     ],
     'terms_labels' => [
+        'updated' => 'Last updated: December 21, 2026',
         'support_link' => 'For questions about these terms, contact us via the :support.',
         '7_contact' => '7. Contact',
         'shrang_is_provided_as_is_we_are' => 'Shrang is provided as-is. We are not liable for any indirect, incidental, or consequential damages arising from use of the platform.',
         '6_limitation_of_liability' => '6. Limitation of Liability',
         'we_reserve_the_right_to_suspend_or' => 'We reserve the right to suspend or terminate accounts that violate these terms. You may delete your account at any time from your Account Settings page.',
         '5_account_termination' => '5. Account Termination',
-        'you_retain_ownership_of_the_lyrics_and' => 'You retain ownership of the lyrics and poetry you submit. The AI-generated music is licensed to you for personal, non-commercial use. Commercial licensing is available — contact us for details.',
+        'you_retain_ownership_of_the_lyrics_and' => 'You keep all rights to the lyrics and poems you submit. Shrang claims no ownership of the songs you create. As between you and Shrang, they are yours to use for any purpose, personal or commercial. This applies to every song, whether made with purchased or free credits.',
         '4_intellectual_property' => '4. Intellectual Property',
         'credits_are_non_refundable_except_where_required' => 'Credits are non-refundable except where required by law. Failed generations do not consume credits. Payments are processed securely by Stripe.',
         '3_credits_and_payments' => '3. Credits and Payments',
@@ -290,7 +295,7 @@ TEXT,
     'faq' => [
         'a_languages' => 'Shrang supports Pashto, Dari/Farsi, Urdu, Arabic, Hindi, and English. RTL (right-to-left) scripts are fully supported for Pashto, Dari, Urdu, and Arabic.',
         'a_how_long' => 'Song generation typically takes 60–90 seconds. Background music takes up to 3 minutes. The page updates automatically when your song is ready.',
-        'a_own_music' => 'You retain full rights to share and use the music you create on Shrang for personal and non-commercial purposes. For commercial use rights, please contact us.',
+        'a_own_music' => 'Shrang claims no ownership of the songs you create. As between you and Shrang, they are yours to use for any purpose, personal or commercial. This applies to every song, whether made with purchased or free credits.',
         'a_credits_fail' => 'Credits are only deducted when a song is successfully generated. If generation fails for any reason, your credits are automatically released back to your balance.',
         'a_download' => 'Yes. All generated songs can be downloaded as MP3 files from Studio. Downloads are available for as long as your account is active.',
         'a_more_credits' => 'Visit the Credits page to purchase credit packages using Stripe — secure payment by card. Credits are added to your account instantly after payment.',

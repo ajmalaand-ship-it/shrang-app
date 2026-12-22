@@ -13,7 +13,7 @@
         <p class="sh-text-muted">{{ __('legal.translation_notice') }}</p>
     @endif
 
-<p class="sh-text-muted" style="margin-bottom:1.5rem;">{{ __('pages.privacy_labels.last_updated_may_2026') }}</p>
+<p class="sh-text-muted" style="margin-bottom:1.5rem;">{{ __('pages.terms_labels.updated') }}</p>
 
 <div class="sh-stack">
 <div class="sh-card"><div class="sh-card__body">
