@@ -154,7 +154,7 @@ class SongController extends Controller
             'language' => ['required', 'string'],
             'reading' => ['required', 'string', Rule::in($available['types'])],
             'voice' => ['required', 'string', Rule::in($available['voices'])],
-            'feeling' => ['required', 'in:calm,warm,deep'],
+            'feeling' => ['required', $request->reading === 'news' ? 'in:calm,warm' : 'in:calm,warm,deep'],
             'music' => ['required', 'in:soft,rubab,none'],
             'lyrics' => ['required', 'string', 'max:6000', 'regex:/[\pL\pN]/u'],
             'title' => ['nullable', 'string', 'max:200'],
@@ -170,7 +170,7 @@ class SongController extends Controller
         if ($request->integer('quoted_cost') !== $cost) {
             throw ValidationException::withMessages(['credits' => __('ui.pricing_live.changed')]);
         }
-        $data['title'] ??= __('narration.name');
+        $data['title'] ??= mb_substr(preg_split('/\R/u', trim($data['lyrics']))[0], 0, 200);
         $data['narration'] = ['seconds' => $estimate['seconds'], 'tier' => $estimate['tier'],
             'type' => $data['reading'], 'voice' => $data['voice'], 'feeling' => $data['feeling'], 'music' => $data['music']];
 

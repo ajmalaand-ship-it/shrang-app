@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\AdminSettingsService;
 use App\Services\AI\PoemVoice;
 use App\Services\Narration;
+use App\Support\SpokenText;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -24,9 +25,23 @@ final class NarrationController extends Controller
         $keys = implode(',', array_keys(PoemVoice::LANGUAGES));
         $data = $request->validate([
             'everyone' => ['required', 'boolean'],
+            'method' => ['sometimes', Rule::in(SpokenText::METHODS)],
+            'words' => ['array:'.$keys], 'words.*' => ['array', 'max:40'],
+            'words.*.*.word' => ['nullable', 'string', 'max:60', 'regex:/^[\p{L}\p{M}\x{200C}]+$/u'],
+            'words.*.*.say' => ['nullable', 'string', 'max:120', 'not_regex:/[<>\r\n]/u'],
             'voices' => ['array:'.$keys], 'voices.*' => ['array'], 'voices.*.*' => ['nullable', 'string', Rule::in(array_keys(Narration::VOICES))],
             'types' => ['array:'.$keys], 'types.*' => ['array'], 'types.*.*' => ['string', Rule::in(Narration::TYPES)],
         ]);
+        $data['roster'] = 2;
+        $data['readings'] = [];
+        foreach ($data['words'] ?? [] as $language => $rows) {
+            foreach ($rows as $row) {
+                if (filled($row['word'] ?? null) && filled($row['say'] ?? null)) {
+                    $data['readings'][$language][$row['word']] = $row['say'];
+                }
+            }
+        }
+        unset($data['words']);
         $data['voices'] = array_map(fn ($voices) => array_values(array_filter($voices)), $data['voices'] ?? []);
         \App\Models\AdminSetting::firstOrCreate(['key' => Narration::SETTINGS], [
             'value' => '{}', 'group' => 'songs', 'cast' => 'json', 'label' => __('narration.name'),
@@ -34,14 +49,16 @@ final class NarrationController extends Controller
         ]);
         $settings->set(Narration::SETTINGS, $data, $request->user()->id);
 
+        if ($request->expectsJson()) {
+            return response()->noContent();
+        }
+
         return back()->with('success', __('narration.saved'));
     }
 
     public function audio(Request $request, string $language, string $voice)
     {
-        $allowed = $language === 'test'
-            ? $request->user()->isAdmin() && in_array($voice, Narration::TYPES, true)
-            : in_array($voice, Narration::choices($request->user())[$language]['voices'] ?? [], true);
+        $allowed = in_array($voice, Narration::choices($request->user())[$language]['voices'] ?? [], true);
         abort_unless($allowed, 404);
         $sample = Narration::sample("$language-$voice");
         $disk = Storage::disk(config('media.private_disk'));

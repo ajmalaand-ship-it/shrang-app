@@ -4,21 +4,21 @@ window.narrationSteps = function (form, {api, copy, saved, visibility, create, b
     const data = {language:options[form.dataset.default] ? form.dataset.default : '', feeling:'warm', music:'soft',
         submission_token:form.elements.submission_token.value, ...saved};
     const path = ['reading','language','text','voice','feeling','music',...(visibility ? ['visibility'] : []),'review'];
-    const headings = {...labels, language:copy.language, voice:copy.voice, visibility:copy.visibility, review:copy.review};
+    const headings = {...labels, visibility:copy.visibility, review:copy.review};
     const field = form.elements.lyrics, title = form.elements.title, panel = form.querySelector('#reading-options');
     const estimate = form.querySelector('#reading-estimate'), cleaned = form.querySelector('[role=status]');
     const song = document.querySelector('#create-v2-song-form');
     const types = [...new Set(Object.values(options).flatMap(o => o.types))];
     const available = key => ({
         reading:types, language:Object.keys(options).filter(k => options[k].types.includes(data.reading)),
-        voice:options[data.language]?.voices || [], feeling:['calm','warm','deep'], music:['soft','rubab','none'],
+        voice:options[data.language]?.voices || [], feeling:data.reading === 'news' ? ['calm','warm'] : ['calm','warm','deep'], music:['soft','rubab','none'],
         visibility:form.dataset.verified === '1' ? ['public','private'] : ['private'],
     })[key];
     const label = (key,value) => key === 'music' && value === 'soft' ? labels.instrumental : labels[value];
     let audio, playing, checking = false, revision = 0;
     function stop() {
         audio?.pause();
-        if (playing) playing.textContent = '▶';
+        if (playing) { playing.textContent = '▶'; playing.setAttribute('aria-pressed','false'); }
         audio = playing = null;
     }
     function play(btn, voice) {
@@ -29,6 +29,7 @@ window.narrationSteps = function (form, {api, copy, saved, visibility, create, b
         audio = clip;
         playing = btn;
         btn.textContent = 'Ⅱ';
+        btn.setAttribute('aria-pressed','true');
         clip.onended = () => { if (audio === clip) stop(); };
         clip.play().catch(() => { if (audio === clip) { stop(); notice(copy.invalid); } });
     }
@@ -46,14 +47,22 @@ window.narrationSteps = function (form, {api, copy, saved, visibility, create, b
     }
     field.value = data.text || '';
     title.value = data.title || '';
+    if (data.title && data.customTitle === undefined) data.customTitle = true;
+    function suggestTitle() {
+        if (!data.customTitle) {
+            data.title = field.value.trim().split(/[\r\n\u2028\u2029]/)[0].slice(0,200);
+            title.value = data.title;
+        }
+    }
     function saveText() {
         document.getElementById("steps-alert").hidden = true;
         revision++;
         data.text = field.value;
+        suggestTitle();
         quote();
         api.persist();
     }
-    title.oninput = () => { data.title = title.value; api.persist(); };
+    title.oninput = () => { data.title = title.value; data.customTitle = true; api.persist(); };
     field.oninput = () => { cleaned.hidden = true; saveText(); };
     field.onpaste = e => {
         e.preventDefault();
@@ -73,6 +82,8 @@ window.narrationSteps = function (form, {api, copy, saved, visibility, create, b
     function paint(key) {
         revision++;
         form.hidden = false;
+        field.lang = title.lang = ({ps:'ps',fa_af:'fa-AF',fa_ir:'fa-IR'})[data.language] || 'ps';
+        if (key === 'review') suggestTitle();
         form.querySelector('h2').textContent = headings[key];
         field.parentElement.hidden = key !== 'text';
         form.querySelector('#reading-review').hidden = form.querySelector('#reading-terms').hidden = key !== 'review';
@@ -88,7 +99,7 @@ window.narrationSteps = function (form, {api, copy, saved, visibility, create, b
                 const value = create('strong',item === 'text' ? data.text : label(item,data[item]));
                 value.dir = 'auto';
                 value.setAttribute('data-ph-sensitive','');
-                text.append(create('small',item === 'text' ? labels.body : headings[item]),value);
+                text.append(create('small',item === 'text' ? labels.body : labels['row_'+item]),value);
                 const change = button(copy.edit, () => editStep(item));
                 change.className = 'steps-edit';
                 change.dataset.edit = item;
@@ -108,10 +119,11 @@ window.narrationSteps = function (form, {api, copy, saved, visibility, create, b
             card.dataset.pick = value;
             card.append(create('strong',label(key,value)));
             press(card, data[key] === value);
+            if (key === 'music' || key === 'feeling') card.append(create('small',labels[value+'_note']));
             if (key === 'reading') card.append(create('small',labels[value+'_hint']));
             if (key === 'visibility') card.append(create('small',copy[value]));
             if (key !== 'voice') { panel.append(card); continue; }
-            const gender = ['deep','calm','friendly'].includes(value) ? 'male' : 'female';
+            const gender = options[data.language].male.includes(value) ? 'male' : 'female';
             if (group !== gender) panel.append(create('strong',labels[gender]));
             group = gender;
             const row = create('div','','reading-voice');

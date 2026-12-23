@@ -1,5 +1,11 @@
 # SHRANG MASTER RECORD
 
+## December 23, 2026 · Narration voice and reading controls
+
+Ajmal authorized the three-part deployment after 5b4284a. Admin → Music lab → Narration stays Admins only. The 15-voice roster defaults to Keep in Pashto and Remove in Dari and Farsi. Playback approval and per-language readings use private Admin settings. PLAIN is the default Pashto method. Speech uses short type and feeling cues. News has Calm and Warm. The original text stays on the clip. Admin Jobs shows the original and outbound narration text.
+
+The 11 listening recordings and 45 samples succeeded on their first attempt, at $0.038171 and $0.052743 respectively in usage. The single-sentence samples ran 4.23–6.02 seconds. Timing uses measured medians, Yalda and the news pair, with proportional estimates for types without direct samples. No song pronunciation changes. Listening quality remains for Ajmal to judge.
+
 ## December 23, 2026 · Listening trial
 
 Owner approved 11 private recordings and the Pashto listening page after e4dc347. Music lab opens /admin/music-lab/listen. Four questions, independent red word marks and immediate private saves. Method details appear after answering. Yalda uses the longest saved source without marks. No public route or changes to real recordings.

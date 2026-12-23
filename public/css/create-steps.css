@@ -108,3 +108,7 @@ html[lang=ur] #create-v2[data-new-steps] :is(.steps-row strong,.steps-card,[data
 .reading-voice {display:flex;align-items:center;gap:.5rem}
 .reading-voice button:last-child {width:52px;height:52px;flex-shrink:0}
 .reading-error {color:#ffb982}
+
+#reading-form :is(input[name=title],textarea),#reading-rows strong[dir=auto] {font-family:var(--sh-font-rtl),Tahoma,Arial,sans-serif;letter-spacing:normal;text-align:start;line-height:1.95}
+#reading-form .reading-voice button:last-child {border:2px solid #ffab60;color:#ffd2a4;background:#522c17;font-size:1.25rem}
+#reading-form .reading-voice button:last-child[aria-pressed=true] {background:#ff9e42;color:#1c120b;box-shadow:0 0 0 3px #ff9e4255}

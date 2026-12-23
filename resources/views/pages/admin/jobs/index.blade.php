@@ -129,6 +129,11 @@
                     <tr id="details-{{ $job->id }}" hidden>
                         <td colspan="10"><div class="job-detail-body">
                             <div>{{ __('admin_sections.job_id') }}: {{ $job->id }}</div>
+                            @if($job->ai_provider === 'gemini_tts' && $job->clip)
+                                <p>{{ __('narration.original') }}</p><pre dir="auto">{{ $job->clip->lyrics_input }}</pre>
+                                <p>{{ __('narration.sent') }}</p>
+                                <pre dir="auto">{{ isset($job->request_metadata['narration_sent']) ? decrypt($job->request_metadata['narration_sent']) : ($job->status === 'done' ? $job->clip->lyrics_input : '—') }}</pre>
+                            @endif
                             @php $safeFields = \App\Services\JobFailureDetails::safeFields($job->request_metadata['failure']['provider_fields'] ?? []); @endphp
                             @foreach(['prompt_ratings', 'candidate_ratings'] as $group)
                                 @foreach($safeFields[$group] ?? [] as $rating)

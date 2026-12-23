@@ -5,68 +5,55 @@ namespace App\Services;
 use App\Models\MusicLabSong;
 use App\Models\User;
 use App\Services\AI\PoemVoice;
-use Ramsey\Uuid\Uuid;
+use App\Support\ListeningTrial;
+use App\Support\SpokenText;
 
 final class Narration
 {
     public const VOICES = [
-        'deep' => 'Algenib', 'calm' => 'Charon', 'friendly' => 'Achird',
-        'soft' => 'Achernar', 'warm' => 'Sulafat', 'clear' => 'Erinome',
+        'smooth' => 'Algieba', 'strong' => 'Alnilam', 'firm' => 'Orus', 'crisp' => 'Rasalgethi',
+        'lively' => 'Sadachbia', 'steady' => 'Schedar', 'relaxed' => 'Umbriel', 'casual' => 'Zubenelgenubi',
+        'bright' => 'Autonoe', 'gentle' => 'Despina', 'confident' => 'Kore', 'cheerful' => 'Laomedeia',
+        'fresh' => 'Leda', 'warm' => 'Sulafat', 'light' => 'Zephyr',
     ];
+    public const MALE = ['smooth', 'strong', 'firm', 'crisp', 'lively', 'steady', 'relaxed', 'casual'];
     public const TYPES = ['poem', 'story', 'podcast', 'news'];
-    // Words/minute. Pashto poem median (17 lab readings), timed type tests,
-    // scaled by relative median words/second across six identical-voice samples per locale.
+    // Median sample words/minute. Scale PS Yalda and news rates by relative sample speed.
+    // Podcast retains its previous pace relative to story until separately measured.
     public const RATES = [
-        'ps' => ['poem' => 107, 'story' => 180, 'podcast' => 175, 'news' => 160],
-        'fa_af' => ['poem' => 95, 'story' => 160, 'podcast' => 156, 'news' => 142],
-        'fa_ir' => ['poem' => 83, 'story' => 140, 'podcast' => 136, 'news' => 124],
+        'ps' => ['poem' => 126, 'story' => 181, 'podcast' => 176, 'news' => 137],
+        'fa_af' => ['poem' => 113, 'story' => 163, 'podcast' => 158, 'news' => 123],
+        'fa_ir' => ['poem' => 101, 'story' => 145, 'podcast' => 141, 'news' => 110],
     ];
     public const SETTINGS = 'narration_settings';
 
     public static function direction(string $language, string $type, string $feeling): string
     {
-        $approved = trans("music_lab.direction_$language", [], 'en');
-        if ($type === 'poem' && $feeling === 'deep') {
-            return $approved;
-        }
-        $accent = match ($language) {
-            'ps' => 'Afghan Pashto', 'fa_af' => 'Afghan Dari', 'fa_ir' => 'Iranian Farsi',
-        };
-        $style = match ($type) {
-            'poem' => 'Read poetry slowly, with feeling, short pauses at line endings and longer pauses between stanzas.',
-            'story' => 'Tell a story to one listener with natural changes of pace and pauses.',
-            'podcast' => 'Speak as a friendly conversational podcast host.',
-            'news' => 'Read a news bulletin clearly and steadily. Stay factual and composed.',
-        };
-        $tone = match ($feeling) {
-            'deep' => 'Use deep, heartfelt expression and meaningful pauses without exaggeration.',
-            'warm' => 'Use gentle warmth and restrained expression.',
-            'calm' => 'Use a quiet, simple, even delivery.',
-        };
-        $ending = $language === 'ps' ? mb_substr($approved, mb_strpos($approved, 'The final')) : '';
-
-        return trim("Speak in native $accent. Speak, never sing. Read every word exactly as written. $style $tone $ending");
+        return SpokenText::style($type, $feeling);
     }
 
-    public static function sampleToken(string $key): string
+    public static function spoken(string $text, string $language): string
     {
-        return Uuid::uuid5(Uuid::NAMESPACE_URL, 'shrang:narration:samples:20261223:'.$key)->toString();
+        $settings = self::settings();
+
+        return SpokenText::prepare($text, $language === 'ps' ? $settings['method'] : 'PLAIN',
+            $settings['readings'][$language] ?? []);
     }
 
     public static function sample(string $key): ?MusicLabSong
     {
-        // Only this release's designated samples can be streamed, never arbitrary lab recordings.
-        $keys = User::where('role', 'admin')->pluck('id')->map(
-            fn ($id) => hash('sha256', 'music-lab:'.$id.':'.self::sampleToken($key))
-        );
-
-        return MusicLabSong::whereIn('exposure_key', $keys)->where('status', 'ready')->first();
+        return ListeningTrial::recording($key);
     }
 
     public static function settings(): array
     {
         $value = app(AdminSettingsService::class)->get(self::SETTINGS, []);
-        return is_array($value) ? $value : (json_decode($value, true) ?: []);
+        $settings = is_array($value) ? $value : (json_decode($value, true) ?: []);
+        if (empty($settings['roster'])) {
+            $settings['voices'] = ['ps' => array_keys(self::VOICES)];
+        }
+
+        return $settings + ['method' => 'PLAIN', 'readings' => [], 'types' => []];
     }
 
     public static function choices(?User $user): array
@@ -84,7 +71,7 @@ final class Narration
                 $voices = array_values(array_intersect($voices, $settings['voices'][$language] ?? []));
             }
             if ($types && $voices) {
-                $choices[$language] = compact('types', 'voices') + ['rates' => self::RATES[$language]];
+                $choices[$language] = compact('types', 'voices') + ['rates' => self::RATES[$language], 'male' => self::MALE];
             }
         }
         return $choices;

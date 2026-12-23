@@ -39,7 +39,7 @@ final class NarrationTest extends TestCase
     private function input(): array
     {
         return ['submission_token' => (string) Str::uuid(), 'language' => 'ps', 'reading' => 'poem',
-            'feeling' => 'deep', 'voice' => 'deep', 'lyrics' => "  سهار\nرڼا  ", 'visibility' => 'private',
+            'feeling' => 'deep', 'voice' => 'firm', 'lyrics' => "  سهار\nرڼا  ", 'visibility' => 'private',
             'music' => 'none', 'quoted_cost' => 6];
     }
 
@@ -63,10 +63,13 @@ final class NarrationTest extends TestCase
         $this->post('/create/narration', $this->input())->assertForbidden();
         $this->get('/create/sample/ps/deep')->assertNotFound();
         $this->actingAs($admin)->get('/admin/narration')->assertOk()->assertSee('Narration')->assertDontSee('Algenib');
+        self::assertCount(15,Narration::settings()['voices']['ps']);
+        self::assertEmpty(Narration::settings()['voices']['fa_af'] ?? []);
+        $this->post('/create/narration', ['reading'=>'news']+$this->input())->assertSessionHasErrors('feeling');
         $this->post('/admin/narration', ['everyone'=>1])->assertRedirect();
         self::assertSame([], Narration::choices($member));
-        $this->post('/admin/narration', ['everyone'=>1, 'voices'=>['ps'=>['calm']], 'types'=>['ps'=>['poem']]])->assertSessionHasNoErrors();
-        self::assertSame(['calm'], Narration::choices($member)['ps']['voices']);
+        $this->post('/admin/narration', ['everyone'=>1, 'voices'=>['ps'=>['steady']], 'types'=>['ps'=>['poem']]])->assertSessionHasNoErrors();
+        self::assertSame(['steady'], Narration::choices($member)['ps']['voices']);
         self::assertCount(3, Narration::choices($admin));
         $this->actingAs($member)->post('/create/narration', $this->input())->assertSessionHasErrors('voice');
         $this->actingAs($admin)->post('/create/narration', ['lyrics'=>str_repeat('سلام ',400)]+$this->input())->assertSessionHasErrors('lyrics');
@@ -122,6 +125,7 @@ final class NarrationTest extends TestCase
         Http::assertSentCount(1);
         Http::assertSent(fn ($req) => $req['input'][0]['content'][0]['text'] === $this->input()['lyrics']);
         self::assertSame('done',$job->status);
+        self::assertSame($job->clip->lyrics_input,decrypt($job->request_metadata['narration_sent']));
         self::assertSame(14,(int)$user->credit_balance);
         $this->assertDatabaseCount('music_lab_songs',0);
         $this->assertDatabaseHas('credit_reservations',['amount'=>6,'status'=>'committed']);
@@ -155,5 +159,38 @@ final class NarrationTest extends TestCase
         self::assertSame(14,(int)$user->credit_balance);
         self::assertGreaterThan(9,$job->clip->mediaAssets()->where('type','song_audio')->sole()->duration_seconds);
         self::assertSame([],Storage::disk(config('media.private_disk'))->files('admin/music-lab'));
+    }
+
+    public function test_spoken_override_is_private_and_visible_in_jobs(): void
+    {
+        $owner = User::factory()->create(['role'=>'admin','is_active'=>true]);
+        $this->actingAs($owner)->postJson('/admin/narration', ['everyone'=>0,'method'=>'PLAIN',
+            'words'=>['ps'=>[['word'=>'سهار','say'=>'/sahar/']]]])->assertNoContent();
+        Http::fake([self::URL=>Http::response([],500)]);
+        [$job] = $this->submit();
+        $original = $this->input()['lyrics'];
+        $sent = str_replace('سهار','/sahar/',$original);
+        Http::assertSent(fn ($req) => $req['input'][0]['content'][0]['text'] === $sent);
+        self::assertSame($original,$job->clip->lyrics_input);
+        self::assertSame($sent,decrypt($job->request_metadata['narration_sent']));
+        $this->get(route('admin.jobs.index'))->assertOk()->assertSee('Original text')->assertSee($sent);
+    }
+
+    public function test_only_speech_uses_language_specific_readings(): void
+    {
+        $admin = User::factory()->create(['role'=>'admin','is_active'=>true]);
+        $page = $this->actingAs($admin)->get('/admin/narration')->assertOk();
+        if ($dir=getenv('SHRANG_WIZARD_BROWSER_DIR')) file_put_contents("$dir/admin.html",$page->getContent());
+        self::assertSame(45,substr_count($page->getContent(),'data-play='));
+        $this->postJson('/admin/narration', ['everyone'=>0,'method'=>'DZ',
+            'words'=>['ps'=>[['word'=>'ځای','say'=>'زای']]]])->assertNoContent();
+        self::assertSame('زای، دزوان', Narration::spoken('ځای، ځوان','ps'));
+        self::assertSame('ځای، ځوان', Narration::spoken('ځای، ځوان','fa_af'));
+        self::assertSame('slow poetry reading, natural pauses, deeply emotional',Narration::direction('ps','poem','deep'));
+        self::assertSame('clear, steady news reading, calm and quiet',Narration::direction('ps','news','calm'));
+        self::assertSame('natural storytelling, warm and natural',Narration::direction('fa_ir','story','warm'));
+        self::assertSame('friendly conversation, warm and natural',Narration::direction('fa_af','podcast','warm'));
+        self::assertSame('/d͡z/وان /t͡s/ه /x/ه /ɡ/ /ʈ/ /ɖ/ /ɽ/ /ɳ/',\App\Support\SpokenText::prepare('ځوان څه ښه ږ ټ ډ ړ ڼ','LETTERS'));
+        self::assertSame('/d͡zwan/، ځوانان',\App\Support\SpokenText::prepare('ځوان، ځوانان','WORDS'));
     }
 }

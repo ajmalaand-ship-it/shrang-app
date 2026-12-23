@@ -349,18 +349,20 @@ def narration():
     check('text',True)
     advance()
     check('voice',True)
-    assert page.locator('#reading-options [data-pick]').count() == 6
+    assert page.locator('#reading-options [data-pick]').count() == 15
     page.evaluate("""() => { window.samples=[]; window.Audio=class {
         constructor() {samples.push(this)} play(){this.active=true;return Promise.resolve()} pause(){this.active=false}
     }}""")
     page.locator('.reading-voice button:last-child').nth(0).click()
     page.locator('.reading-voice button:last-child').nth(1).click()
     assert page.evaluate('samples.map(x=>x.active)') == [False,True]
-    assert not page.locator('#reading-options [aria-pressed=true]').count()
-    tap('[data-pick=deep]')
+    assert not page.locator('#reading-options [data-pick][aria-pressed=true]').count()
+    assert page.locator('.reading-voice button:last-child[aria-pressed=true]').count()==1
+    page.screenshot(path=str(fixtures/f'{lang}-360-narration-playing.png'))
+    tap('[data-pick=firm]')
     page.reload()
     check('voice')
-    assert page.get_attribute('[data-pick=deep]','aria-pressed') == 'true'
+    assert page.get_attribute('[data-pick=firm]','aria-pressed') == 'true'
     advance()
     check('feeling',True)
     advance()
@@ -370,6 +372,7 @@ def narration():
     tap('#reading-options [data-pick=private]')
     advance()
     check('review',True)
+    assert page.locator('#reading-review input[name=title]').input_value().startswith('هر سهار')
     for key in ['reading','language','text','voice','feeling','music','visibility']:
         tap(f'#reading-rows [data-edit="{key}"]')
         check(key)
@@ -381,7 +384,7 @@ def narration():
     advance()
     page.wait_for_url('**/create/narration')
     data = submissions[-1][1]
-    for key,val in dict(voice='deep',feeling='warm',language='ps',reading='story',music='soft',visibility='private',quoted_cost='6').items():
+    for key,val in dict(voice='firm',feeling='warm',language='ps',reading='story',music='soft',visibility='private',quoted_cost='6').items():
         assert data[key]==[val],key
     page.close()
     print('PASS narration',lang)

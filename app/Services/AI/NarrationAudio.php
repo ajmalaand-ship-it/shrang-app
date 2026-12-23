@@ -17,6 +17,8 @@ final class NarrationAudio
     {
         $options = $job->request_metadata['narration'];
         $language = $job->clip->language;
+        $text = Narration::spoken($text, $language);
+        $job->update(['request_metadata' => [...$job->request_metadata, 'narration_sent' => encrypt($text)]]);
         // Transient lab input. Member recordings must never appear in the Admin library.
         $recording = new MusicLabSong([
             'id' => $job->id, 'admin_id' => $job->user_id, 'language' => $language,
