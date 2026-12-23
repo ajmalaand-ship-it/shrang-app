@@ -26,4 +26,18 @@ return [
     'use_idea' => 'Ja, für mich schreiben',
     'keep' => 'Nein, so weiter',
     'start' => 'Start',
+    'check' => [
+        'hint' => 'Nur der Text, der gesungen werden soll. Stimme und Musik beschreibst du in den nächsten Schritten.',
+        'sound' => 'Dieser Teil beschreibt die Musik und sollte nicht gesungen werden. In „Beschreibe den Klang“ verschieben?',
+        'move' => 'Ja, verschieben',
+        'keep' => 'Nein, im Songtext lassen',
+        'joined' => 'Zwei Zeilen scheinen zusammenzuhängen. Sollen wir sie trennen?',
+        'separate' => 'Ja, trennen',
+        'correct' => 'Nein, das stimmt so',
+        'manual' => 'Schreib jede Zeile in eine eigene Zeile.',
+        'fit' => 'In diesem Stil werden in :length :n Verspaare gesungen. Ausgelassen werden :m.',
+        'fit_one' => 'In diesem Stil wird in :length :n Verspaar gesungen. Ausgelassen werden :m.',
+        'style' => 'Anderen Stil wählen',
+        'edit' => 'Songtext bearbeiten',
+    ],
 ];

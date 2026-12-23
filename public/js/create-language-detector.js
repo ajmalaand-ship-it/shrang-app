@@ -15,11 +15,144 @@ function lyricLineWords(line, rule) {
 }
 
 // Match SongShape's estimate on the original words, before singing marks.
+// Match instructions in the original text. All offsets refer to the textarea, not normalized text.
+const voiceCue = /\b(?:female|male|solo|duet|powerful|soft|pashto|dari|english|urdu|persian)\s+(?:singer|vocals?|voice|singing)\b|(?:ښځینه|نارینه|ښځينه|نارينه)\s+(?:غږ|سندرغاړ)|(?:صدای|آواز|خواننده)\s*(?:زن|مرد)|(?:خاتون|مردانہ|زنانہ|عورت|مرد)\s*(?:کی )?آواز|صوت\s*(?:نسائي|رجالي|أنثوي|ذكوري)|(?:महिला|पुरुष)\s+(?:की )?(?:आवाज़?|गाय)|(?:voz|vocal)\s+(?:femenina|feminina|masculina|masculino)|voix\s+(?:féminine|masculine)|(?:frauen|männer)stimme|(?:weibliche|männliche) stimme|(?:女性|男性)(?:の声|ボーカル|歌手)|(?:여성|남성|여자|남자)\s*(?:보컬|목소리)/iu;
+const soundCues = [
+    voiceCue,
+    /\b(?:studio quality|studio recording|production quality|professional (?:studio|mix|production)|mastering|\d{2,3}\s*bpm)\b|سټوډیو|استودیو|اسٹوڈیو|استوديو|स्टूडियो|calidad de estudio|qualidade de estúdio|qualité studio|studioqualität|スタジオ|스튜디오/iu,
+    /\b(?:folk music|traditional|acoustic|orchestral|instrumental|background music|synths?|percussion|melody|guitars?|piano|rubab|tabla|harmonium|drums?|bass|violin)\b|موسیقي|موسیقی|موسيقى|آهنگ سنتی|संगीत|música|musique|musik|音楽|음악/iu,
+    /\b(?:rhythm|tempo|beat|attan|no (?:male|female) vocals?|vocals? only|voice only)\b|ریتم|اتڼ|إيقاع|تال|लय|ritmo|rythme|rhythmus|リズム|리듬/iu,
+];
+const explicitSound = /^(?:sound|music|vocal|voice|style|genre|instruments?|tempo|موسیقي|موسیقی|غږ|صدا|آواز|صوت|موسيقى|संगीत|música|musique|musik|音楽|음악)\s*[:：]/iu;
+function soundPrefix(line) {
+    if (line.startsWith('[')) return '';
+    // Keep the actual lyric even when the period touches its first letter.
+    let end = 0;
+    for (const part of line.matchAll(/[^.!?۔。！？]+[.!?۔。！？]*/gu)) {
+        if (part.index !== end) break;
+        const phrase = part[0].trim();
+        const hits = soundCues.filter(pattern => pattern.test(phrase)).length;
+        const labelled = explicitSound.test(phrase);
+        const voice = voiceCue.test(phrase);
+        if (!(labelled && hits || voice && (hits >= 2 || /^(?:pashto |dari |urdu )?(?:male|female) (?:vocal|voice|singer)s?\s*(?:[,،:]|[.!]?$)/iu.test(phrase))
+            || hits >= 3 || end && hits && (voice || soundCues[1].test(phrase)))) break;
+        end = part.index + part[0].length;
+    }
+    return line.slice(0, end).trimEnd();
+}
+
+const letterCount = value => (value.match(/[\p{L}\p{N}]/gu) || []).length;
+function lyricRows(text) {
+    const rows = [];
+    for (const match of text.matchAll(/[^\r\n\v\f\u0085\u2028\u2029]+/gu)) {
+        const value = match[0].trim();
+        if (!value || /^\[[^\]]+\]$/u.test(value) || !letterCount(value)) continue;
+        const start = match.index + match[0].indexOf(value);
+        rows.push({start, value, size: letterCount(value)});
+    }
+    return rows;
+}
+
+function sentenceCut(line) {
+    const cuts = [...line.matchAll(/(\p{L}[\p{L}\p{M}]*[.۔])(?=\p{L})/gu)]
+        .filter(m => !/(?:https?:|www\.|@)/iu.test(line)
+            && !/^[A-Z]\.$/u.test(m[0])
+            && !/^(?:mr|mrs|ms|dr|prof|sr|jr|st|vs)\.$/iu.test(m[0])
+            && !/^(?:com|org|net|io|co|de|fr|es|uk|app|mp3)\b/iu.test(line.slice(m.index + m[0].length)));
+    return cuts.length ? cuts[0].index + cuts[0][0].length : 0;
+}
+
+// A recurring ending can run straight into the next word. Never split just at the median.
+function endingCut(line, endings, usual, count) {
+    const cuts = new Set();
+    for (const [ending, occurrences] of endings) {
+        if (occurrences < 2 || occurrences < Math.ceil(count / 3)) continue;
+        let from = 0;
+        for (let i; (i = line.indexOf(ending, from)) >= 0;) {
+            from = i + ending.length;
+            if (i && /[\p{L}\p{M}]/u.test(line[i-1])) continue;
+            const left = letterCount(line.slice(0, from)), right = letterCount(line.slice(from));
+            if (Math.min(left, right) < usual * .62 || Math.max(left, right) > usual * 1.45) continue;
+            const same = line.replace(/[\s\p{P}]+$/u, '').endsWith(ending);
+            if (!same && (letterCount(ending) < 4 || occurrences < 3)) continue;
+            if (same && occurrences < 3 && letterCount(ending) < 4) continue;
+            cuts.add(from);
+        }
+    }
+    return cuts.size === 1 ? [...cuts][0] : 0;
+}
+
+export function lyricChecks(text) {
+    const rows = lyricRows(text);
+    const sounds = [], joins = [], endings = new Map();
+    for (const row of rows) {
+        const prefix = soundPrefix(row.value);
+        if (prefix) sounds.push({kind:'sound', start:row.start, value:prefix});
+        const ending = row.value.match(/([\p{L}\p{M}]+)[\s\p{P}]*$/u)?.[1];
+        if (ending && letterCount(ending) >= 2) endings.set(ending, (endings.get(ending) || 0) + 1);
+    }
+    const sizes = rows.map(row => row.size).sort((a,b) => a-b);
+    const usual = sizes[Math.floor((sizes.length - 1) / 2)] || 0;
+    const regular = sizes.filter(size => Math.abs(size - usual) <= .22 * usual).length;
+    for (const row of rows) {
+        if (sounds.some(s => s.start === row.start) || /\[[^\]]+\]/u.test(row.value)) continue;
+        const stop = sentenceCut(row.value);
+        const long = usual >= 7 && sizes.length >= 4 && row.size >= 1.6 * usual;
+        const ending = !stop && usual && row.size >= 1.35 * usual && sizes.length >= 4
+            ? endingCut(row.value, endings, usual, sizes.length) : 0;
+        const outlier = long && regular >= (sizes.length - 1) * .9 && usual <= 65 && row.size <= usual * 2.4
+            && row.size > sizes.at(-2) * 1.25 && (sizes.length % 2 || regular === sizes.length - 1)
+            && !rows.some(other => other !== row && other.value === row.value);
+        if (stop || ending || outlier) joins.push({kind:'join', start:row.start, value:row.value, cut:stop || ending, reason:stop ? 'stop' : ending ? 'ending' : 'length'});
+    }
+    return [...sounds, ...joins];
+}
+
+// Full songs use the existing syllable-aware cap. Short clips budget whole units,
+// including a standalone labelled chorus, as in SongShape::social.
+export function ghazalOmission(text, language, style, seconds, limits, guides) {
+    if (![30, 60, 180].includes(Number(seconds)) || (style === 'fast_ghazal' && Number(seconds) !== 180)) return null;
+    const persianClip = language === 'fa_ir' && Number(seconds) !== 180 && style === 'persian_ghazal';
+    const cap = ghazalFit(text, language === 'fa_ir' && !style ? 'fa' : language, style, limits);
+    const full = Number(seconds) === 180 || style === 'modern_ghazal';
+    if ((cap === null && !persianClip) || (full && language === 'fa_ir')) return null;
+    if (full) {
+        if (!cap) return null;
+        const lines = ghazalLines(text);
+        return {sung:cap, left:Math.floor(lines.length / 2) - cap};
+    }
+    const sections = [[], [], []];
+    let section = 0;
+    for (const line of withoutHeading(text).split(lyricLineBreak).map(s => s.trim())) {
+        if (!line || /^\[.*\]$/.test(line)) {
+            section = sections[1].length ? 2 : Number(/^\[(chorus|hook|refrain)(\s+\d+)?\]$/i.test(line));
+        } else sections[section].push(line);
+    }
+    let used = 0, sung = 0, total = 0;
+    for (const lines of sections) {
+        for (let i = 0; i < lines.length; i += 2) {
+            const pair = lines.slice(i, i + 2);
+            const first = used === 0;
+            used += countLyricsWords(pair.join(' '));
+            if (pair.length !== 2) continue;
+            total++;
+            if (first || used <= guides[seconds]) sung++;
+        }
+    }
+    return total > sung ? {sung, left:total - sung} : null;
+}
+
+// Long Ghazals skip the song builder's section names. Short clips skip every bracketed label.
+function ghazalLines(text) {
+    const section = /^\[(?:closing|intro|verse|chorus|refrain|hook|pre-chorus|bridge|instrumental(?: break)?|outro)(?:\s+\d+)?\]$/iu;
+    return withoutHeading(text).split(lyricLineBreak).map(line => line.trim()).filter(line => line && !section.test(line));
+}
+
 export function ghazalFit(text, language, style, limits) {
     const slow = {ps: 'slow_ghazal', fa_af: 'dari_ghazal', fa: 'dari_ghazal', ur: 'ghazal'}[language];
     const fastLimit = style === 'fast_ghazal' || (language === 'ps' && style === 'modern_ghazal');
     if (!slow || (style && style !== slow && !fastLimit)) return null;
-    const lines = withoutHeading(text).split(lyricLineBreak).map(line => line.trim()).filter(line => line && !/^\[.*\]$/.test(line));
+    const lines = ghazalLines(text);
     if (lines.length < 4) return null;
     if (!style) {
         const endings = lines.filter((_, i) => !i || i % 2).map(line => line.replace(/[يى]/gu, 'ی')
@@ -449,14 +582,105 @@ function initCreateV2(root) {
         }));
     }
 
+    const checkPanel = root.querySelector('#create-v2-check');
+    const checkCopy = JSON.parse(checkPanel.dataset.copy);
+    const accept = checkPanel.querySelector('[data-accept]');
+    const keep = checkPanel.querySelector('[data-keep]');
+    const couplets = root.querySelector('#create-v2-couplets');
+    const keptIssues = new Set();
+    let checkedText, issues;
+    let acknowledgedFit = '';
+
+    function fitKey() {
+        return JSON.stringify([lyrics.value, selectedLanguage(), style.value, selectedLength()]);
+    }
+    function omissions() {
+        return root.dataset.ghazalLimits && ghazalOmission(lyrics.value, selectedLanguage(), style.value,
+            selectedLength(), JSON.parse(root.dataset.ghazalLimits), wordLimits);
+    }
+    couplets.querySelector('[data-change-style]').addEventListener('click', () => go(3));
+    couplets.querySelector('[data-edit-lyrics]').addEventListener('click', () => go(2));
+    couplets.querySelector('[data-proceed]').addEventListener('click', () => {
+        acknowledgedFit = fitKey();
+        go(6);
+    });
+
+    function checkLyrics() {
+        if (lyricsTab !== 'have' || written) return false;
+        const text = lyrics.value;
+        if (text !== checkedText) {
+            issues = lyricChecks(text);
+            checkedText = text;
+        }
+        const issue = issues.find(item => !keptIssues.has(item.kind + item.value));
+        if (!issue) return false;
+        const {kind, start, value, cut} = issue;
+        const sound = kind === 'sound';
+        const description = direction.value + (direction.value ? ' ' : '') + value;
+        const over = sound && description.length > direction.maxLength;
+        checkPanel.querySelector('small').hidden = !over;
+        checkPanel.querySelector('p').textContent = sound ? checkCopy.sound : cut ? checkCopy.joined : checkCopy.manual;
+        checkPanel.querySelector('mark').textContent = cut ? value.slice(0, cut) + '\n' + value.slice(cut) : value;
+        accept.textContent = sound ? checkCopy.move : cut ? checkCopy.separate : checkCopy.edit;
+        accept.disabled = over;
+        keep.textContent = sound ? checkCopy.keep : checkCopy.correct;
+        keep.onclick = () => {
+            keptIssues.add(kind + value);
+            updateSuggestions();
+            checkPanel.hidden = true;
+            nextButton.click();
+        };
+        accept.onclick = () => {
+            checkPanel.hidden = true;
+            if (lyrics.value !== text) return;
+            if (!sound && !cut) {
+                updateSuggestions();
+                lyrics.focus();
+                lyrics.setSelectionRange(start, start + value.length);
+                return;
+            }
+            if (sound) {
+                direction.value = description;
+                lyrics.value = text.slice(0, start) + text.slice(start + value.length).replace(/^[ \t]*\n/, '');
+                direction.dispatchEvent(new Event('input', {bubbles:true}));
+            } else {
+                lyrics.value = text.slice(0, start + cut) + '\n' + text.slice(start + cut);
+            }
+            originalDraft = null;
+            updateSuggestions();
+            updateLyrics();
+            persist();
+            nextButton.click();
+        };
+        root.querySelector('#create-v2-lyrics-error').hidden = true;
+        if (lyricsIdea) lyricsIdea.hidden = true;
+        root.querySelectorAll('[data-occasion-tag]').forEach(tag => { tag.hidden = true; });
+        offerSwitch(checkPanel);
+        return true;
+    }
+
     function unaffordable(length) {
         return Number(costs[length]) > Number(form.dataset.spendableBalance);
     }
     function go(step, focus = true) {
+        if (currentStep === 2 && Number(step) > 2 && !bedMode && checkLyrics()) return;
         if (Number(step) === 6 && !bedMode && unaffordable(selectedLength())) {
             go(5);
             window.showCreditOffer('length');
             return;
+        }
+        if (!checkPanel.hidden) updateSuggestions();
+        checkPanel.hidden = couplets.hidden = true;
+        if (Number(step) === 6 && !bedMode && acknowledgedFit !== fitKey()) {
+            const fit = omissions();
+            if (fit) {
+                if (currentStep !== 5) go(5);
+                const duration = JSON.parse(couplets.dataset.lengths)[selectedLength()];
+                const template = fit.sung === 1 ? checkCopy.fit_one : checkCopy.fit;
+                couplets.querySelector('p').textContent = template.replace(':length', duration)
+                    .replace(':n', formatNumber(fit.sung)).replace(':m', formatNumber(fit.left));
+                return offerSwitch(couplets);
+            }
         }
         screen.hidden = true;
         if (lyricsIdea) lyricsIdea.hidden = ideaPoem.hidden = true;
@@ -600,6 +824,11 @@ function initCreateV2(root) {
 
         const chosen = selectedLength();
         const reviewFit = root.querySelector('[data-review-fit]');
+        couplets.hidden = true;
+        if (omissions()) {
+            reviewFit.hidden = wordWarning.hidden = true;
+            return;
+        }
         const stanzaFit = root.dataset.chaharparehLimits
             ? chaharparehFit(lyrics.value, selectedLanguage(), style.value, chosen, JSON.parse(root.dataset.chaharparehLimits)) : null;
         if (stanzaFit !== null) {
@@ -1028,6 +1257,8 @@ function initCreateV2(root) {
         lyrics.focus({preventScroll: true});
     });
     lyrics.addEventListener('input', event => {
+        checkPanel.hidden = true;
+        keptIssues.clear();
         if (event.isTrusted) {
             originalDraft = null;
             root.querySelector('#writer-shortened').hidden = true;
@@ -1043,7 +1274,7 @@ function initCreateV2(root) {
     }
     function offerSwitch(panel) {
         panel.hidden = false;
-        panel.querySelector('button').focus({preventScroll:true});
+        panel.querySelector('button:not(:disabled)').focus({preventScroll:true});
         panel.scrollIntoView({block: 'center'});
     }
     nextButton.addEventListener('click', () => {
@@ -1054,7 +1285,7 @@ function initCreateV2(root) {
             if (keptIdea !== topic.value.trim() && looksLikePoem(topic.value)) return offerSwitch(ideaPoem);
             return writeLyrics();
         }
-        if (!validateLyrics()) return;
+        if (checkLyrics() || !validateLyrics()) return;
         if (writerEnabled && lyricsTab === 'have' && !written && !keptLyrics.has(lyrics.value) && looksLikeIdea(lyrics.value)) {
             return offerSwitch(lyricsIdea);
         }

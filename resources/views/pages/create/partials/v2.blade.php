@@ -116,6 +116,8 @@
      data-studio-reuse="{{ old('_studio_reuse') ? '1' : '0' }}" data-prefill-step="{{ old('_progress_step', '') }}" data-prefill-mode="{{ old('mode', request('mode') === 'bed' ? 'bed' : (isset($prefilledStyle) ? 'song' : '')) }}" data-exit-url="{{ \App\Services\InterfaceLinks::route('dashboard') }}"
      data-uses-template="{{ \App\Services\ArabicCount::label('ui.create_v2.uses_balance', ['credits'=>'__CREDITS__', 'balance'=>'__BALANCE__']) }}">
     <style>
+        #create-v2-check mark {display:block;white-space:pre-wrap;overflow-wrap:anywhere;text-align:start;padding:.5rem;margin-block:.5rem;max-height:28vh;overflow:auto;border-radius:.4rem;background:#ffe39d;color:#281e09}
+        #create-v2-lyrics-hint {font-size:.9rem;margin-block:.5rem}
             #create-v2 .create-v2__segments {grid-template-columns:repeat(7,minmax(0,1fr))}
             #create-v2 .create-v2__mismatch button {white-space:normal;height:auto;min-height:44px;max-width:100%}
             #create-v2 [data-choice-screen] {padding-block:0}
@@ -253,7 +255,17 @@
                     <div class="create-v2__mismatch-actions"><button type="button" id="create-v2-move-idea" class="sh-btn sh-btn--secondary">{{ __('create_start.use_idea') }}</button><button type="button" id="create-v2-keep-lyrics" class="sh-btn sh-btn--ghost">{{ __('create_start.keep') }}</button></div>
                 </div>
                 @endif
-                <label for="create-v2-lyrics" class="create-v2__sr-only">{{ __('create_start.lyrics') }}</label><textarea id="create-v2-lyrics" name="lyrics" class="sh-textarea create-v2__lyrics" rows="12" data-character-limit="{{ $lyricsMax }}" dir="auto" data-empty-direction="{{ $emptyTextDirection }}" placeholder="{{ $v2Languages[$lengthLanguage]['lyrics'] }}" data-ph-sensitive>{{ $safeOld('lyrics') }}</textarea>
+                <div id="create-v2-check" class="create-v2__mismatch" role="alert" hidden data-copy="{{ json_encode(__('create_start.check')) }}">
+                    <p></p>
+                    <mark dir="auto" data-ph-sensitive></mark>
+                    <small hidden>{{ __('ui.create_v2_text_labels.keep_the_sound_description_within_500_characters') }}</small>
+                    <div class="create-v2__mismatch-actions">
+                        <button type="button" class="sh-btn sh-btn--secondary" data-accept></button>
+                        <button type="button" class="sh-btn sh-btn--ghost" data-keep></button>
+                    </div>
+                </div>
+                <label for="create-v2-lyrics" class="create-v2__sr-only">{{ __('create_start.lyrics') }}</label><textarea id="create-v2-lyrics" aria-describedby="create-v2-lyrics-hint" name="lyrics" class="sh-textarea create-v2__lyrics" rows="12" data-character-limit="{{ $lyricsMax }}" dir="auto" data-empty-direction="{{ $emptyTextDirection }}" placeholder="{{ $v2Languages[$lengthLanguage]['lyrics'] }}" data-ph-sensitive>{{ $safeOld('lyrics') }}</textarea>
+                <p id="create-v2-lyrics-hint">{{ __('create_start.check.hint') }}</p>
                 <p class="create-v2__lyrics-meta" @if(app()->isLocale('ar')) dir="ltr" @endif><span id="create-v2-lyrics-count">0</span> / <span id="create-v2-lyrics-limit">{{ (\App\Services\LanguageService::interfaceProfile()['group_character_counts'] ?? false) ? \App\Services\InterfaceFormat::number($lyricsMax) : $lyricsMax }}</span>@if(\App\Services\LanguageService::interfaceProfile()['create_count_units'] ?? false) {{ __('create.character_unit') }}@endif</p><p id="create-v2-lyrics-error" class="create-v2__inline-error" role="alert" hidden>{{ __('ui.create_v2_text_labels.please_add_your_lyrics_to_continue') }}</p>
                 <p class="create-v2__lyrics-meta" id="create-v2-word-fit" hidden
                    data-fit="{{ __('ui.create_v2.lyrics_word_fit', ['count' => '__COUNT__', 'length' => '__LENGTH__']) }}"
@@ -290,6 +302,14 @@
             </section>
             <section class="create-v2__step" data-step="5" aria-labelledby="create-v2-heading-5" hidden>
                 <h2 id="create-v2-heading-5" tabindex="-1">{{ __('ui.create_v2_text_labels.song_length') }}</h2><p class="create-v2__subtitle">{{ __('ui.create_v2_text_labels.longer_songs_use_more_credits') }}</p>
+                <div class="create-v2__mismatch" id="create-v2-couplets" role="alert" hidden data-lengths="{{ json_encode(__('ui.song_studio.lengths')) }}">
+                    <p></p>
+                    <div class="create-v2__mismatch-actions">
+                        <button type="button" class="sh-btn sh-btn--secondary" data-change-style>{{ __('create_start.check.style') }}</button>
+                        <button type="button" class="sh-btn sh-btn--secondary" data-edit-lyrics>{{ __('create_start.check.edit') }}</button>
+                        <button type="button" class="sh-btn sh-btn--primary" data-proceed>{{ __('create_start.continue') }}</button>
+                    </div>
+                </div>
                 <div class="create-v2__mismatch" id="create-v2-word-warning" hidden>
                     <p id="create-v2-word-warning-text" @if(app()->isLocale('ar')) data-arabic-short="{{ __('counts.short_lyrics_warning') }}" @endif role="status"
                        data-template="{{ __('ui.create_v2.lyrics_length_warning', ['length' => '__LENGTH__']) }}"></p>

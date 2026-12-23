@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
-import {fitWrittenLyrics, chaharparehFit, tappaFit, ghazalFit, countLyricsWords, fittingLyricLines, measureLyrics, detectLyricsScript, isMismatch} from '../../resources/js/create-language-detector.js';
+import {lyricChecks, ghazalOmission, fitWrittenLyrics, chaharparehFit, tappaFit, ghazalFit, countLyricsWords, fittingLyricLines, measureLyrics, detectLyricsScript, isMismatch} from '../../resources/js/create-language-detector.js';
 
 // PHP owns the configuration; both implementations exercise the same cases.
 const root = new URL('../../', import.meta.url);
@@ -78,3 +78,27 @@ assert.equal(fitWrittenLyrics(draft, 30, 30), 'Night is falling\nBirds are calli
 assert.equal(fitWrittenLyrics(draft, 60, 50), 'Night is falling\nBirds are calling\n' + hook + '\nRain is near\nSkies are clear');
 assert.equal(fitWrittenLyrics(draft, 180, 150), draft);
 assert.equal(fitWrittenLyrics(verse, 30, 6), 'Night is falling\nBirds are calling');
+
+// Synthetic parallels to ad745643 and the three lost first breaks. No member text in fixtures.
+const description = 'Gentle Pashto female singer, mellow folk music, brushed drums and a lilting rhythm, gentle room echo. Solo voice with a quiet beat.';
+for (const prefix of [description, 'Pashto female vocal, soft strings, slow rhythm.', 'ښځینه غږ، د اتڼ موسیقي.']) {
+    const issues = lyricChecks('First.Next\n' + prefix + 'د مینې کیسې');
+    assert.deepEqual(issues.map(i => i.kind), ['sound', 'join']);
+    assert.equal(issues[0].value, prefix);
+    assert.equal(issues[1].cut, 6);
+}
+for (const [size, ending] of [[37,'رڼا'],[37,'ښکاره'],[25,'رڼا']]) {
+    const line = 'ب'.repeat(size - ending.length - 1) + ' ' + ending;
+    const joined = [line + line, line, line, line, line].join('\u2028');
+    assert.equal(lyricChecks(joined)[0].cut, size);
+}
+assert.deepEqual(lyricChecks('[Chorus]\n[وروستی کورس]\n' + ghazalPoem), []);
+assert.deepEqual(lyricChecks('Dr.Smith\nwww.example.com\nThe piano sings\nI hear your voice'), []);
+assert.equal(lyricChecks('abcdefghij\nabcdefghij\nzyxwvutsrqponmlkjihg\nabcdefghij')[0].cut, 0);
+for (const [lang, style] of [['ps','slow_ghazal'],['fa_af','dari_ghazal'],['ur','ghazal']]) {
+    assert.deepEqual(ghazalOmission(ghazalPoem, lang, style, 180, limits), {sung:3, left:2});
+    assert.deepEqual(ghazalOmission(ghazalPoem, lang, style, 30, limits, {30:9}), {sung:2, left:3});
+    assert.equal(ghazalOmission(ghazalPoem, lang, style, 60, limits, {60:20}), null);
+}
+assert.equal(ghazalOmission(ghazalPoem, 'ps', 'tappa', 180, limits), null);
+assert.deepEqual(ghazalOmission(ghazalPoem, 'ps', 'modern_ghazal', 60, limits), {sung:4,left:1});

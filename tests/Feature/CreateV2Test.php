@@ -58,6 +58,13 @@ final class CreateV2Test extends TestCase
             $dom = new \DOMDocument();
             @$dom->loadHTML('<?xml encoding="utf-8" ?>'.$response->getContent());
             $labels = json_decode($dom->getElementById('create-v2')->getAttribute('data-labels'), true, flags: JSON_THROW_ON_ERROR);
+            $checks = json_decode($dom->getElementById('create-v2-check')->getAttribute('data-copy'), true, flags: JSON_THROW_ON_ERROR);
+            self::assertSame((require lang_path($locale.'/create_start.php'))['check'], $checks);
+            self::assertSame(array_keys((require lang_path('en/create_start.php'))['check']), array_keys($checks));
+            self::assertSame($checks['hint'], $dom->getElementById('create-v2-lyrics-hint')->textContent);
+            foreach ([':length', ':n', ':m'] as $placeholder) {
+                self::assertStringContainsString($placeholder, $checks['fit']);
+            }
             $examples = $labels['sound_examples'];
             $local = require lang_path($locale.'/sound_examples.php');
             self::assertSame(array_keys(require lang_path('en/sound_examples.php')), array_keys($local));

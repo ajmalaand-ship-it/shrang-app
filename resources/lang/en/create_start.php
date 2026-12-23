@@ -26,4 +26,18 @@ return [
     'use_idea' => 'Yes, write it for me',
     'keep' => 'No, continue as it is',
     'start' => 'Start',
+    'check' => [
+        'hint' => 'Only the words to be sung. You\'ll describe the voice and music in the next steps.',
+        'sound' => 'This part describes the music, so it shouldn\'t be sung. Move it to \'Describe the sound\'?',
+        'move' => 'Yes, move it',
+        'keep' => 'No, keep it in the lyrics',
+        'joined' => 'Two lines look joined. Should we separate them?',
+        'separate' => 'Yes, separate',
+        'correct' => 'No, it\'s correct',
+        'manual' => 'Please put each line on its own line.',
+        'fit' => 'This style sings :n couplets in :length. :m will be left out.',
+        'fit_one' => 'This style sings :n couplet in :length. :m will be left out.',
+        'style' => 'Choose another style',
+        'edit' => 'Edit lyrics',
+    ],
 ];

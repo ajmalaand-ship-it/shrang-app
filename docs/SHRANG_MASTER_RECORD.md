@@ -1,5 +1,11 @@
 # SHRANG MASTER RECORD
 
+## December 22, 2026 · Create lyric checks before Review
+
+Ajmal authorized focused tests, deployment and commit. In all 13 interfaces, Continue on “I have lyrics” checks sound directions first, then likely joined lines. The question box previews one issue at a time. Moving appends to the existing sound field only if the complete text fits. Unclear splits require manual editing. Declining keeps the words. Length warns before Review when a Ghazal will omit couplets and offers style, lyrics and continue actions. The checks run locally and leave song building, pronunciation, prompts and balances unchanged.
+
+Read-only December 1 onward audit of 1,352 song inputs found 13 with sound directions, 26 potential joins and 89 Ghazal omissions at recorded settings. Two joined candidates had writer provenance. All four reported joins and the reported sound prefix matched. Treating all 22 other joins as potentially wrong gives 1.63% of songs. This is a screening estimate because author intent is unknown. The Ghazal comparison agreed with the current song shape rules. English and Pashto browser review covered phone and desktop, including keep, move, split and overflow. Focused Create, language, Ghazal and Tappa checks passed.
+
 ## December 22, 2026 · Lyric breaks and signup credit notices
 
 Ajmal authorized focused checks, deployment and commit. Review and the automatic display title now stop at the first standard or Unicode line break. The four reported song submissions already had joined openings in both the clip and the saved Create request. No storage loss reproduced. The original clipboard and browser input are unavailable. The source of those joins remains open. No words, stored songs, lyric pairing, refrains or generation instructions were changed.

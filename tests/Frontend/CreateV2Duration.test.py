@@ -257,6 +257,50 @@ with sync_playwright() as p:
         page.click('#create-v2-song-submit')
         page.wait_for_url('**/create/song')
         assert submissions[-1]['fields']['lyrics'] == [poem.replace('\n','\r\n')]
+        # Lyrics preflight is opt-in for each change and keeps existing sound direction.
+        reset(); language('ps'); step(2)
+        sound = 'Pashto female singer, quiet folk music, a soft hand drum and a steady beat.'
+        editor = page.locator('#create-v2-lyrics')
+        direction = page.locator('#create-v2-direction')
+        editor.fill('د سهار پر غرونو ځلېږي رڼا\nد کلي په سیند کې ځلېږي رڼا')
+        page.click('#create-v2-next'); step(3)
+        direction.fill('Piano')
+        go(2)
+        first, second = editor.input_value().split('\n')
+        poem = (first + '\n' + second + '\n') * 5
+        original = sound + poem.replace('\n', '', 1)
+        editor.fill(original)
+        page.click('#create-v2-next')
+        panel = page.locator('#create-v2-check')
+        assert panel.locator('mark').inner_text() == sound and editor.input_value() == original
+        panel.locator('[data-accept]').click()
+        assert panel.locator('mark').inner_text() == first + '\n' + second
+        panel.locator('[data-accept]').click()
+        step(3)
+        assert editor.input_value() == poem and direction.input_value() == 'Piano ' + sound
+        page.click('[data-style-choice="slow_ghazal"]')
+        page.click('#create-v2-next'); step(4)
+        page.locator('.create-v2__voice-card:has([value="no_preference"])').click(); step(5)
+        page.click('.create-v2__option-card:has([value="180"])')
+        page.click('#create-v2-next')
+        expect(page.locator('#create-v2-couplets p')).to_have_text('This style sings 3 couplets in 3 minutes. 2 will be left out.')
+        page.click('#create-v2-couplets [data-proceed]'); step(6)
+        go(3); direction.fill('x' * 490)
+        go(2); editor.fill(original)
+        page.click('#create-v2-next')
+        expect(panel.locator('[data-accept]')).to_be_disabled()
+        panel.locator('[data-keep]').click(); step(3)
+        assert editor.input_value() == original and direction.input_value() == 'x' * 490
+        go(2)
+        uncertain = 'abcdefghij\nabcdefghij\nzyxwvutsrqponmlkjihg\nabcdefghij'
+        editor.fill(uncertain)
+        page.click('#create-v2-next')
+        expect(panel.locator('p')).to_have_text('Please put each line on its own line.')
+        panel.locator('[data-accept]').click(); step(2)
+        assert editor.input_value() == uncertain
+        page.click('#create-v2-next')
+        panel.locator('[data-keep]').click(); step(3)
+        assert editor.input_value() == uncertain
         # Real native form payload to an intercepted endpoint, with no paid provider calls.
         reset(); review(180)
         go(3); page.locator('[data-sound-chip="Piano"]').click(); page.locator('[data-sound-chip="Upbeat"]').click(); go(6)

@@ -26,4 +26,18 @@ return [
     'use_idea' => 'Oui, écrire pour moi',
     'keep' => 'Non, continuer ainsi',
     'start' => 'Début',
+    'check' => [
+        'hint' => 'Écrivez uniquement les paroles à chanter. Vous décrirez la voix et la musique aux étapes suivantes.',
+        'sound' => 'Ce passage décrit la musique et ne devrait pas être chanté. Le déplacer vers « Décrivez le son » ?',
+        'move' => 'Oui, le déplacer',
+        'keep' => 'Non, le garder dans les paroles',
+        'joined' => 'Deux vers semblent collés. Les séparer ?',
+        'separate' => 'Oui, les séparer',
+        'correct' => 'Non, c’est correct',
+        'manual' => 'Écrivez chaque vers sur une ligne distincte.',
+        'fit' => 'Avec ce style, :n distiques sont chantés en :length. Nombre de distiques omis : :m.',
+        'fit_one' => 'Avec ce style, :n distique est chanté en :length. Nombre de distiques omis : :m.',
+        'style' => 'Choisir un autre style',
+        'edit' => 'Modifier les paroles',
+    ],
 ];

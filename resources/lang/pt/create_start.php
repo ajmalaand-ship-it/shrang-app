@@ -26,4 +26,18 @@ return [
     'use_idea' => 'Sim, escreva para mim',
     'keep' => 'Não, continuar assim',
     'start' => 'Início',
+    'check' => [
+        'hint' => 'Escreva só o que será cantado. Você vai descrever a voz e a música nas próximas etapas.',
+        'sound' => 'Esta parte descreve a música e não deve ser cantada. Quer movê-la para “Descreva o som”?',
+        'move' => 'Sim, mover',
+        'keep' => 'Não, manter na letra',
+        'joined' => 'Parece que dois versos estão juntos. Vamos separá-los?',
+        'separate' => 'Sim, separar',
+        'correct' => 'Não, está certo',
+        'manual' => 'Escreva cada verso em uma linha separada.',
+        'fit' => 'Neste estilo, são cantados :n dísticos em :length. Ficarão de fora :m.',
+        'fit_one' => 'Neste estilo, é cantado :n dístico em :length. Ficarão de fora :m.',
+        'style' => 'Escolher outro estilo',
+        'edit' => 'Editar letra',
+    ],
 ];

@@ -26,4 +26,18 @@ return [
     'use_idea' => 'Sí, escríbela por mí',
     'keep' => 'No, continuar así',
     'start' => 'Inicio',
+    'check' => [
+        'hint' => 'Escribe solo la letra que se cantará. En los siguientes pasos describirás la voz y la música.',
+        'sound' => 'Esta parte describe la música y no debería cantarse. ¿La movemos a «Describe el sonido»?',
+        'move' => 'Sí, moverla',
+        'keep' => 'No, dejarla en la letra',
+        'joined' => 'Parece que dos versos están unidos. ¿Los separamos?',
+        'separate' => 'Sí, separar',
+        'correct' => 'No, está bien así',
+        'manual' => 'Escribe cada verso en una línea aparte.',
+        'fit' => 'Con este estilo se cantan :n pareados en :length. Se omitirán :m.',
+        'fit_one' => 'Con este estilo se canta :n pareado en :length. Se omitirán :m.',
+        'style' => 'Elegir otro estilo',
+        'edit' => 'Editar la letra',
+    ],
 ];
