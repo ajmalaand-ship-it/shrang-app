@@ -11,6 +11,7 @@ return [
     'sad' => ['A sad song often lets a falling melody linger over sparse chords, with silence between thoughts.', 'It gives a home to grief, homesickness or a goodbye left unfinished.', 'Name something ordinary that you miss and describe it plainly.'],
     // English source for styles offered only in other song languages.
     'ghazal' => ['The voice rests on the rhyme of each couplet, leaving room for an instrumental reply.', 'Choose a slow ghazal for an evening poetry gathering.', 'Keep both lines of each couplet together.'],
+    'slow-ghazal' => ['The voice rests on the rhyme of each couplet, leaving room for an instrumental reply.', 'Choose a slow ghazal for an evening poetry gathering.', 'Keep both lines of each couplet together.'],
     'fast-ghazal' => ['A quick tabla pulse carries the rhyme forward from one couplet to the next.', 'Use it for spirited verse among friends.', 'Pick lines that are clear even at a brisk pace.'],
     'modern-ghazal' => ['A modern Pashto ghazal sets paired lines to a contemporary beat. Bass, guitar or synth can echo the melody of the voice.', 'Try it for a love poem or a memory you want to share with friends.', 'Write each couplet on two lines. When a long poem needs trimming, the opening and final couplets frame the song.'],
     'tappa' => ['A folk tappa moves from a short line to a longer answering line.', 'Try a story of parting or longing for home.', 'Write the shorter line first.'],

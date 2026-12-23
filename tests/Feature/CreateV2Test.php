@@ -386,7 +386,7 @@ final class CreateV2Test extends TestCase
         self::assertSame([
             '',
             'modern_emotional', 'modern_chaharpareh', 'modern_ghazal', 'modern_tappa', 'romantic', 'sad_migration',
-            'wedding_song', 'attan_wedding', 'fast_ghazal', 'rubab_tabla', 'patriotic', 'sufi_kalam',
+            'wedding_song', 'attan_wedding', 'fast_ghazal', 'rubab_tabla', 'patriotic', 'sufi_kalam', 'slow_ghazal',
         ], array_keys($styles['ps']));
         self::assertArrayNotHasKey('lullaby', $prompts->pashtoOptions());
         self::assertSame('Lullaby', $prompts->getStylesForLanguage('ps')['lullaby']);

@@ -48,7 +48,7 @@ final class InterfaceLanguagesTest extends TestCase
 
     public function test_seo_lock_style_inventory_metadata_alternates_and_faq(): void
     {
-        $counts = ['en' => 7, 'ps' => 13, 'fa' => 11, 'fa-ir' => 12, 'ur' => 10, 'ar' => 12, 'hi' => 8,
+        $counts = ['en' => 7, 'ps' => 14, 'fa' => 11, 'fa-ir' => 12, 'ur' => 10, 'ar' => 12, 'hi' => 8,
             'es' => 11, 'pt' => 7, 'fr' => 6, 'de' => 6, 'ja' => 6, 'ko' => 6];
         foreach (array_slice(array_keys($counts), 1) as $locale) {
             app(LanguageService::class)->setInterfaceEnabled($locale, true);
@@ -188,7 +188,9 @@ final class InterfaceLanguagesTest extends TestCase
         $query = '?lang=ps&style=modern_ghazal&mode=song&fresh=1';
         $this->get('/ps/styles/ghazal')->assertSee(url('/create').$query);
         $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => true]));
-        $this->get('/create?lang=ps&style=slow_ghazal')->assertViewHas('prefilledStyle', null);
+        $this->get('/ps/styles/slow-ghazal')->assertOk()->assertSee('ورو غزل')->assertSee('style=slow_ghazal');
+        $this->get('/create?lang=ps&style=slow_ghazal')->assertViewHas('prefilledStyle', 'slow_ghazal');
+        $this->get('/create?lang=ps&style=badala')->assertViewHas('prefilledStyle', null);
         $this->get('/create'.$query)->assertOk()->assertViewHas('defaultSongLanguage', 'ps')
             ->assertSee('data-selected="modern_ghazal"', false);
         $this->get('/create?lang=en&style=slow_ghazal')->assertViewHas('prefilledStyle', null);

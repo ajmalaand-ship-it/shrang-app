@@ -264,7 +264,7 @@ class PromptService
     public const PASHTO_CHOICES = [
         'modern_emotional', 'modern_chaharpareh', 'modern_ghazal', 'modern_tappa',
         'romantic', 'sad_migration', 'wedding_song', 'attan_wedding', 'fast_ghazal',
-        'rubab_tabla', 'patriotic', 'sufi_kalam',
+        'rubab_tabla', 'patriotic', 'sufi_kalam', 'slow_ghazal',
     ];
 
     public function pashtoOptions(bool $forCreate = false): array

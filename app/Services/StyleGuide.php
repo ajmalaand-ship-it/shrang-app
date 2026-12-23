@@ -28,7 +28,7 @@ final class StyleGuide
                 '' => 'automatic',
                 'modern_tappa' => 'tappa',
                 'modern_chaharpareh' => $locale === 'ps' ? 'soft-pop' : 'modern-chaharpareh',
-                'modern_ghazal', 'slow_ghazal', 'dari_ghazal', 'persian_ghazal' => 'ghazal',
+                'modern_ghazal', 'dari_ghazal', 'persian_ghazal' => 'ghazal',
                 'modern_emotional', 'modern_pop', 'iranian_pop' => 'pop',
                 'sad_migration' => 'sad',
                 'attan_wedding' => 'attan',

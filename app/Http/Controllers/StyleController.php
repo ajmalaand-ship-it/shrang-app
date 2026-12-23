@@ -20,7 +20,7 @@ final class StyleController extends Controller
         $locale = app()->getLocale();
         if ($locale === 'ps') {
             $target = [
-                'modern-ghazal'=>'ghazal', 'slow-ghazal'=>'ghazal', 'modern-tappa'=>'tappa',
+                'modern-ghazal'=>'ghazal', 'modern-tappa'=>'tappa',
                 'folk-tappa'=>'tappa', 'modern-chaharpareh'=>'soft-pop', 'chaharpareh'=>'soft-pop',
                 'badala'=>'rubab-tabla', 'charbeta'=>'attan', 'pashto-folk'=>'rubab-tabla',
                 'folk'=>'rubab-tabla', 'recitation'=>'automatic', 'poem-reading'=>'automatic',

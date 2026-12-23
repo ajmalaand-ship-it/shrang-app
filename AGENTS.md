@@ -2,7 +2,7 @@
 
 ## SEO LOCKED · December 19, 2026
 
-December 23 owner amendment for Pashto style pages only. Keep /ps/styles/ghazal and /ps/styles/tappa for the surviving styles and use /ps/styles/soft-pop. Redirect retired addresses directly to a surviving guide with HTTP 301. List only current pages in the sitemap. All other SEO locks stand.
+December 23 owner amendment for Pashto style pages only. Keep /ps/styles/slow-ghazal for ورو غزل. Keep /ps/styles/ghazal and /ps/styles/tappa for the surviving styles and use /ps/styles/soft-pop. Redirect retired addresses directly to a surviving guide with HTTP 301. List only current pages in the sitemap. All other SEO locks stand.
 
 Stop and ask Ajmal before any change that breaks these rules. Do not update the lock fixtures to accommodate a regression. Run the isolated InterfaceLanguagesTest SEO checks for changes to public routing, metadata, indexing, languages, styles, navigation or visibility. Include Admin/UserSongsTest for visibility changes and the tests matching `seo_lock|crawl_directives|public_cleanup|legacy_returns|menu_switch|normalized_lyrics|oldest_showcase|same_lyrics_use|public_admin_and_test|public_recording_metadata|sitemap_lists|indexnow_only`.
 

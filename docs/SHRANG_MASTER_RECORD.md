@@ -13,7 +13,7 @@ Pashto Pop, Soft Pop and Ghazal use the opening couplet as a chorus. The reel ca
 
 ## December 23, 2026 · Pashto styles
 
-Owner approval covers the 13-choice Pashto list, short Ghazal and Tappa addresses, Soft Pop and direct redirects. Retain historical keys and recordings. Other song catalogs and SEO rules stay in place.
+Owner approval covers the revised 14-choice Pashto list with ورو غزل last and its original music at /ps/styles/slow-ghazal, short Ghazal and Tappa addresses, Soft Pop and direct redirects. Retain historical keys and recordings. Other song catalogs and SEO rules stay in place.
 
 
 ## December 23, 2026 · Admin pronunciation input
