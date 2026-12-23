@@ -101,3 +101,10 @@ html[lang=ur] #create-v2[data-new-steps] :is(.steps-row strong,.steps-card,[data
 #create-v2[data-new-steps] #create-v2-more-options .sh-field {margin:0}
 
 #create-v2[data-new-steps] h2[tabindex="-1"]:focus { outline: none; box-shadow: none; }
+#reading-form {display:grid;gap:1rem;min-width:0}
+#reading-form :is(input,textarea) {width:100%;box-sizing:border-box;font:inherit;line-height:1.75}
+#reading-form textarea {min-height:15rem}
+#reading-options {display:grid;gap:.65rem}
+.reading-voice {display:flex;align-items:center;gap:.5rem}
+.reading-voice button:last-child {width:52px;height:52px;flex-shrink:0}
+.reading-error {color:#ffb982}

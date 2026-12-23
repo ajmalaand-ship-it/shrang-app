@@ -12,6 +12,8 @@
         $headings[$kind] = __('offer.'.$kind.'_need');
         $lines[$kind] = __('offer.'.$kind.'_line');
     }
+    $headings['narration'] = __('narration.need');
+    $lines['narration'] = __('narration.line');
     $verify = !$member->hasVerifiedEmail();
     $studio = request()->routeIs('studio.show', 'interface.*.studio.show');
     $creating = request()->routeIs('create', 'interface.*.create');
@@ -101,7 +103,7 @@
             if (title) {
                 const balance = Number(document.querySelector('#create-v2-song-form')?.dataset.spendableBalance
                     ?? document.querySelector('[data-available]')?.dataset.available ?? @js($available));
-                const action = source === 'cover' ? 'cover' : duration === 'bed' ? 'bed' : 'song';
+                const action = source === 'cover' ? 'cover' : ['bed','narration'].includes(duration) ? duration : 'song';
                 title.textContent = balance > 0
                     ? headings[action].replace(':needed', cost).replace(':balance', balance)
                     : @js(__('offer.title'));

@@ -449,7 +449,7 @@ class CoreSmokeTest extends TestCase
     public function test_core_product_feature_routes_and_browser(): void
     {
         $user = User::factory()->create(['email' => 'core-smoke@example.test', 'password' => 'Smoke-password-2026', 'name' => 'Core Smoke', 'is_active' => true, 'credit_balance' => 10000]);
-        $admin = User::factory()->create(['email' => 'core-admin@example.test', 'password' => 'Smoke-password-2026', 'is_active' => true, 'role' => 'admin']);
+        $admin = User::factory()->create(['email' => 'core-admin@example.test', 'password' => 'Smoke-password-2026', 'is_active' => true, 'role' => 'admin', 'credit_balance' => 8]);
         CreditPackage::query()->create(['name' => 'Smoke package', 'credits' => 100, 'price_cents' => 500, 'currency' => 'USD', 'is_active' => true, 'sort_order' => 1]);
         $secondPackage = CreditPackage::query()->create(['name' => 'Smoke second package', 'credits' => 200, 'price_cents' => 900, 'currency' => 'USD', 'is_active' => true, 'sort_order' => 2]);
         $server = new CoreSmokeServer($this->app, $user, $admin);

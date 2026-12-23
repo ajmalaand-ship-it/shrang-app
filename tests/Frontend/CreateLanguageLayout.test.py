@@ -88,8 +88,11 @@ def check_word_guidance(page, output, width, direction):
     expect(fit).to_have_text('151 words · long even for a 3-minute song')
     editor.fill(URDU_POEM)
     expect(fit).to_have_text('60 words · good for a 3-minute song')
-    for _ in range(3):
-        next_step.click()
+    next_step.click()
+    # Exercise word guidance without the separate ghazal omission question.
+    page.locator('[data-style-choice="pop"]').click()
+    next_step.click()
+    next_step.click()
     expect(page.locator('input[name="song_length"][value="180"]')).to_be_checked()
     expect(warning).to_be_hidden()
     page.locator('.create-v2__option-card:has([value="60"])').click()

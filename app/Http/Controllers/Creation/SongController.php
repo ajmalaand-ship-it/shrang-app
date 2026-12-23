@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Middleware\PreserveSongLyrics;
 use App\Jobs\GenerateSongJob;
 use App\Services\AdminSettingsService;
+use App\Services\Narration;
 use App\Services\LyricsFormatting;
 use App\Services\AI\LyriaModeResolver;
 use App\Services\GenerationBillingService;
@@ -139,6 +140,47 @@ class SongController extends Controller
         if ($writerSource !== null) {
             $validated['writer_source'] = $writerSource;
         }
+        return $this->submit($request, $validated, $songLength, $generationMode, $detectedScript, $writerSource);
+    }
+
+    public function narrate(Request $request, AdminSettingsService $settings): RedirectResponse
+    {
+        $choices = Narration::choices($request->user());
+        abort_unless($choices, 403);
+        PreserveSongLyrics::restore($request);
+        $request->validate(['language' => ['required', 'string', Rule::in(array_keys($choices))]]);
+        $available = $choices[$request->language];
+        $data = $request->validate([
+            'language' => ['required', 'string'],
+            'reading' => ['required', 'string', Rule::in($available['types'])],
+            'voice' => ['required', 'string', Rule::in($available['voices'])],
+            'feeling' => ['required', 'in:calm,warm,deep'],
+            'music' => ['required', 'in:soft,rubab,none'],
+            'lyrics' => ['required', 'string', 'max:6000', 'regex:/[\pL\pN]/u'],
+            'title' => ['nullable', 'string', 'max:200'],
+            'visibility' => app(\App\Services\AdminSongPublication::class)->enabled()
+                ? ['required', Rule::in($request->user()->email_verified_at ? ['private','public'] : ['private'])]
+                : ['exclude'],
+        ]);
+        $estimate = Narration::estimate($data['lyrics'], $data['language'], $data['reading']);
+        if ($estimate['remove']) {
+            throw ValidationException::withMessages(['lyrics' => __('narration.long', ['count' => $estimate['remove']])]);
+        }
+        $cost = $settings->songCreditCost($estimate['tier']);
+        if ($request->integer('quoted_cost') !== $cost) {
+            throw ValidationException::withMessages(['credits' => __('ui.pricing_live.changed')]);
+        }
+        $data['title'] ??= __('narration.name');
+        $data['narration'] = ['seconds' => $estimate['seconds'], 'tier' => $estimate['tier'],
+            'type' => $data['reading'], 'voice' => $data['voice'], 'feeling' => $data['feeling'], 'music' => $data['music']];
+
+        return $this->submit($request, $data, $estimate['tier'], null, [], null, $cost);
+    }
+
+    private function submit(Request $request, array $validated, int $songLength, ?string $generationMode,
+        ?array $detectedScript, ?array $writerSource, ?int $quote = null): RedirectResponse
+    {
+        $user = $request->user();
         $job = app(PaidSubmissionService::class)->claim(
             // Keep the original private submission receipt for retries of older requests.
             $request, ($validated['visibility'] ?? 'private') === 'private'
@@ -152,7 +194,8 @@ class SongController extends Controller
                     'lyrics' => $validated['lyrics'],
                     'language' => $validated['language'],
                     'job_class' => GenerateSongJob::class,
-                    'ai_provider' => 'lyria',
+                    'ai_provider' => isset($validated['narration']) ? 'gemini_tts' : 'lyria',
+                    'narration' => $validated['narration'] ?? null,
                     'credits_reserved' => 0,
                 ])['job'];
             },
@@ -161,17 +204,22 @@ class SongController extends Controller
             return redirect()->route('progress.show', $job);
         }
         $occasion = app(\App\Services\SongOccasions::class);
-        $theme = $validated['occasion'] ?? 'auto';
+        $theme = isset($validated['narration']) ? 'none' : ($validated['occasion'] ?? 'auto');
         if ($theme === 'auto') {
             $theme = $occasion->detect($writerSource['idea'] ?? '') ?? $occasion->detect($validated['lyrics']) ?? 'none';
         }
         $job->update(['request_metadata' => [...($job->request_metadata ?? []),
             'detected_language' => app(LyricsLanguageDetector::class)->language($validated['lyrics'], $validated['language']),
             'has_writer_source' => $writerSource !== null,
+            ...isset($validated['narration']) ? [
+                'narration' => $validated['narration'],
+                'progress_kind' => 'narration',
+                'auto_cover_included' => app(AdminSettingsService::class)->autoCoverEnabled(),
+            ] : [],
         ]]);
         $result = ['job' => $job, 'clip' => $job->clip];
 
-        $billing = $this->billing->checkAndReserve($user, 'song', $result['job']->id, $songLength);
+        $billing = $this->billing->checkAndReserve($user, 'song', $result['job']->id, $songLength, $quote);
 
         if (! $billing['ok']) {
             $code = $billing['error_code'] ?? 'billing_reservation_error';
@@ -184,13 +232,16 @@ class SongController extends Controller
         }
 
         try {
-            app(\App\Services\GenerationRetryService::class)->rememberAudio($result['job'], $validated['lyrics']);
+            if (!isset($validated['narration'])) {
+                app(\App\Services\GenerationRetryService::class)->rememberAudio($result['job'], $validated['lyrics']);
+            }
 
             GenerateSongJob::dispatch($result['job']->id, [
                 'user_id' => $user->id, 'generation_job_id' => $result['job']->id, 'lyrics' => $validated['lyrics'],
                 'language' => $validated['language'], 'title' => $validated['title'] ?? '', 'style' => $validated['style'] ?? '',
                 'voice' => $validated['voice'] ?? 'no_preference', 'creative_direction' => $validated['creative_direction'] ?? '',
                 'generation_mode' => $generationMode,
+                ...isset($validated['narration']) ? ['narration' => $validated['narration']] : [],
                 'occasion' => $theme,
                 'detected_script' => $detectedScript['script'] ?? null,
             ])->onQueue('ai-generation');

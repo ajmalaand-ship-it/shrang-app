@@ -20,6 +20,7 @@
 <section id="steps-start" hidden>
     <h2>{{ __('steps.start') }}</h2>
     @foreach(['song' => [__('steps.song'), __('steps.vocal'), 'M9 18V5l12-3v13M9 18a3 3 0 1 1-3-3h3m12 0a3 3 0 1 1-3-3h3'],
+              ...($readings ? ['narration' => [__('narration.name'), __('narration.intro'), 'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v4M9 22h6']] : []),
               'bed' => [__('ui.product.background_music'), __('steps.instrumental'), 'M3 10v4m4-8v12M12 2v20m5-15v10m4-7v4']] as $key => [$name, $description, $path])
         <button type="button" class="steps-card" data-kind="{{ $key }}" aria-pressed="false">
             <svg aria-hidden="true" viewBox="0 0 24 24" width="30" height="30" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"><path d="{{ $path }}"/></svg>

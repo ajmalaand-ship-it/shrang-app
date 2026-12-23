@@ -11,7 +11,7 @@ final class PreserveSongLyrics
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->isMethod('POST') && $request->is('create/song', 'studio/*/audio/regenerate')) {
+        if ($request->isMethod('POST') && $request->is('create/song', 'create/narration', 'studio/*/audio/regenerate')) {
             $request->attributes->set(self::class, $request->only(['lyrics']));
         }
 

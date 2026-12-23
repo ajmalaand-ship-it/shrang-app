@@ -86,7 +86,7 @@ final class MusicLab
         abort_unless($admin->isAdmin() && $admin->is_active && auth()->id() === $admin->id, 403);
         $voice = $input['provider'] === 'gemini_tts';
         if ($voice) {
-            abort_unless(isset(PoemVoice::LANGUAGES[$input['language']], PoemVoice::VOICES[$input['voice']])
+            abort_unless(isset(PoemVoice::LANGUAGES[$input['language']]) && in_array($input['voice'], \App\Services\Narration::VOICES, true)
                 && in_array($input['text_mode'], $input['language'] === 'fa_ir' ? ['written'] : ['written', 'marked'], true), 403);
         } else {
             abort_unless(isset(ElevenLabsHelper::LAB_LANGUAGES[$input['language']]) && $input['provider'] === 'elevenlabs', 403);

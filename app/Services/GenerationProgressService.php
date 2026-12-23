@@ -57,6 +57,7 @@ final class GenerationProgressService
     public function payload(GenerationJob $job): array
     {
         $kind = $this->kind($job);
+        $spoken = isset($job->request_metadata['narration']);
         $stage = match ($job->status) {
             'done' => 'done', 'failed' => 'failed',
             default => $job->progress_stage ?? ($job->status === 'pending' ? 'queued' : 'generating'),
@@ -93,8 +94,8 @@ final class GenerationProgressService
             'failed_stage' => $job->request_metadata['failed_progress_stage'] ?? 'generating',
             'kind' => $kind, 'elapsed_seconds' => $elapsed, 'created_at' => $job->created_at->toIso8601String(),
             'typical_range' => $typical, 'delayed_after_seconds' => $delayedAfter, 'delayed' => $delayed,
-            'status_text' => $delayed ? $labels['still_working'] : ($labels['stages'][$stage] ?? $labels['composing'][$kind]),
-            'title' => $labels[$displayStatus === 'done' ? 'ready' : ($displayStatus === 'failed' ? 'failed' : 'creating')][$kind],
+            'status_text' => $spoken && $busy ? __('narration.working') : ($delayed ? $labels['still_working'] : ($labels['stages'][$stage] ?? $labels['composing'][$kind])),
+            'title' => $spoken ? __('narration.'.($displayStatus === 'done' ? 'ready' : ($displayStatus === 'failed' ? 'failed' : 'working'))) : $labels[$displayStatus === 'done' ? 'ready' : ($displayStatus === 'failed' ? 'failed' : 'creating')][$kind],
             'failure_presentation' => $failure ? ['recovery' => $failure['recovery'] ?? null, 'known_work' => isset($failure['known_work_job']), 'message' => $failureMessage, 'help_url' => $failure['help_url'], 'credits_released' => $this->released($job), 'credits_message' => __($failure['billing_key'])] : null,
             'result_url' => $job->status === 'done' ? $result : null,
             'can_retry' => ($failure['recovery']['action'] ?? 'retry') === 'retry' && !isset($failure['known_work_job']) && $job->status === 'failed' && $job->user_id === auth()->id() && GenerationRetryService::hasReplay($job),

@@ -52,7 +52,7 @@
                 $langLabel = $langNames[$clip->language] ?? (\App\Services\LanguageService::usesTranslatedInterface()
                     ? \App\Services\InterfaceFormat::named('ui.progress.languages.'.$clip->language, strtoupper($clip->language))
                     : strtoupper($clip->language));
-                $typeLabel = __('ui.media_display.song');
+                $typeLabel = $clip->isNarration() ? __('narration.name') : __('ui.media_display.song');
                 if ($audio?->type === 'bed_audio')          $typeLabel = __('ui.product.background_music');
                 elseif ($audio?->type === 'uploaded_audio') $typeLabel = __('ui.media_display.uploaded');
             @endphp

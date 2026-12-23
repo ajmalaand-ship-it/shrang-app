@@ -75,7 +75,7 @@ final class PoemMusic
         $speech = $disk->path($voice);
         [$duration, $end] = ReelEnding::probe($speech);
         [$length] = ReelEnding::probe($music);
-        $end = $end > 0 ? min($duration, $end + 0.1) : $duration;
+        $end = $song->exists && $end > 0 ? min($duration, $end + 0.1) : $duration;
         $total = 3 + $end + 4;
         $gain = self::LEVELS[$level];
         $fade = $total - 4;

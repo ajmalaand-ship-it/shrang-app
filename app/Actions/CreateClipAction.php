@@ -33,9 +33,12 @@ class CreateClipAction
             'slug' => $slug,
             'status' => 'processing',
             'visibility' => 'private',
-            'ai_metadata' => $data['job_class'] === GenerateSongJob::class && isset($data['visibility'])
+            'ai_metadata' => isset($data['narration'])
+                ? ['narration' => $data['narration'], 'creation_visibility' => $data['visibility'] ?? 'private',
+                    'owner_public' => ($data['visibility'] ?? '') === 'public']
+                : ($data['job_class'] === GenerateSongJob::class && isset($data['visibility'])
                 ? ['creation_visibility' => $data['visibility'], 'owner_public' => $data['visibility'] === 'public']
-                : null,
+                : null),
         ]);
         $job = new GenerationJob([
             'user_id' => $data['user_id'],

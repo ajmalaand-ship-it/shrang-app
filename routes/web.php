@@ -158,6 +158,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/create/lyrics/intent', \App\Http\Controllers\Creation\LyricIntentController::class)->middleware(['verified', 'throttle:lyrics-intent'])->name('create.lyrics.intent');
     Route::post('/create/lyrics', \App\Http\Controllers\Creation\LyricsController::class)->middleware(['verified', 'throttle:lyrics-writing'])->name('create.lyrics');
     Route::get('/create/pricing', \App\Http\Controllers\Creation\PricingController::class)->name('create.pricing');
+    Route::get('/create/sample/{language}/{voice}', [\App\Http\Controllers\Admin\NarrationController::class, 'audio'])->name('narration.sample');
+    Route::post('/create/narration', [SongController::class, 'narrate'])->middleware(['verified.generation', \App\Http\Middleware\RequireCurrentLegalAcceptance::class])->name('create.narration');
     Route::post('/create/song', [SongController::class, 'store'])->middleware(['verified.generation', \App\Http\Middleware\RequireCurrentLegalAcceptance::class])->name('create.song');
     Route::post('/create/bed', [BedMusicController::class, 'store'])->middleware(['verified.generation', \App\Http\Middleware\RequireCurrentLegalAcceptance::class])->name('create.bed');
     Route::post('/create/upload', [UploadController::class, 'store'])->name('create.upload');

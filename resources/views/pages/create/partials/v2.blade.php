@@ -1,4 +1,5 @@
 @php
+    $readings = \App\Services\Narration::choices(auth()->user());
     $newSteps = auth()->user()?->isAdmin() || app(\App\Services\AdminSettingsService::class)->get(\App\Services\AdminSettingsService::CREATE_STEPS, false);
     $lyricsWriterEnabled = app(\App\Services\AdminSettingsService::class)->lyricsEnabled();
     $v2Languages = app(\App\Services\LanguageService::class)->generationLanguages();
@@ -40,10 +41,6 @@
                     : (['romantic'=>'iranian_romantic', 'sad'=>'iranian_sad', 'cinematic'=>'iranian_cinematic'][$styleKey] ?? $styleKey);
             }
             $styleDescriptions[$code][$styleKey] = $sentences[$code][$styleKey] ?? $sentences[$cardKey];
-        }
-        if (\App\Services\PromptService::canRecite(auth()->user(), $code)) {
-            $v2Styles[$code]['recitation'] = __('ui.music_style_labels.ps_recitation');
-            $styleDescriptions[$code]['recitation'] = __('style_descriptions.ps_recitation');
         }
     }
     uasort($v2Languages, fn ($a, $b) => strcmp($a['english'], $b['english']));
@@ -395,6 +392,9 @@
             <x-legal-creation-note />
         </fieldset>
     </form>
+    @if($newSteps && $readings)
+        @include('pages.create.partials.narration')
+    @endif
     <noscript><p class="sh-notice">{{ __('ui.create_v2_text_labels.enable_javascript_to_use_the_step_by') }}</p></noscript>
 </div>
 <script type="module" src="{{ asset('js/create-language-detector.js') }}?v={{ filemtime(public_path('js/create-language-detector.js')) }}"></script>

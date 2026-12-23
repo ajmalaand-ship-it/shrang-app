@@ -19,21 +19,27 @@ window.createSteps = function (root, api) {
     let writtenFor = Array.isArray(saved.writtenFor) ? saved.writtenFor : null, invalidStyle = saved.invalidStyle, invalidLength = saved.invalidLength;
     let startedEdit = saved.startedEdit, checkingFit = false;
     let pendingWrite = false, previousStyle, previousLength, changedWords;
-    const isBed = () => kind === 'bed';
-    const ideaKey = () => [api.selectedLanguage(), topic?.value.trim(), api.selectedLength()];
-    const ideaChanged = () => ideaKey().some((value,index) => writtenFor?.[index] !== value);
-    const path = () => isBed() ? bedPath : [
-        'language', 'words', ...(words === 'write' ? ['idea','length'] : []), 'lyrics',
-        'style', 'describe', 'voice', ...(words === 'write' ? [] : ['length']),
-        ...(visibility ? ['visibility'] : []), 'review'
-    ];
-    const snapshot = () => ({kind, page, edit, words, writtenFor, invalidStyle, invalidLength, startedEdit, visibility:one('[name="visibility"]:checked')?.value});
     const create = (tag, text, cls) => {
         const el = document.createElement(tag);
         if (text) el.textContent = text;
         if (cls) el.className = cls;
         return el;
     };
+    const reading = one('#reading-form') ? window.narrationSteps(one('#reading-form'), {
+        api, copy, saved:saved.reading, visibility, create, button, press, notice, open, finishEdit,
+        editStep(key) { startedEdit = true; open(key, true); },
+    }) : null;
+    if (!reading && kind === 'narration') kind = '';
+    const narrating = () => !!reading && kind === 'narration';
+    const isBed = () => kind === 'bed';
+    const ideaKey = () => [api.selectedLanguage(), topic?.value.trim(), api.selectedLength()];
+    const ideaChanged = () => ideaKey().some((value,index) => writtenFor?.[index] !== value);
+    const path = () => narrating() ? reading.path : isBed() ? bedPath : [
+        'language', 'words', ...(words === 'write' ? ['idea','length'] : []), 'lyrics',
+        'style', 'describe', 'voice', ...(words === 'write' ? [] : ['length']),
+        ...(visibility ? ['visibility'] : []), 'review'
+    ];
+    const snapshot = () => ({kind, page, edit, reading:reading?.data, words, writtenFor, invalidStyle, invalidLength, startedEdit, visibility:one('[name="visibility"]:checked')?.value});
     function notice(text, target = alert) {
         alert.textContent = text;
         alert.hidden = false;
@@ -213,11 +219,13 @@ window.createSteps = function (root, api) {
     }
     function paint() {
         const music = isBed() && page !== 'start';
-        if (!music && page === 'review' && api.durationChanged) {
+        const spoken = narrating() && page !== 'start';
+        reading?.hide();
+        if (!spoken && !music && page === 'review' && api.durationChanged) {
             return open('length', true, true);
         }
         root.dataset.page = page;
-        one('.steps-line strong').textContent = page === 'start' ? '' : music ? copy.bed : copy.song;
+        one('.steps-line strong').textContent = page === 'start' ? '' : spoken ? reading.name : music ? copy.bed : copy.song;
         root.dataset.track = music ? 'bed' : words || 'song';
         document.body.classList.toggle('steps-inside', page !== 'start');
         alert.hidden = true;
@@ -227,15 +235,16 @@ window.createSteps = function (root, api) {
         api.setStep(number);
         api.setMode(music);
         api.syncWriter();
-        wizard.hidden = music || page === 'start';
+        wizard.hidden = spoken || music || page === 'start';
         bed.hidden = !music;
         startPanel.hidden = page !== 'start';
         choice.hidden = page !== 'words';
-        audience.hidden = page !== 'visibility';
+        audience.hidden = spoken || page !== 'visibility';
         for (const panel of all('[data-step]')) {
             panel.hidden = music || ['start','words','visibility'].includes(page) || +panel.dataset.step !== number;
         }
-        if (music) {
+        if (spoken) reading.paint(page);
+        else if (music) {
             bedHeading.textContent = page === 'describe' ? copy.describe + ' ' + copy.optional : copy[page + '_question'] || copy[page];
             if (page === 'describe') bedSuggestions();
             for (const child of bed.children) {
@@ -265,13 +274,13 @@ window.createSteps = function (root, api) {
             }
         }
         refreshCards();
-        if (page === 'review') summary();
+        if (!spoken && page === 'review') summary();
         const index = page === 'start' ? 1 : path().indexOf(page) + 1;
         const total = page === 'start' ? 1 : path().length;
         one('#steps-count').textContent = copy.step.replace(':x',api.formatNumber(index)).replace(':y',api.formatNumber(total));
         one('#steps-top progress').value = index / total;
         previous.hidden = page === 'start' || edit;
-        advanceButton.textContent = edit ? copy.save : page === 'review' ? copy.create : copy.next;
+        advanceButton.textContent = edit ? copy.save : page === 'review' ? (spoken ? reading.create : copy.create) : copy.next;
         api.persist();
         const heading = all('h2').find(el => el.getClientRects().length);
         if (heading) { heading.tabIndex = -1; heading.focus({preventScroll:true}); }
@@ -323,6 +332,7 @@ window.createSteps = function (root, api) {
             api.start();
             return open(path()[0]);
         }
+        if (narrating()) return reading.advance(page, edit);
         if (page === 'review') {
             if (!isBed() && visibility && !one('[name="visibility"]:checked')) return open('visibility');
             byId(isBed() ? 'bed-submit' : 'song-submit').click();
@@ -431,7 +441,7 @@ window.createSteps = function (root, api) {
         if (!event.state?.createScreen) return;
         kind = event.state.track || kind;
         page = event.state.createScreen;
-        if (page !== 'start' && !path().includes(page)) page = 'words';
+        if (page !== 'start' && !path().includes(page)) page = narrating() ? path()[0] : 'words';
         edit = !!event.state.editing;
         startedEdit = edit;
         checkingFit = false;
@@ -485,7 +495,9 @@ window.createSteps = function (root, api) {
             const returning = performance.getEntriesByType('navigation')[0]?.type === 'reload';
             const url = new URL(location.href);
             let target = saved.page || (api.saved.step ? legacy[api.saved.step] : 'start');
-            if (api.errorStep) {
+            if (api.errorStep && narrating()) {
+                target = 'review';
+            } else if (api.errorStep) {
                 const errors = JSON.parse(root.dataset.errorFields);
                 kind = api.saved.bedMode || errors.some(key => ['purpose','description','mood'].includes(key)) ? 'bed' : 'song';
                 target = errors.includes('visibility') ? 'visibility' : errors.includes('creative_direction') || errors.includes('description') ? 'describe' : legacy[api.errorStep];

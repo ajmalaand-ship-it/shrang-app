@@ -135,6 +135,7 @@ class ClipController extends Controller
     public function reuseLyrics(Request $request, Clip $clip): RedirectResponse
     {
         $this->authorize('view', $clip);
+        abort_if($clip->isNarration(), 404);
         $language = $this->reuseLanguage($clip);
         abort_if($language === null, 404);
 

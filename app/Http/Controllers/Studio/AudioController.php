@@ -27,6 +27,7 @@ class AudioController extends Controller
     public function regenerate(Request $request, Clip $clip): RedirectResponse
     {
         $this->authorize('update', $clip);
+        abort_if($clip->isNarration(), 404);
         if ($clip->reelPreventsAudioRemake()) {
             return redirect()->route('studio.show', $clip)->withErrors(['reel' => __('ui.song_studio.remake_blocked')]);
         }

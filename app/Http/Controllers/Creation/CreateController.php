@@ -32,8 +32,7 @@ class CreateController extends Controller
 
         $requestedStyle = $request->query('style');
         $prefilledStyle = $prefilledSongLanguage && is_string($requestedStyle)
-            && (isset(\App\Services\StyleGuide::options($prefilledSongLanguage)[$requestedStyle])
-                || ($requestedStyle === 'recitation' && \App\Services\PromptService::canRecite($user, $prefilledSongLanguage)))
+            && isset(\App\Services\StyleGuide::options($prefilledSongLanguage)[$requestedStyle])
             ? $requestedStyle : null;
 
         if ($balance < $credits->minimumSongCost()

@@ -20,7 +20,7 @@
 @php
 $langNames = app(\App\Services\LanguageService::class)->generationLanguages();
 $langLabel = $langNames[$clip->language === 'fa' ? 'fa_af' : $clip->language]['english'] ?? strtoupper($clip->language);
-$typeLabel    = __('ui.media_display.song');
+$typeLabel    = $clip->isNarration() ? __('narration.name') : __('ui.media_display.song');
 if ($audioAsset) {
     if ($audioAsset->type === 'bed_audio')          $typeLabel = __('ui.product.background_music');
     elseif ($audioAsset->type === 'uploaded_audio') $typeLabel = __('ui.media_display.uploaded_audio');
@@ -154,12 +154,12 @@ $coverDefaults = session('progress_cover', []);
     $reelPending = $reelJob && in_array($reelJob->status, ['pending', 'running']);
     $reelPrice = $pricing['credit_cost_reel'] === 0 ? __('ui.pricing_live.free') : \App\Services\ArabicCount::label('ui.pricing_live.credits', ['credits' => $pricing['credit_cost_reel']]);
     $makeReelLabel = __('ui.song_studio.make_reel', ['price' => $reelPrice]);
-    $songLength = $audioAsset?->type === 'song_audio' ? app(\App\Services\SongLengthResolver::class)->forAudio($audioAsset) : null;
+    $songLength = !$clip->isNarration() && $audioAsset?->type === 'song_audio' ? app(\App\Services\SongLengthResolver::class)->forAudio($audioAsset) : null;
     $seconds = (int) round($audioAsset?->duration_seconds ?? 0);
     $durationLabel = $songLength
         ? __('ui.song_studio.lengths.'.$songLength)
         : ($seconds > 0 ? __('ui.song_studio.audio_time', ['minutes' => intdiv($seconds, 60), 'seconds' => sprintf('%02d', $seconds % 60)]) : null);
-    $canRegenerate = $audioAsset && $audioAsset->type !== 'uploaded_audio' && !$reel && !$reelPending;
+    $canRegenerate = !$clip->isNarration() && $audioAsset && $audioAsset->type !== 'uploaded_audio' && !$reel && !$reelPending;
     $creditLabel = fn ($cost) => $cost === null ? ''
         : ($cost === 0 ? __('ui.pricing_live.free') : \App\Services\ArabicCount::label('ui.pricing_live.credits', ['credits' => $cost]));
     $audioDownload = $clip->allow_download ? $audioAsset?->download_url : null;
@@ -226,7 +226,7 @@ $coverDefaults = session('progress_cover', []);
                     <a href="{{ $reelDownload }}" class="sh-btn sh-btn--primary" download data-download-reel>{{ __('studio_design.download_video') }}</a>
                 @endif
                 @if($audioDownload)
-                    <a href="{{ $audioDownload }}" class="sh-btn sh-btn--ghost" download>{{ $audioAsset->mime_type === 'audio/wav' ? __('ui.common.download') : __('ui.song_studio.download_song') }}</a>
+                    <a href="{{ $audioDownload }}" class="sh-btn sh-btn--ghost" download>{{ $clip->isNarration() || $audioAsset->mime_type === 'audio/wav' ? __('ui.common.download') : __('ui.song_studio.download_song') }}</a>
                 @endif
             </div>
             @if($reel && !$reelPending && $audioAsset)
@@ -245,7 +245,7 @@ $coverDefaults = session('progress_cover', []);
                     </div>
                 @endunless
             @endif
-                @if($clip->status === 'ready' && $audioAsset?->type === 'song_audio')
+                @if(!$clip->isNarration() && $clip->status === 'ready' && $audioAsset?->type === 'song_audio')
                     @include('pages.studio.partials.another-song', ['song' => $clip, 'available' => $coverSpendable])
                 @endif
             @if($reel && !$reelPending)
@@ -292,8 +292,8 @@ $coverDefaults = session('progress_cover', []);
             <div class="sh-card studio-caption-card"><div class="sh-card__body">
                 <div data-studio-caption data-ph-sensitive>
                     <p class="studio-caption-title sh-song-text" lang="{{ str_replace('_', '-', $clip->language) }}" dir="auto">{{ $displayTitle }}</p>
-                    <p>{{ __('studio_design.caption') }}</p>
-                    <p class="studio-caption-tags" dir="ltr">#{{ in_array(app()->getLocale(), ['fa', 'fa-ir'], true) ? __('ui.home.brand') : 'Shrang' }}{{ $tagLanguage ? ' #'.$tagLanguage.'Music' : ' #Music' }}</p>
+                    <p>{{ $clip->isNarration() ? __('narration.name').' · shrang.com' : __('studio_design.caption') }}</p>
+                    <p class="studio-caption-tags" dir="ltr">#{{ in_array(app()->getLocale(), ['fa', 'fa-ir'], true) ? __('ui.home.brand') : 'Shrang' }}{{ $clip->isNarration() ? ' #Narration' : ($tagLanguage ? ' #'.$tagLanguage.'Music' : ' #Music') }}</p>
                 </div>
                 <div class="studio-caption-actions">
                     @if($reel)
@@ -308,7 +308,7 @@ $coverDefaults = session('progress_cover', []);
             </div></div>
         </section>
     @endif
-    <h2>{{ __('studio_design.make_more') }}</h2>
+    <h2>{{ __($clip->isNarration() ? 'ui.song_studio.more' : 'studio_design.make_more') }}</h2>
     <div class="song-studio-change-cards">
         @if($reel)
             @include('pages.studio.partials.change-card', [
@@ -327,7 +327,7 @@ $coverDefaults = session('progress_cover', []);
                 'description' => __('ui.song_studio.version_options'), 'price' => $creditLabel($regenerationCost),
             ])
         @endif
-        @if($reuseCost !== null)
+        @if(!$clip->isNarration() && $reuseCost !== null)
             <form id="studio-reuse-lyrics" hidden method="POST" action="{{ route('studio.reuse-lyrics', $clip) }}">@csrf</form>
             @include('pages.studio.partials.change-card', [
                 'title' => __('studio_design.reuse_title'), 'icon' => 'plus',
@@ -370,7 +370,7 @@ $coverDefaults = session('progress_cover', []);
 <h3 tabindex="-1">{{ __('ui.song_studio.use_video') }}</h3>
 <div class="sh-card studio-video-card studio-video-card--upload-zone" id="studio-video">
     <div class="sh-card__body">
-        <p class="studio-video-help">{{ __('ui.studio.reel_uses_song_audio') }}</p>
+        <p class="studio-video-help">{{ __($clip->isNarration() ? 'narration.video' : 'ui.studio.reel_uses_song_audio') }}</p>
         <p class="studio-video-help studio-video-help--compact">{{ __('pages.studio.video_help') }}</p>
 
         @if($uploadedVideo)
@@ -595,9 +595,9 @@ $coverDefaults = session('progress_cover', []);
 @endif
     @if($clip->lyrics_input && $audioAsset?->type !== 'bed_audio')
         <details id="studio-lyrics" class="sh-card" open>
-            <summary>{{ __('ui.studio.lyrics_heading') }}</summary>
+            <summary>{{ __($clip->isNarration() ? 'narration.body' : 'ui.studio.lyrics_heading') }}</summary>
             <div class="studio-lyrics{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="auto" data-song-lyrics>{{ $clip->lyrics_input }}</div>
-            <button type="button" class="sh-btn sh-btn--ghost" data-copy-lyrics>{{ __('ui.song_studio.copy_lyrics') }}</button>
+            <button type="button" class="sh-btn sh-btn--ghost" data-copy-lyrics>{{ __($clip->isNarration() ? 'ui.player.copy' : 'ui.song_studio.copy_lyrics') }}</button>
             <span role="status" data-lyrics-copied hidden>{{ __('ui.common.copied') }}</span>
         </details>
     @endif
@@ -609,7 +609,7 @@ $coverDefaults = session('progress_cover', []);
         <form method="POST" action="{{ route('studio.delete', $clip) }}" data-confirm-message="{{ __('ui.studio.delete_clip_confirm') }}" onsubmit="return !!window.ShrangDialog && ShrangDialog.confirmForm(this, this.dataset.confirmMessage);">
             @csrf
             @method('DELETE')
-            <button type="submit" class="sh-btn sh-btn--danger">{{ __('ui.song_studio.delete') }}</button>
+            <button type="submit" class="sh-btn sh-btn--danger">{{ __($clip->isNarration() ? 'narration.delete' : 'ui.song_studio.delete') }}</button>
         </form>
     </details>
 </div>

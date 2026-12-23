@@ -5,12 +5,12 @@
 @endsection
 @section('content')
 @php
-$kind = $state['kind'];
+$kind = isset($generationJob->request_metadata['narration']) ? 'narration' : $state['kind'];
 $duration = $generationJob->request_metadata['requested_duration'] ?? null;
 $language = $generationJob->clip->language === 'fa' ? 'fa_af' : $generationJob->clip->language;
 @endphp
 <section class="shrang-progress" id="shrang-progress" data-private data-status-url="{{ route('studio.job.status', $generationJob) }}" data-state='@json($state)' data-labels="{{ json_encode(array_replace_recursive(__('ui.progress', [], 'en'), __('ui.progress')), JSON_THROW_ON_ERROR) }}">
-    <header class="shrang-progress__header"><span>{{ __('ui.progress.kind.'.$kind) }}</span><a data-leave href="{{ \App\Services\InterfaceLinks::route('dashboard') }}" aria-label="{{ __('ui.progress.leave') }}" title="{{ __('ui.progress.leave') }}">×</a></header>
+    <header class="shrang-progress__header"><span>{{ $kind === 'narration' ? __('narration.name') : __('ui.progress.kind.'.$kind) }}</span><a data-leave href="{{ \App\Services\InterfaceLinks::route('dashboard') }}" aria-label="{{ __('ui.progress.leave') }}" title="{{ __('ui.progress.leave') }}">×</a></header>
     <div class="shrang-progress__symbol" data-symbol aria-hidden="true"><div class="shrang-progress__ring"></div><div class="shrang-progress__equalizer">@for($i=0;$i<5;$i++)<i></i>@endfor</div><span data-icon></span></div>
     <h1 data-title>{{ $state['title'] }}</h1>
     <p class="shrang-progress__subtitle" data-ph-sensitive><bdi class="sh-song-text" lang="{{ str_replace('_', '-', $generationJob->clip->language) }}" dir="auto">{{ $generationJob->clip->display_title }}</bdi> · {{ __('ui.progress.languages.'.$language) }}@if($duration) · {{ ($duration >= 60 && (! app()->isLocale('ar') || $duration % 60 === 0)) ? \App\Services\ArabicCount::label('ui.progress.minutes', ['minutes' => $duration / 60]) : \App\Services\ArabicCount::label('ui.progress.length', ['seconds' => $duration]) }}@endif</p>
@@ -23,7 +23,7 @@ $language = $generationJob->clip->language === 'fa' ? 'fa_af' : $generationJob->
             @foreach($state['steps'] as $step)<li data-stage="{{ $step['id'] }}"><span class="shrang-progress__dot"></span>{{ $step['label'] }}</li>@endforeach
         @else
         <li data-stage="queued"><span class="shrang-progress__dot"></span>{{ __('ui.progress.stages.queued') }}</li>
-        <li data-stage="generating"><span class="shrang-progress__dot"></span>{{ __('ui.progress.composing.'.$kind) }}</li>
+        <li data-stage="generating"><span class="shrang-progress__dot"></span>{{ __($kind === 'narration' ? 'narration.working' : 'ui.progress.composing.'.$kind) }}</li>
         <li data-stage="saving"><span class="shrang-progress__dot"></span>{{ __('ui.progress.stages.saving') }}</li>
         <li data-stage="done"><span class="shrang-progress__dot"></span>{{ __('ui.progress.stages.done') }}</li>
         @endif
@@ -50,7 +50,11 @@ $language = $generationJob->clip->language === 'fa' ? 'fa_af' : $generationJob->
                 @include('pages.progress.known-work', ['jobId' => $generationJob->id])
             </div>
         @endif
-        <a data-default-edit style="white-space:normal;height:auto;min-height:44px;line-height:1.45;padding:.7rem" class="sh-btn sh-btn--ghost sh-btn--full" href="{{ route('progress.edit', $generationJob) }}">{{ __('ui.progress.edit.'.$kind) }}</a>
+        @if($kind === 'narration')
+            <a class="sh-btn sh-btn--ghost sh-btn--full" href="{{ \App\Services\InterfaceLinks::route('dashboard') }}">{{ __('ui.progress.my_clips') }}</a>
+        @else
+            <a data-default-edit style="white-space:normal;height:auto;min-height:44px;line-height:1.45;padding:.7rem" class="sh-btn sh-btn--ghost sh-btn--full" href="{{ route('progress.edit', $generationJob) }}">{{ __('ui.progress.edit.'.$kind) }}</a>
+        @endif
         @if(in_array($kind, ['song','bed'], true))
             @include('pages.progress.shortfall', ['jobId'=>$generationJob->id, 'offer'=>$state['failure_presentation']['recovery'] ?? null])
         @endif
@@ -59,7 +63,7 @@ $language = $generationJob->clip->language === 'fa' ? 'fa_af' : $generationJob->
     @if($kind === 'song' && $generationJob->user_id === auth()->id() && $state['status'] !== 'failed' && $generationJob->clip->status !== 'failed')
         @include('pages.studio.partials.another-song', ['song' => $generationJob->clip, 'waiting' => $state['status'] !== 'done'])
     @endif
-    <a data-open class="sh-btn sh-btn--primary sh-btn--full" hidden>{{ __('ui.progress.open.'.$kind) }}</a>
+    <a data-open class="sh-btn sh-btn--primary sh-btn--full" hidden>{{ __($kind === 'narration' ? 'ui.dashboard.open_studio' : 'ui.progress.open.'.$kind) }}</a>
     <footer data-busy><p>{{ __('ui.progress.footer') }}</p><a data-leave href="{{ \App\Services\InterfaceLinks::route('dashboard') }}">{{ __('ui.progress.my_clips') }}</a></footer>
     <noscript><a href="{{ route('progress.show', $generationJob) }}">{{ __('ui.progress.view') }}</a></noscript>
 </section>

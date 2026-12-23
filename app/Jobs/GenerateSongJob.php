@@ -49,7 +49,12 @@ class GenerateSongJob implements ShouldQueue
     public function __construct(
         private readonly string $generationJobId,
         private readonly array $params
-    ) {}
+    ) {
+        if (isset($params['narration'])) {
+            $this->tries = 1;
+            $this->failOnTimeout = true;
+        }
+    }
 
     public function handle(AIService $aiService, PromptService $promptService, CreditService $creditService, AudioValidationService $audioValidation, ?GenerationBillingService $billing = null, ?MediaStorageService $mediaStorage = null): void
     {
@@ -60,6 +65,17 @@ class GenerateSongJob implements ShouldQueue
     {
         $job = AccountWriteGuard::startGeneration($this->generationJobId);
         if (! $job) {
+            return;
+        }
+        if ($job->ai_provider === 'gemini_tts') {
+            try {
+                $result = app(\App\Services\AI\NarrationAudio::class)->render($job, $this->params['lyrics']);
+                $this->saveAudio($job, $result['bytes'], $this->params['lyrics'], $result,
+                    $mediaStorage, $billing, $audioValidation, $creditService);
+            } catch (\Throwable $error) {
+                $this->failed($error);
+            }
+
             return;
         }
         $settings = app(AdminSettingsService::class);
@@ -335,109 +351,7 @@ class GenerateSongJob implements ShouldQueue
 
                 return;
             }
-            AccountWriteGuard::progress($job->id, 'saving');
-            AccountWriteGuard::generationOutput($job->id, function () use ($job, $audioBytes, $original, $result, $mediaStorage, $billing, $audioValidation, $creditService, $retry, $selection, $providerParams) {
-                $clip = Clip::findOrFail($job->clip_id);
-                $mediaStorage ??= app(MediaStorageService::class);
-                $storageDisk = $mediaStorage->writeDisk();
-                $filename = 'audio/'.$this->generationJobId.'.mp3';
-                $written = Storage::disk($storageDisk)->put($filename, $audioBytes);
-                if ($written === false) {
-                    throw new \RuntimeException('storage_error');
-                }
-                // Verify file exists on disk
-                $fullPath = Storage::disk($storageDisk)->path($filename);
-                if (! file_exists($fullPath)) {
-                    throw new \RuntimeException('storage_error');
-                }
-                // Verify file size
-                $fileSize = filesize($fullPath);
-                if ($fileSize < 1000) {
-                    Storage::disk($storageDisk)->delete($filename);
-                    $this->handleFailure($job, "Audio file too small after write ({$fileSize} bytes): {$filename}", $creditService);
-
-                    return;
-                }
-                $probe = $audioValidation->probeMp3($fullPath);
-                if ($probe === null) {
-                    Storage::disk($storageDisk)->delete($filename);
-                    $this->handleFailure($job, 'Generated output is not a valid playable MP3.', $creditService);
-
-                    return;
-                }
-                $this->recordMeasuredDuration($job, (float) $probe['duration_seconds']);
-                // File is confirmed saved — now update DB
-                // Make this regenerated audio the active primary audio
-                $mediaStorage->retireClipAssets((string) $job->clip_id, ['song_audio', 'bed_audio', 'uploaded_audio'], $filename);
-
-                // Create media asset
-                MediaAsset::updateOrCreate([
-                    'generation_job_id' => $this->generationJobId,
-                    'type' => 'song_audio',
-                ], [
-                    'clip_id' => $job->clip_id,
-                    'user_id' => $this->params['user_id'],
-                    ...$mediaStorage->canonicalAssetAttributes($clip, $filename),
-                    'mime_type' => 'audio/mpeg',
-                    'file_size_bytes' => $fileSize,
-                    'duration_seconds' => (int) round($probe['duration_seconds']),
-                    'is_primary' => true,
-                    'is_temp' => false,
-                ]);
-                $job->update(['provider_response' => [
-                    'status' => $result['status'] ?? 'unknown',
-                    'provider' => $result['provider'] ?? 'lyria',
-                    'duration_seconds' => $result['duration_seconds'] ?? null,
-                ]]);
-                $publication = app(\App\Services\AdminSongPublication::class)->newSongUpdates(
-                    $clip, $job, (bool) ($this->params['is_regeneration'] ?? false),
-                );
-                $clipUpdate = ['status' => 'ready', ...$publication];
-                $clipMetadata = $clip->ai_metadata ?? [];
-                if (($publication['visibility'] ?? null) === 'private') {
-                    // Keep default-private recordings out of the legacy catalog backfill.
-                    $clipMetadata['admin_song_private'] = true;
-                }
-                if ($selection !== null || isset($retry['lines'])) {
-                    // Reels must display the selected source lines, never Dari phonetic spellings.
-                    $clipMetadata['shortened_song'] = ['lyrics' => $selection['lyrics'] ?? $original];
-                } else {
-                    unset($clipMetadata['shortened_song']);
-                }
-                if ($clipMetadata !== ($clip->ai_metadata ?? [])) {
-                    $clipUpdate['ai_metadata'] = json_encode($clipMetadata, JSON_THROW_ON_ERROR);
-                }
-                if ($retry !== null) {
-                    $metadata = $job->request_metadata ?? [];
-                    $metadata['song_content_retry']['result'] = 'recovered';
-                    $job->update(['request_metadata' => $metadata]);
-                }
-                if (($this->params['is_regeneration'] ?? false) === true && isset($this->params['lyrics'])) {
-                    $clipUpdate['lyrics_input'] = $original;
-                }
-                ($billing ?? app(GenerationBillingService::class))->completeAfterDurableOutput($this->generationJobId, 'song_audio', $clipUpdate);
-                \Illuminate\Support\Facades\DB::afterCommit(function () use ($job) {
-                    try {
-                        app(\App\Services\SongCoverService::class)->audioCompleted($job->fresh(), [
-                            'title' => $this->params['title'] ?? '',
-                            'lyrics' => $this->params['lyrics'] ?? '',
-                            'language' => $this->params['language'] ?? 'en',
-                            'style' => 'painting',
-                            'song_style' => $this->params['style'] ?? '',
-                            'sound_description' => $this->params['creative_direction'] ?? '',
-                        ]);
-                    }
-                    catch (\Throwable $e) { Log::warning('Automatic cover selection deferred', ['failure_code'=>'cover_selection_deferred','exception'=>$e::class]); }
-                });
-                // Diagnostic success log
-                Log::info('Audio file saved', [
-                    'generation_job_id' => $this->generationJobId,
-                    'clip_id' => $job->clip_id,
-                    'storage_key' => $filename,
-                    'file_exists' => true,
-                    'file_size_bytes' => $fileSize,
-                ]);
-            });
+            $this->saveAudio($job, $audioBytes, $original, $result, $mediaStorage, $billing, $audioValidation, $creditService, $retry, $selection);
         } catch (\Exception $e) {
             if (! isset($providerParams['pronunciation']) && in_array($language, ['ps', 'fa_af'], true)) {
                 $pronunciation->failure('Song preparation interrupted before Lyria', $e);
@@ -453,6 +367,115 @@ class GenerateSongJob implements ShouldQueue
             AccountWriteGuard::progress($job->id, 'queued');
             throw $e;
         }
+    }
+
+    private function saveAudio(GenerationJob $job, string $audioBytes, string $original, array $result,
+        ?MediaStorageService $mediaStorage, ?GenerationBillingService $billing, AudioValidationService $audioValidation,
+        CreditService $creditService, ?array $retry = null, ?array $selection = null): void
+    {
+        AccountWriteGuard::progress($job->id, 'saving');
+        AccountWriteGuard::generationOutput($job->id, function () use ($job, $audioBytes, $original, $result, $mediaStorage, $billing, $audioValidation, $creditService, $retry, $selection) {
+            $clip = Clip::findOrFail($job->clip_id);
+            $mediaStorage ??= app(MediaStorageService::class);
+            $storageDisk = $mediaStorage->writeDisk();
+            $filename = 'audio/'.$this->generationJobId.'.mp3';
+            $written = Storage::disk($storageDisk)->put($filename, $audioBytes);
+            if ($written === false) {
+                throw new \RuntimeException('storage_error');
+            }
+            // Verify file exists on disk
+            $fullPath = Storage::disk($storageDisk)->path($filename);
+            if (! file_exists($fullPath)) {
+                throw new \RuntimeException('storage_error');
+            }
+            // Verify file size
+            $fileSize = filesize($fullPath);
+            if ($fileSize < 1000) {
+                Storage::disk($storageDisk)->delete($filename);
+                $this->handleFailure($job, "Audio file too small after write ({$fileSize} bytes): {$filename}", $creditService);
+
+                return;
+            }
+            $probe = $audioValidation->probeMp3($fullPath);
+            if ($probe === null) {
+                Storage::disk($storageDisk)->delete($filename);
+                $this->handleFailure($job, 'Generated output is not a valid playable MP3.', $creditService);
+
+                return;
+            }
+            $this->recordMeasuredDuration($job, (float) $probe['duration_seconds']);
+            // File is confirmed saved — now update DB
+            // Make this regenerated audio the active primary audio
+            $mediaStorage->retireClipAssets((string) $job->clip_id, ['song_audio', 'bed_audio', 'uploaded_audio'], $filename);
+
+            // Create media asset
+            MediaAsset::updateOrCreate([
+                'generation_job_id' => $this->generationJobId,
+                'type' => 'song_audio',
+            ], [
+                'clip_id' => $job->clip_id,
+                'user_id' => $this->params['user_id'],
+                ...$mediaStorage->canonicalAssetAttributes($clip, $filename),
+                'mime_type' => 'audio/mpeg',
+                'file_size_bytes' => $fileSize,
+                'duration_seconds' => (int) round($probe['duration_seconds']),
+                'is_primary' => true,
+                'is_temp' => false,
+            ]);
+            $job->update(['provider_response' => [
+                'status' => $result['status'] ?? 'unknown',
+                'provider' => $result['provider'] ?? 'lyria',
+                'duration_seconds' => $result['duration_seconds'] ?? null,
+            ]]);
+            $publication = app(\App\Services\AdminSongPublication::class)->newSongUpdates(
+                $clip, $job, (bool) ($this->params['is_regeneration'] ?? false),
+            );
+            $clipUpdate = ['status' => 'ready', ...$publication];
+            $clipMetadata = $clip->ai_metadata ?? [];
+            if (($publication['visibility'] ?? null) === 'private') {
+                // Keep default-private recordings out of the legacy catalog backfill.
+                $clipMetadata['admin_song_private'] = true;
+            }
+            if ($selection !== null || isset($retry['lines'])) {
+                // Reels must display the selected source lines, never Dari phonetic spellings.
+                $clipMetadata['shortened_song'] = ['lyrics' => $selection['lyrics'] ?? $original];
+            } else {
+                unset($clipMetadata['shortened_song']);
+            }
+            if ($clipMetadata !== ($clip->ai_metadata ?? [])) {
+                $clipUpdate['ai_metadata'] = json_encode($clipMetadata, JSON_THROW_ON_ERROR);
+            }
+            if ($retry !== null) {
+                $metadata = $job->request_metadata ?? [];
+                $metadata['song_content_retry']['result'] = 'recovered';
+                $job->update(['request_metadata' => $metadata]);
+            }
+            if (($this->params['is_regeneration'] ?? false) === true && isset($this->params['lyrics'])) {
+                $clipUpdate['lyrics_input'] = $original;
+            }
+            ($billing ?? app(GenerationBillingService::class))->completeAfterDurableOutput($this->generationJobId, 'song_audio', $clipUpdate);
+            \Illuminate\Support\Facades\DB::afterCommit(function () use ($job) {
+                try {
+                    app(\App\Services\SongCoverService::class)->audioCompleted($job->fresh(), [
+                        'title' => $this->params['title'] ?? '',
+                        'lyrics' => $this->params['lyrics'] ?? '',
+                        'language' => $this->params['language'] ?? 'en',
+                        'style' => 'painting',
+                        'song_style' => $this->params['style'] ?? '',
+                        'sound_description' => $this->params['creative_direction'] ?? '',
+                    ]);
+                }
+                catch (\Throwable $e) { Log::warning('Automatic cover selection deferred', ['failure_code'=>'cover_selection_deferred','exception'=>$e::class]); }
+            });
+            // Diagnostic success log
+            Log::info('Audio file saved', [
+                'generation_job_id' => $this->generationJobId,
+                'clip_id' => $job->clip_id,
+                'storage_key' => $filename,
+                'file_exists' => true,
+                'file_size_bytes' => $fileSize,
+            ]);
+        });
     }
 
     /** Record the lyrics submitted and bounded transport evidence in private job metadata. */

@@ -22,6 +22,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->group(function () {
 
+    Route::get('/narration', [\App\Http\Controllers\Admin\NarrationController::class, 'index'])->name('narration');
+    Route::post('/narration', [\App\Http\Controllers\Admin\NarrationController::class, 'save'])->name('narration.save');
+
     Route::controller(MusicLabController::class)->prefix('music-lab')->name('music-lab.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/review', 'review')->name('review');

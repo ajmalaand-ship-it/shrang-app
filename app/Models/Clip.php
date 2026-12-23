@@ -37,6 +37,11 @@ class Clip extends Model
         'moderated_at' => 'datetime',
     ];
 
+    public function isNarration(): bool
+    {
+        return isset($this->ai_metadata['narration']);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

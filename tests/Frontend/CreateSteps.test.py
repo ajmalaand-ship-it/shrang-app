@@ -20,7 +20,7 @@ def intercept(route):
         if path == '/create/lyrics':
             requests.append(json.loads(req.post_data))
             return route.fulfill(json={'lyrics':poem, 'writer_link':'fixture-link'})
-        if path in ('/create/song','/create/bed'):
+        if path in ('/create/song','/create/bed','/create/narration'):
             data = parse_qs(req.post_data, keep_blank_values=True)
             for key in ['_token','submission_token']:
                 data.pop(key, None)
@@ -314,8 +314,84 @@ def confirmed_duration():
     page.close()
 
 
+def narration():
+    global track
+    track = 'narration'
+    launch('steps')
+    check('start',True)
+    assert page.locator('[data-kind]').evaluate_all('els=>els.map(e=>e.dataset.kind)') == ['song','narration','bed']
+    tap('[data-kind=narration]')
+    advance()
+    check('reading',True)
+    tap('[data-pick=story]')
+    advance()
+    check('language',True)
+    tap('[data-pick=ps]')
+    advance()
+    check('text')
+    field = page.locator('#reading-text textarea')
+    field.fill('سلام ' * 600)
+    advance()
+    assert page.is_visible('#reading-estimate.reading-error')
+    check('text')
+    page.screenshot(path=str(fixtures/f'{lang}-360-narration-long.png'))
+    field.fill('')
+    field.evaluate("""el=>{ const d=new DataTransfer();d.setData('text/plain','**سلامونه**');el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,cancelable:true})); }""")
+    assert field.input_value() == 'سلامونه'
+    tap('#reading-text button')
+    assert field.input_value() == '**سلامونه**'
+    advance()
+    check('voice')
+    page.go_back()
+    check('text')
+    assert field.input_value() == '**سلامونه**'
+    field.fill('هر سهار چې لمر راوخېژي، زموږ د کلي کوڅې له رڼا ډکې شي.')
+    check('text',True)
+    advance()
+    check('voice',True)
+    assert page.locator('#reading-options [data-pick]').count() == 6
+    page.evaluate("""() => { window.samples=[]; window.Audio=class {
+        constructor() {samples.push(this)} play(){this.active=true;return Promise.resolve()} pause(){this.active=false}
+    }}""")
+    page.locator('.reading-voice button:last-child').nth(0).click()
+    page.locator('.reading-voice button:last-child').nth(1).click()
+    assert page.evaluate('samples.map(x=>x.active)') == [False,True]
+    assert not page.locator('#reading-options [aria-pressed=true]').count()
+    tap('[data-pick=deep]')
+    page.reload()
+    check('voice')
+    assert page.get_attribute('[data-pick=deep]','aria-pressed') == 'true'
+    advance()
+    check('feeling',True)
+    advance()
+    check('music',True)
+    advance()
+    check('visibility',True)
+    tap('#reading-options [data-pick=private]')
+    advance()
+    check('review',True)
+    for key in ['reading','language','text','voice','feeling','music','visibility']:
+        tap(f'#reading-rows [data-edit="{key}"]')
+        check(key)
+        assert not page.is_visible('[data-back]')
+        advance()
+        check('review')
+    page.reload()
+    check('review')
+    advance()
+    page.wait_for_url('**/create/narration')
+    data = submissions[-1][1]
+    for key,val in dict(voice='deep',feeling='warm',language='ps',reading='story',music='soft',visibility='private',quoted_cost='6').items():
+        assert data[key]==[val],key
+    page.close()
+    print('PASS narration',lang)
+
+
 with sync_playwright() as playwright:
     browser=playwright.chromium.launch(executable_path=os.environ.get('SHRANG_BROWSER_EXECUTABLE','/root/.cache/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-linux64/chrome-headless-shell'),args=['--no-sandbox','--disable-gpu'])
+    width = 360
+    for lang in ['en','ps','fa','fa-ir']:
+        narration()
     for width in [360,390]:
         for lang in ['en','ps','fa','fa-ir','ur']:
             confirmed_duration()

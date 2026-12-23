@@ -936,6 +936,18 @@ function initCreateV2(root) {
             group.hidden = !group.childElementCount;
         });
     }
+    function refreshPrices() {
+        return fetch(root.dataset.pricingUrl, {credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'},signal:AbortSignal.timeout(10000)})
+            .then(response => {if (!response.ok) throw new Error('pricing'); return response.json();})
+            .then(data => {
+                [30,60,180].forEach(seconds => { costs[seconds] = data.prices['credit_cost_song_'+seconds];
+                    const input = form.querySelector('[name=song_length][value="'+seconds+'"]');
+                    input?.closest('label')?.querySelector('.create-v2__option-cost')?.replaceChildren(document.createTextNode(creditCount(costs[seconds])));
+                });
+                form.dataset.bedCost=data.prices.credit_cost_bed;form.dataset.spendableBalance=data.spendable;updateCost();
+                root.querySelector('#create-v2-bed-submit').textContent=root.dataset.bedPriceTemplate.replace('__CREDITS__', arabicCounts ? creditCount(data.prices.credit_cost_bed) : data.prices.credit_cost_bed);
+            });
+    }
     function updateCost() {
         const cost = Number(costs[selectedLength()]);
         form.dataset.actionCost = String(bedMode ? Number(form.dataset.bedCost) : cost);
@@ -1513,15 +1525,7 @@ function initCreateV2(root) {
             quoteRefreshing = true;
             const oldCost = Number(form.dataset.actionCost), trigger = event.submitter;
             const message = root.querySelector('[data-pricing-message]');
-            fetch(root.dataset.pricingUrl, {credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'},signal:AbortSignal.timeout(10000)})
-                .then(response => {if (!response.ok) throw new Error('pricing'); return response.json();})
-                .then(data => {
-                    [30,60,180].forEach(seconds => { costs[seconds] = data.prices['credit_cost_song_'+seconds];
-                        const input = form.querySelector('[name=song_length][value="'+seconds+'"]');
-                        input?.closest('label')?.querySelector('.create-v2__option-cost')?.replaceChildren(document.createTextNode(creditCount(costs[seconds])));
-                    });
-                    form.dataset.bedCost=data.prices.credit_cost_bed;form.dataset.spendableBalance=data.spendable;updateCost();
-                    root.querySelector('#create-v2-bed-submit').textContent=root.dataset.bedPriceTemplate.replace('__CREDITS__', arabicCounts ? creditCount(data.prices.credit_cost_bed) : data.prices.credit_cost_bed);
+            refreshPrices().then(() => {
                     quoteRefreshing=false;
                     if(Number(form.dataset.actionCost)>oldCost) {message.textContent=root.dataset.priceChanged;message.hidden=false;return;}
                     message.hidden=true;quoteReady=true;form.requestSubmit(trigger);
@@ -1561,6 +1565,12 @@ function initCreateV2(root) {
     });
     if (preview) {
         steps = window.createSteps(root, {
+            cleanInput, finishSubmission, costs, creditCount, refreshPrices,
+            balanceFor(cost) {
+                const left = Math.max(0, Number(form.dataset.spendableBalance) - cost);
+                return agreeWithCounts(root.dataset.usesTemplate.replace('__CREDITS__', arabicCounts ? creditCount(cost) : cost)
+                    .replace('__BALANCE__', arabicCounts ? creditCount(left) : formatNumber(left)));
+            },
             soundChips, soundLabels:labels.sound_labels, examples:labels.sound_examples,
             joinedLines: text => lyricChecks(text).filter(item => item.kind === 'join'),
             offerLength: () => window.showCreditOffer('length', undefined, selectedLength(), costs[selectedLength()]),
@@ -1604,10 +1614,7 @@ function initCreateV2(root) {
                     JSON.parse(root.dataset.ghazalLimits), wordLimits);
             },
             get balance() {
-                const cost = Number(form.dataset.actionCost);
-                const left = Math.max(0, Number(form.dataset.spendableBalance) - cost);
-                return agreeWithCounts(root.dataset.usesTemplate.replace('__CREDITS__', arabicCounts ? creditCount(cost) : cost)
-                    .replace('__BALANCE__', arabicCounts ? creditCount(left) : formatNumber(left)));
+                return this.balanceFor(Number(form.dataset.actionCost));
             }
         });
     }

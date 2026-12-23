@@ -1,5 +1,13 @@
 # SHRANG MASTER RECORD
 
+## December 23, 2026 · Narration in new Create
+
+Ajmal authorized Part B, deployment and exactly 22 voice-only lab recordings after Part A 826e341. Admin → Music lab → Narration (/admin/narration) holds the separate audience setting. Admins only, no kept voices and all types off by default. Admins can test all. Public availability requires the new Create steps and a kept voice and enabled type in the same language. Keep both audience settings restricted for review.
+
+The approved as-written speech path and low instrumental mix serve Poem, Story, Podcast and News for Pashto, Afghan Dari and Iranian Farsi. Pricing uses the shared 30, 60 and 180 second tiers before reservation. Reading times are estimates based on Pashto lab readings and relative measured sample speeds. The 18 voice samples and 4 Pashto readings cost USD 0.043957 from metered usage. The type tests measured 20, 10, 11 and 12 seconds respectively. Owner listening remains pending. The same private files are used for playback without further synthesis.
+
+Narrations use the existing creation receipt, reservation, durable audio, cover, Studio, My Clips, privacy and reel paths. Music regeneration, lyric reuse and automatic retries are unavailable for speech. Poem Reading was removed from Create choices and prefill. Old audio and legacy request handling remain. Rollback requires restoring the previous application revision and gracefully restarting both workers after pending Narrations finish.
+
 ## December 23, 2026 · Create review corrections
 
 Ajmal authorized Part A from 53d2b96. New steps remember the accepted length across language edits and refresh. A changed duration requires confirmation. The generated lyrics heading, guidance, focus treatment and localized short-song warning are corrected. Pashto uses پکیج for credit packs and the approved fast ghazal and Dari sad labels.

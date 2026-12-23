@@ -87,6 +87,7 @@ final class PoemVoice
 
     public function generate(MusicLabSong $song, array $input): MusicLabSong
     {
+        // Narration uses a transient recording and never creates a member entry in Admin history.
         $file = "admin/music-lab/{$song->id}.wav";
         $details = ['estimate' => self::price(self::units($input)), 'marked' => $input['text_mode'] === 'marked'];
         $reason = 'voice_config';
@@ -155,14 +156,20 @@ final class PoemVoice
                 + 18 * (is_int($output) ? $output : (int) ceil($seconds * 25));
             $details['cost'] = self::price($units);
             $this->archive($song, $details);
-            $song->update(['storage_key' => $file, 'checksum' => hash('sha256', $bytes),
+            $song->fill(['storage_key' => $file, 'checksum' => hash('sha256', $bytes),
                 'measured_seconds' => max(1, (int) round($seconds)), 'status' => ($input['music'] ?? 'none') === 'none' ? 'ready' : 'pending']);
+            if ($song->exists) {
+                $song->save();
+            }
         } catch (Throwable) {
             if ($started === null) {
                 unset($details['request']);
             }
             $details['error'] = $reason;
-            $song->update(['status' => 'failed']);
+            $song->fill(['status' => 'failed', 'storage_key' => null]);
+            if ($song->exists) {
+                $song->save();
+            }
             try {
                 Storage::disk(config('media.private_disk'))->delete($file);
                 $this->archive($song, $details);

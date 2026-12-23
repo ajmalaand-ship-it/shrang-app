@@ -39,6 +39,7 @@ final class CreateV2Test extends TestCase
         $settings->set('auto_cover_enabled', 1);
         foreach (array_keys(config('interface.locales')) as $locale) {
             $labels = require lang_path($locale.'/steps.php');
+            self::assertArrayHasKey('short_lyrics_warning', require lang_path($locale.'/create.php'));
             self::assertSame(array_keys(__('steps', [], 'en')), array_keys($labels));
             self::assertStringContainsString(':x', $labels['step']);
             self::assertStringContainsString(':y', $labels['step']);
@@ -67,7 +68,7 @@ final class CreateV2Test extends TestCase
                 }
                 self::assertNotSame($labels['style_descriptions']['ar']['pop'], $labels['style_descriptions']['fa_af']['modern_pop']);
                 $response->assertSee('data-action-line', false);
-                if (in_array($locale, ['en','ps','fa','fa-ir','ur'], true) && ($directory = getenv('SHRANG_WIZARD_BROWSER_DIR'))) {
+                if ($directory = getenv('SHRANG_WIZARD_BROWSER_DIR')) {
                     file_put_contents("$directory/$key-$locale.html", $response->getContent());
                     if ($key === 'steps') file_put_contents("$directory/bed-$locale.html", $this->get(route('create',['mode'=>'bed']))->assertOk()->getContent());
                 }
@@ -173,7 +174,8 @@ final class CreateV2Test extends TestCase
         $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'user']);
         $response = $this->actingAs($user)->get(route('create', ['lang' => 'en']))->assertOk();
         $dom = new \DOMDocument(); @$dom->loadHTML($response->getContent()); $xpath = new \DOMXPath($dom);
-        self::assertSame(1, $xpath->query('//*[@id="create-v2"]//form')->length);
+        self::assertSame(1, $xpath->query('//*[@id="create-v2"]//form[@id="create-v2-song-form"]')->length);
+        self::assertSame(0, $xpath->query('//*[@id="create-v2"]//form[@id="reading-form"]')->length);
         self::assertSame(7, $xpath->query('//*[@id="create-v2-wizard"]/section[@data-step or @data-choice-screen]')->length);
         $response->assertSeeInOrder(['id="create-v2-heading-1"', 'data-choice-screen hidden', 'id="create-v2-heading-2"'], false);
         self::assertSame(5, $xpath->query('//*[@data-step="6"]//*[@data-edit-step]')->length);
@@ -220,8 +222,8 @@ final class CreateV2Test extends TestCase
 
     public function test_final_voice_choices_have_no_samples_and_bed_has_no_voice_controls(): void
     {
-        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
-        $user = User::factory()->create(['role' => 'user', 'is_active' => true]);
+        $admin = User::factory()->create(['credit_balance'=>200, 'role' => 'admin', 'is_active' => true]);
+        $user = User::factory()->create(['credit_balance'=>200, 'role' => 'user', 'is_active' => true]);
         $this->actingAs($admin)->post(route('admin.ai.update'), ['key' => AdminSettingsService::NEW_VOICE_CHOICES, 'value' => 'preview'])
             ->assertRedirect(route('admin.ai.index'));
         $response = $this->get(route('create', ['lang' => 'ps']))->assertOk()->assertSee('data-voice-choices', false)
@@ -279,14 +281,15 @@ final class CreateV2Test extends TestCase
             ->assertSee('placeholder="Warm acoustic guitar"', false)->assertSee('Or try “Upbeat pop chorus”')->assertSee('value="Soft rubab, slow and emotional"', false);
     }
 
-    public function test_wizard_omits_retired_pronunciation_controls_inside_the_single_form(): void
+    public function test_wizard_omits_retired_pronunciation_controls_and_keeps_narration_separate(): void
     {
         $user = User::factory()->create(['credit_balance'=>200,'is_active'=>true,'role'=>'admin']);
         $response = $this->actingAs($user)->get(route('create', ['lang'=>'en']))->assertOk()->assertDontSee('data-pashto-preparation', false);
         $dom = new \DOMDocument(); @$dom->loadHTML($response->getContent()); $xpath = new \DOMXPath($dom);
         self::assertSame(0, $xpath->query('//*[@data-step="6"]//*[@data-pashto-preparation]')->length);
         $this->postJson('/create/pronunciation-preview', ['lyrics' => 'مثال'])->assertNotFound();
-        self::assertSame(1, $xpath->query('//*[@id="create-v2"]//form')->length);
+        self::assertSame(1, $xpath->query('//*[@id="create-v2"]//form[@id="create-v2-song-form"]')->length);
+        self::assertSame(1, $xpath->query('//*[@id="create-v2"]//form[@id="reading-form"]')->length);
     }
 
     public function test_guest_language_defaults_to_interface_before_a_song_exists(): void
@@ -304,7 +307,7 @@ final class CreateV2Test extends TestCase
     {
         app(\App\Services\LanguageService::class)->setInterfaceEnabled('ar', true);
         foreach (['ar', 'ps', 'en'] as $locale) {
-            $user = User::factory()->create(['role'=>'admin', 'preferred_language'=>$locale, 'is_active'=>true]);
+            $user = User::factory()->create(['credit_balance'=>200,'role'=>'admin', 'preferred_language'=>$locale, 'is_active'=>true]);
             $this->actingAs($user)->get(route('create'))->assertOk()
                 ->assertSee('name="language" value="'.$locale.'" checked', false);
             $clip = $user->clips()->create(['title'=>'Fixture', 'language'=>'ur', 'script_direction'=>'rtl',
@@ -373,14 +376,14 @@ final class CreateV2Test extends TestCase
         $styles = json_decode($xpath->query('//*[@id="create-v2"]')->item(0)->getAttribute('data-styles'), true, flags: JSON_THROW_ON_ERROR);
         $prompts = app(\App\Services\PromptService::class);
         foreach ($styles as $code => $options) {
-            self::assertSame(in_array($code, ['ps', 'fa_af', 'fa_ir'], true), isset($options['recitation']));
+            self::assertArrayNotHasKey('recitation', $options);
         }
-        self::assertSame($prompts->pashtoOptions(forCreate: true) + ['recitation' => 'Poem Reading'], $styles['ps']);
+        self::assertSame($prompts->pashtoOptions(forCreate: true), $styles['ps']);
         self::assertSame([
             '',
             'slow_ghazal', 'fast_ghazal', 'modern_ghazal', 'tappa', 'modern_tappa', 'chaharpareh', 'modern_chaharpareh',
             'badala', 'wedding_song', 'attan_wedding', 'pashto_folk', 'rubab_tabla', 'modern_emotional',
-            'sufi_kalam', 'sad_migration', 'romantic', 'patriotic', 'charbeta', 'recitation',
+            'sufi_kalam', 'sad_migration', 'romantic', 'patriotic', 'charbeta',
         ], array_keys($styles['ps']));
         self::assertArrayHasKey('lullaby', $prompts->pashtoOptions());
         self::assertSame('Lullaby', $prompts->getStylesForLanguage('ps')['lullaby']);

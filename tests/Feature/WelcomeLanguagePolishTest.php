@@ -153,6 +153,7 @@ final class WelcomeLanguagePolishTest extends TestCase
         $response = $this->get(route('create'))->assertOk()
             ->assertSee("data-word-limits='".json_encode([30 => 30, 60 => 65, 180 => 150])."'", false);
         if ($file = getenv('SHRANG_LANGUAGE_LAYOUT_HTML')) {
+            $response = $this->legacyLanguageLayout();
             file_put_contents(dirname($file).'/create-custom-word-limits.html', $response->getContent());
         }
 
@@ -210,7 +211,22 @@ final class WelcomeLanguagePolishTest extends TestCase
             $this->assertSame('create-v2__check', $spans->item(2)->getAttribute('class'));
         }
         if ($file = getenv('SHRANG_LANGUAGE_LAYOUT_HTML')) {
+            $response = $this->legacyLanguageLayout();
             file_put_contents($file, $response->getContent()); chmod($file, 0600);
         }
+    }
+
+    // The legacy browser journey uses Continue and the language chip. Admins now
+    // have the new steps, exercised separately by CreateSteps.test.py.
+    private function legacyLanguageLayout()
+    {
+        DB::table('admin_settings')->updateOrInsert(['key'=>AdminSettingsService::CREATE_V2_KEY], ['label'=>'Create', 'value'=>'1', 'cast'=>'bool']);
+        $member = User::factory()->create(['is_active'=>true, 'credit_balance'=>100, 'role'=>'user']);
+        $actor = auth()->user();
+        $response = $this->actingAs($member)->get(route('create'))->assertOk()
+            ->assertSee('id="create-v2"',false)->assertDontSee('data-new-steps', false);
+        $this->actingAs($actor);
+
+        return $response;
     }
 }

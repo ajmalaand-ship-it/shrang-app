@@ -922,7 +922,7 @@ final class StableMusicPromptBaselineTest extends TestCase
         $this->get('/admin/ai?section=voices')->assertOk()->assertSee('Offer Poem Reading to all members')
             ->assertDontSee('recitation_vowel_marks')->assertDontSee('Use vowel marks for Recitation');
         $this->get(route('create', ['lang' => 'ps', 'style' => 'recitation']))->assertOk()
-            ->assertViewHas('prefilledStyle', 'recitation')->assertSee('Poem Reading');
+            ->assertViewHas('prefilledStyle', null)->assertDontSee('Poem Reading');
         $request = [
             'visibility' => 'private', 'submission_token' => (string) Str::uuid(),
             'language' => 'ps', 'style' => 'recitation', 'voice' => 'male',
@@ -943,7 +943,7 @@ final class StableMusicPromptBaselineTest extends TestCase
         Queue::assertNotPushed(GenerateSongJob::class);
         $this->assertDatabaseCount('credit_reservations', 0);
         $this->actingAs($admin)->post(route('admin.ai.update'), ['key' => $key, 'value' => 1])->assertSessionHasNoErrors();
-        $this->actingAs($member)->get(route('create'))->assertOk()->assertSee('Poem Reading');
+        $this->actingAs($member)->get(route('create'))->assertOk()->assertDontSee('Poem Reading');
         $this->post(route('create.song'), $request)->assertSessionHasNoErrors();
         Queue::assertPushed(GenerateSongJob::class, 1);
         $this->actingAs($admin)->post(route('admin.ai.update'), ['key' => $key, 'value' => 0])->assertSessionHasNoErrors();
