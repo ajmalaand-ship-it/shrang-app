@@ -96,8 +96,8 @@
      @endif
      @if(\App\Services\LanguageService::interfaceProfile()['create_count_units'] ?? false)
      data-character-unit="{{ __('create.character_unit') }}"
-     data-short-lyrics-warning="{{ __('create.short_lyrics_warning') }}"
      @endif
+     data-short-lyrics-warning="{{ __('create.short_lyrics_warning') }}"
      @if(\App\Services\LanguageService::interfaceProfile()['preserve_style_label_case'] ?? false)
      data-preserve-style-label-case
      @endif
@@ -264,7 +264,7 @@
                 @endif
                 <div id="create-v2-lyrics-editor">
                 <p id="writer-shortened" role="status" hidden>{{ __('ui.lyrics_writer.shortened') }}</p>
-                <p id="create-v2-written" class="create-v2__written" role="status" hidden>{{ __('ui.lyrics_writer.written') }}</p>
+                <p id="create-v2-written" class="create-v2__written" role="status" hidden>{{ $newSteps ? __('steps.change') : __('ui.lyrics_writer.written') }}</p>
                 @if($lyricsWriterEnabled)
                 <div id="create-v2-lyrics-idea" role="alert" class="create-v2__mismatch" hidden>
                     <p>{{ __('create_start.instruction') }}</p>

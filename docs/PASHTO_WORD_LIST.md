@@ -84,3 +84,5 @@ Write everyday Pashto as people use it on social media. Use short sentences and 
 - Something went wrong. Please try again. = ستونزه راغله. یو ځل بیا هڅه وکړئ.
 
 Use شرنګ (Shrang) in the homepage search title. Keep shrang.com, email addresses, and “Made with shrang.com” on reels in English letters. Preserve the logo artwork.
+
+- Credit pack — پکیج (masculine), plural پکیجونه. ټول پکیجونه وګورئ

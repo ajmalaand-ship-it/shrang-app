@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'ready' => 'Aquí tienes la letra',
+    'change' => 'Cambia lo que quieras',
     'switch' => 'Nuevos pasos de creación',
     'admins' => 'Solo administradores',
     'everyone' => 'Todos',

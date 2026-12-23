@@ -510,6 +510,12 @@ function initCreateV2(root) {
     if (freshSong) saved = {};
     if (root.dataset.studioReuse === '1' || typeof saved !== 'object' || Array.isArray(saved)) saved = {};
     let lengths = saved.lengths && typeof saved.lengths === 'object' && !Array.isArray(saved.lengths) ? saved.lengths : {};
+    // A confirmed duration belongs to the song, even across language edits.
+    let chosenLength = preview && saved.steps ? saved.chosenLength || lengths[saved.language] : null;
+    function confirmLength() {
+        lengths[selectedLanguage()] = selectedLength();
+        if (preview) chosenLength = selectedLength();
+    }
     const requestedSeconds = new URLSearchParams(location.search).get('seconds');
     if (freshSong && ['30','60','180'].includes(requestedSeconds)
         && (requestedSeconds !== '180' || threeMinuteLanguages.includes(selectedLanguage()))) {
@@ -524,7 +530,8 @@ function initCreateV2(root) {
         const input = [...wizard.querySelectorAll(`[name="${name}"]`)].find(input => input.value === String(value));
         if (input) input.checked = true;
     }
-    if (!oldFields.includes('language') && languages[saved.language]) restoreRadio('language', saved.language);
+    const reloadDraft = preview && saved.steps && !errorStep && performance.getEntriesByType('navigation')[0]?.type === 'reload';
+    if ((reloadDraft || !oldFields.includes('language')) && languages[saved.language]) restoreRadio('language', saved.language);
     fields.forEach(name => {
         const input = field(name);
         if (input && !oldFields.includes(name) && typeof saved[name] === 'string' && (name !== 'submission_token' || /^[0-9a-f-]{36}$/i.test(saved[name]))) input.value = saved[name];
@@ -533,9 +540,9 @@ function initCreateV2(root) {
         const voice = {deep_male: 'male', warm_male: 'male', soft_female: 'female', strong_female: 'female'}[saved.voice] || saved.voice;
         restoreRadio('voice', voice);
     }
-    if (!oldFields.includes('song_length') && !oldFields.includes('pashto_mode')) restoreRadio('song_length', lengths[selectedLanguage()] || defaultLength(selectedLanguage()));
+    if (!oldFields.includes('song_length') && !oldFields.includes('pashto_mode')) restoreRadio('song_length', chosenLength || lengths[selectedLanguage()] || defaultLength(selectedLanguage()));
     else lengths[selectedLanguage()] = selectedLength();
-    if (!oldFields.includes('style') && typeof saved.style === 'string') style.dataset.selected = saved.style;
+    if ((reloadDraft || !oldFields.includes('style')) && typeof saved.style === 'string') style.dataset.selected = saved.style;
     if (saved.bed && typeof saved.bed === 'object') {
         ['purpose', 'mood', 'description', 'language', 'title'].forEach(name => {
             const input = bed.querySelector(`[name="${name}"]`);
@@ -557,7 +564,7 @@ function initCreateV2(root) {
         const result = {step: currentStep, furthest: furthestStep, language: selectedLanguage(), style: style.value, voice: selectedVoice(), lengths, lyricsTab, keepFormatting, alternateLyrics, originalDraft, lyricsTopic: topic?.value || '', written, bedMode, bed: {}};
         fields.forEach(name => { if (field(name)) result[name] = field(name).value; });
         ['purpose', 'mood', 'description', 'language', 'title'].forEach(name => { result.bed[name] = bed.querySelector(`[name="${name}"]`).value; });
-        if (steps) result.steps = steps.snapshot();
+        if (steps) Object.assign(result, {steps: steps.snapshot(), chosenLength});
         return result;
     }
     lyricsTab = writerEnabled && saved.lyricsTab === 'write' ? 'write' : 'have';
@@ -999,9 +1006,7 @@ function initCreateV2(root) {
         wordWarningText.textContent = chosen === '30'
             ? (arabicCounts
                 ? wordWarningText.dataset.arabicShort.replace('__LINES__', arabicCount(arabicCounts.lines, fittingLyricLines(lyrics.value, wordLimits[30], lengthRules[selectedLanguage()])))
-                : root.dataset.shortLyricsWarning
-                    ? root.dataset.shortLyricsWarning.replace(':count', formatNumber(fittingLyricLines(lyrics.value, wordLimits[30], lengthRules[selectedLanguage()])))
-                    : '30 seconds will use the first ' + fittingLyricLines(lyrics.value, wordLimits[30], lengthRules[selectedLanguage()]) + ' lines of your lyrics. Choose 60 seconds to use more.')
+                : root.dataset.shortLyricsWarning.replace(':count', formatNumber(fittingLyricLines(lyrics.value, wordLimits[30], lengthRules[selectedLanguage()]))))
             : wordWarningText.dataset.template.replace('__LENGTH__', wordLengths[chosen]);
         reviewFit.textContent = wordWarningText.textContent;
         const longer = lengthInputs.find(input => Number(input.value) > Number(chosen) && !input.disabled);
@@ -1012,7 +1017,7 @@ function initCreateV2(root) {
         }
     }
     function suggestLength() {
-        if ((!lengths[selectedLanguage()] || unaffordable(selectedLength()))) {
+        if (!chosenLength && (!lengths[selectedLanguage()] || unaffordable(selectedLength()))) {
             const available = lengthInputs.filter(input => !input.disabled && !unaffordable(input.value));
             const best = available.find(input => wordCount <= wordLimits[input.value]) || available.at(-1);
             if (best) {
@@ -1332,7 +1337,7 @@ function initCreateV2(root) {
         return true;
     }
     function changeLanguage() {
-        restoreRadio('song_length', lengths[selectedLanguage()] || defaultLength(selectedLanguage()));
+        restoreRadio('song_length', chosenLength || lengths[selectedLanguage()] || defaultLength(selectedLanguage()));
         updateStyles();
         if (steps) return steps.languageChanged();
         advanceLanguage();
@@ -1388,11 +1393,11 @@ function initCreateV2(root) {
             window.showCreditOffer('length', undefined, input.value, costs[input.value]);
             return;
         }
-        lengths[selectedLanguage()] = input.value;
+        confirmLength();
         persist();
     }));
     lengthInputs.forEach(input => input.addEventListener('change', () => {
-        lengths[selectedLanguage()] = input.value;
+        confirmLength();
         updateLength();
         if (written && originalDraft && !preview) {
             const fitted = fitWrittenLyrics(originalDraft, input.value, wordLimits[input.value], lengthRules[selectedLanguage()]);
@@ -1560,7 +1565,8 @@ function initCreateV2(root) {
             joinedLines: text => lyricChecks(text).filter(item => item.kind === 'join'),
             offerLength: () => window.showCreditOffer('length', undefined, selectedLength(), costs[selectedLength()]),
             resuming, saved, errorStep, oldFields, freshSong, selectedLanguage, selectedLength, selectedVoice,
-            setMode, persist, syncWriter, updateLength, suggestLength, unaffordable, formatNumber,
+            setMode, persist, syncWriter, updateLength, confirmLength, suggestLength, unaffordable, formatNumber,
+            get durationChanged() { return !!chosenLength && chosenLength !== selectedLength(); },
             get tab() { return lyricsTab; },
             get busy() { return writing || submitting || quoteRefreshing; },
             get written() { return written; },

@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'ready' => 'Here are your lyrics',
+    'change' => 'Change anything you like',
     'switch' => 'New Create steps',
     'admins' => 'Admins only',
     'everyone' => 'Everyone',

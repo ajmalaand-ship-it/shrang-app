@@ -213,6 +213,9 @@ window.createSteps = function (root, api) {
     }
     function paint() {
         const music = isBed() && page !== 'start';
+        if (!music && page === 'review' && api.durationChanged) {
+            return open('length', true, true);
+        }
         root.dataset.page = page;
         one('.steps-line strong').textContent = page === 'start' ? '' : music ? copy.bed : copy.song;
         root.dataset.track = music ? 'bed' : words || 'song';
@@ -251,11 +254,12 @@ window.createSteps = function (root, api) {
             }
             if (page === 'length') {
                 api.updateLength();
+                if (api.durationChanged) notice(copy.invalid);
                 if (!edit && words !== 'write') api.suggestLength();
             }
             if (page === 'lyrics') {
                 suggestLanguage();
-                byId('heading-2').textContent = copy.poem;
+                byId('heading-2').textContent = api.written ? copy.ready : copy.poem;
                 markLines();
                 byId('lyrics-editor').hidden = false;
             }
@@ -346,6 +350,7 @@ window.createSteps = function (root, api) {
         }
         if (page === 'length') {
             if (api.unaffordable(api.selectedLength())) return api.offerLength();
+            api.confirmLength();
             if (checkingFit) {
                 checkingFit = false;
                 return reviewOrRepair();

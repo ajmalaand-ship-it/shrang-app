@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'ready' => '歌詞ができました',
+    'change' => '自由に編集してください',
     'switch' => '新しい作成手順',
     'admins' => '管理者のみ',
     'everyone' => '全員',

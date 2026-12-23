@@ -1118,7 +1118,7 @@ return [
         'dari_ghazal' => 'ورو غزل',
         'afghan_folk' => 'افغاني ولسي موسیقي',
         'afghan_classical' => 'افغاني کلاسیکه موسیقي',
-        'sad_and_reflective' => 'غمجنه او د سوچ وړ',
+        'sad_and_reflective' => 'غمجنه او ارامه',
         'modern_afghan_pop' => 'نوی افغاني پاپ',
         'persian_classical' => 'فارسي کلاسیکه موسیقي',
         'persian_ghazal' => 'فارسي غزل',

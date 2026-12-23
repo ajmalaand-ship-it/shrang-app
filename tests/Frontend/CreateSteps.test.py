@@ -101,6 +101,10 @@ def journey(mode, exercise):
         elif name=='lyrics':
             if mode=='have':
                 page.fill('#create-v2-lyrics',poem)
+            if mode == 'write':
+                copy = json.loads(page.get_attribute('#steps-top','data-copy'))
+                assert page.inner_text('#create-v2-heading-2') == copy['ready']
+                assert page.inner_text('#create-v2-written') == copy['change']
             assert page.input_value('#create-v2-lyrics')==poem
         elif name=='style':
             assert page.locator('[data-style-choice]').first.bounding_box()['width'] > width*.8
@@ -277,10 +281,44 @@ def questions():
     print('PASS questions',width,lang)
 
 
+def confirmed_duration():
+    launch('steps')
+    tap('[data-kind=song]')
+    advance()
+    pick('language','ps')
+    advance()
+    tap('[data-choice=have]')
+    advance()
+    page.fill('#create-v2-lyrics',poem+'\n'+poem.splitlines()[0])
+    for _ in range(4):
+        advance()
+    check('length')
+    assert page.is_checked('[name=song_length][value="60"]')
+    advance()
+    pick('visibility','private')
+    advance()
+    for change in [False, True]:
+        if change:
+            tap('[data-edit=language]')
+            pick('language','en')
+            pick('language','ps')
+            advance()
+        page.reload()
+        check('review')
+        assert page.is_checked('[name=song_length][value="60"]')
+        assert page.input_value('#create-v2-song-form [name=quoted_cost]')=='8'
+    advance()
+    page.wait_for_url('**/create/song')
+    assert submissions[-1][1]['song_length']==['60']
+    assert submissions[-1][1]['quoted_cost']==['8']
+    page.close()
+
+
 with sync_playwright() as playwright:
     browser=playwright.chromium.launch(executable_path=os.environ.get('SHRANG_BROWSER_EXECUTABLE','/root/.cache/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-linux64/chrome-headless-shell'),args=['--no-sandbox','--disable-gpu'])
     for width in [360,390]:
         for lang in ['en','ps','fa','fa-ir','ur']:
+            confirmed_duration()
             questions()
             for mode in ['have','write','bed']:
                 requests.clear()

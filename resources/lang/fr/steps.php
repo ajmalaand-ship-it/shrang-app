@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'ready' => 'Voici vos paroles',
+    'change' => 'Modifiez ce que vous voulez',
     'switch' => 'Nouvelles étapes de création',
     'admins' => 'Administrateurs uniquement',
     'everyone' => 'Tout le monde',

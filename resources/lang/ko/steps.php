@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'ready' => '가사가 완성됐어요',
+    'change' => '원하는 대로 수정하세요',
     'switch' => '새 만들기 단계',
     'admins' => '관리자만',
     'everyone' => '모두',

@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 23, 2026 · Create review corrections
+
+Ajmal authorized Part A from 53d2b96. New steps remember the accepted length across language edits and refresh. A changed duration requires confirmation. The generated lyrics heading, guidance, focus treatment and localized short-song warning are corrected. Pashto uses پکیج for credit packs and the approved fast ghazal and Dari sad labels.
+
 ## December 23, 2026 · Three-pack credit offer
 
 Ajmal authorized a shared offer for all accounts from cb90daf with focused tests, commit and deployment. The Create card and shortage dialog show one balance-aware title and a line for the requested action, then the three lowest priced active packs in the existing offer currency. Each uses the existing checkout form and return tracking. The single-pack offer, separate shortage line and payment note have been removed. Verification and checkout restrictions still take priority.

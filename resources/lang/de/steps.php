@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'ready' => 'Hier ist dein Songtext',
+    'change' => 'Ändere, was du möchtest',
     'switch' => 'Neue Schritte zum Erstellen',
     'admins' => 'Nur Admins',
     'everyone' => 'Alle',

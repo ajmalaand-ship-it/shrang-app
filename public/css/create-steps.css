@@ -99,3 +99,5 @@ html[dir=rtl] #create-v2[data-new-steps] .create-v2__language-row span {text-ali
 html[lang=ur] #create-v2[data-new-steps] :is(.steps-row strong,.steps-card,[data-style-choice],.line-reminder,#steps-title,#create-v2-bed-title) {line-height:2.15}
 #create-v2[data-new-steps] .create-v2__more-body {padding:0}
 #create-v2[data-new-steps] #create-v2-more-options .sh-field {margin:0}
+
+#create-v2[data-new-steps] h2[tabindex="-1"]:focus { outline: none; box-shadow: none; }
