@@ -1,4 +1,8 @@
 # SHRANG MASTER RECORD
+## December 23, 2026 · Pashto chorus arrangements
+
+Pashto Pop, Soft Pop and Ghazal use the opening couplet as a chorus. The reel caption order follows the sung sections. Keep Tappas on the existing Modern Tappa payload and lock.
+
 ## December 23, 2026 · Pashto styles
 
 Owner approval covers the 13-choice Pashto list, short Ghazal and Tappa addresses, Soft Pop and direct redirects. Retain historical keys and recordings. Other song catalogs and SEO rules stay in place.

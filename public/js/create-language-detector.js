@@ -223,6 +223,7 @@ function ghazalLines(text) {
 }
 
 export function ghazalFit(text, language, style, limits) {
+    if (language === 'ps' && (!style || style === 'modern_ghazal')) return null;
     const slow = {ps: 'slow_ghazal', fa_af: 'dari_ghazal', fa: 'dari_ghazal', ur: 'ghazal'}[language];
     const fastLimit = style === 'fast_ghazal' || (language === 'ps' && style === 'modern_ghazal');
     if (!slow || (style && style !== slow && !fastLimit)) return null;
@@ -264,6 +265,7 @@ function withoutHeading(text) {
 }
 
 export function chaharparehFit(text, language, style, duration, limits) {
+    if (language === 'ps' && style === 'modern_chaharpareh') return null;
     if (!['ps', 'fa_af', 'fa', 'ur'].includes(language) || !['chaharpareh', 'modern_chaharpareh'].includes(style)) return null;
     const capacity = limits['chaharpareh_' + duration] - Number(Number(duration) === 180);
     let complete = 0, lines = 0, total = 0;
@@ -291,7 +293,7 @@ export function tappaFit(text, language, style, duration, limits) {
     const lines = groups.flat().length;
     const pairs = groups.reduce((n, group) => n + group.filter((m, i) => m === 2 && group[i - 1] === 1).length, 0);
     if (!pairs) return null;
-    const limit = limits[duration === '180' ? (style || 'tappa') : 'tappa_' + duration];
+    const limit = limits[duration === '180' ? (style || 'modern_tappa') : 'tappa_' + duration];
     return lines > 2 * Math.min(pairs, limit) ? Math.min(pairs, limit) : 0;
 }
 

@@ -120,7 +120,7 @@ final class SongShape
 
     public static function isChaharpareh(?string $style, string $language = 'ps'): bool
     {
-        return isset(self::CHAHARPAREH[$style]) && in_array($language, self::CHAHARPAREH_LANGUAGES, true);
+        return !($language === 'ps' && $style === 'modern_chaharpareh') && isset(self::CHAHARPAREH[$style]) && in_array($language, self::CHAHARPAREH_LANGUAGES, true);
     }
 
     /** Input has already passed withoutHeading. Never carry a partial stanza over a blank line. */
@@ -246,6 +246,85 @@ final class SongShape
     }
 
     /** Arrange whole prepared lines. Tappa and three-minute Ghazal supply their own labels. */
+    public const CHORUS = [
+        'modern_emotional' => 'Modern Pashto pop, about 105 BPM. Punchy drums, deep bass, warm synths and a catchy rubab hook. Clean, close lead vocal. The chorus is bigger and more melodic than the verses.',
+        'modern_chaharpareh' => 'Soft modern Pashto pop ballad, about 80 BPM. Piano, acoustic guitar, soft strings and light drums. Intimate verses, wide emotional chorus.',
+        'modern_ghazal' => 'Contemporary Pashto ghazal song, about 85 BPM. Piano, acoustic guitar, soft rubab, warm bass and light drums. Emotional, ornamented vocal. A memorable chorus melody.',
+    ];
+
+    /** Index the original words, so pronunciation never changes the fit. */
+    private static function units(array $stanzas): array
+    {
+        $units = [];
+        foreach ($stanzas as $group) {
+            if (count($group) % 2 === 0) {
+                array_push($units, ...array_chunk($group, 2));
+            } elseif (count($stanzas) > 1) {
+                $units[] = $group;
+            } else {
+                array_push($units, ...array_chunk($group, 1));
+            }
+        }
+
+        return $units;
+    }
+
+    private static function chorus(string $source, string $marked, int $seconds, int $guide): array
+    {
+        [$original, , $groups] = self::socialLines($source);
+        [$lines] = self::socialLines($marked);
+        if (!$lines || count($original) !== count($lines)) {
+            return ['lyrics'=>$marked, 'sections'=>[]];
+        }
+        $units = self::units($groups);
+        $opening = array_shift($units);
+        $blocks = $sections = [];
+        $add = static function ($tag, $ids) use (&$blocks, &$sections, $lines) {
+            $blocks[] = "[$tag]\n".implode("\n", array_map(fn ($i) => $lines[$i], $ids));
+            $sections[] = "[$tag] ".implode(', ', array_map(fn ($i) => $i + 1, $ids));
+        };
+        $add('Chorus', $opening);
+        $sung = $opening;
+        $words = static fn ($ids) => SongContentRetry::words(implode("\n", array_map(fn ($i) => $original[$i], $ids)), 'ps');
+        $verses = 0;
+        foreach ($units as $unit) {
+            $next = [...$sung, ...$unit];
+            if ($seconds !== 180 && (($seconds === 60 && count($next) > 6) || ($guide && $words($next) > $guide))) {
+                break;
+            }
+            if ($seconds === 180 && $verses && $verses % 2 === 0) {
+                $add('Chorus', $opening);
+            }
+            $add('Verse', $unit);
+            $sung = $next;
+            $verses++;
+        }
+        if ($seconds === 180 || ($seconds === 60 && count($sung) + count($opening) <= 6)) {
+            $add('Chorus', $opening);
+        }
+
+        return ['lyrics'=>implode("\n\n", $blocks), 'sections'=>$sections];
+    }
+
+    public static function captions(string $original, array $sections): ?string
+    {
+        [$lines] = self::socialLines($original);
+        $result = [];
+        foreach ($sections as $section) {
+            if (!preg_match('/^\[[^]]+\] ([0-9, ]+)$/', $section, $match)) {
+                continue;
+            }
+            foreach (explode(',', $match[1]) as $id) {
+                if (!isset($lines[(int) $id - 1])) {
+                    return null;
+                }
+                $result[] = $lines[(int) $id - 1];
+            }
+        }
+
+        return $result ? implode("\n", $result) : null;
+    }
+
     public static function pashto(string $source, string $marked, string $style, int $seconds, int $guide, array $limits = AdminSettingsService::GHAZAL_LIMITS, ?array $tappa = null): array
     {
         $style = self::pashtoStyle($style, $source, $seconds);
@@ -265,10 +344,8 @@ final class SongShape
 
             return self::tappas($marked, $tappa, $style === 'tappa');
         }
-        if ($style === 'modern_ghazal') {
-            $lyrics = self::ghazal($marked, 'ps', $style, $source, $limits);
-
-            return ['lyrics' => $lyrics, 'sections' => self::sections($lyrics)];
+        if (isset(self::CHORUS[$style])) {
+            return self::chorus($source, $marked, $seconds, $guide);
         }
         if ($seconds === 180 && in_array($style, ['slow_ghazal', 'fast_ghazal'], true)) {
             return ['lyrics' => self::ghazal($marked, 'ps', $style, $source, $limits), 'sections' => []];

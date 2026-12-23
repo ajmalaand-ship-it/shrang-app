@@ -79,7 +79,10 @@ final class Prompt
         }
         $direction = "Create a song of about {$seconds} seconds in the musical tradition of the Pashto region."
             .' Music style: '.($style !== '' ? $style : 'traditional Pashto folk, rubab, tabla').'.';
-        if ($styleKey !== null) {
+        if (isset(SongShape::CHORUS[$styleKey])) {
+            $direction = SongShape::CHORUS[$styleKey].' Follow every supplied section in order. Repeat the same melody for each chorus. Leave labels unsung.';
+            $intro = "Use the full {$seconds} seconds, with no long empty ending.";
+        } elseif ($styleKey !== null) {
             $direction .= ' '.(SongShape::isChaharpareh($styleKey)
                 ? PromptService::chaharparehDirection($styleKey, $seconds, $voice)
                 : self::arrangement($styleKey, $seconds, $authored, $lyrics));
