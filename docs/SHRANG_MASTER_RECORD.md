@@ -1,5 +1,11 @@
 # SHRANG MASTER RECORD
 
+## December 22, 2026 · Lyric breaks and signup credit notices
+
+Ajmal authorized focused checks, deployment and commit. Review and the automatic display title now stop at the first standard or Unicode line break. The four reported song submissions already had joined openings in both the clip and the saved Create request. No storage loss reproduced. The original clipboard and browser input are unavailable. The source of those joins remains open. No words, stored songs, lyric pairing, refrains or generation instructions were changed.
+
+On the Create buy screen, a verified account blocked by the network or inbox rule sees the existing reason once, recorded using the account notice audit pattern. Studio requires a positive signup_bonus credit before saying a nonbuyer used free credits. Other nonbuyers see neutral wording in all 13 interfaces. Grant rules and limits are unchanged.
+
 ## December 22, 2026 · Credit offers at the point of use
 
 Ajmal authorized deployment, focused checks, quick live verification and an explicit-path commit. Signed-in Create entry now uses the minimum configured song cost and spendable credits. The shared offer uses the lowest priced active pack in the checkout currency, with full songs calculated from the current three-minute cost. Studio keeps the next-song action and shows the free or returning buyer card only below the minimum. Length, cover and regeneration use their own costs. Confirmed checkout can return to Create or the original Studio song. Verification, pending payments, drafts, guest pricing and free reel actions are preserved. Consented Journey invitations include the source.

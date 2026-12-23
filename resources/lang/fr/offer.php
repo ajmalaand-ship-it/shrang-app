@@ -10,6 +10,7 @@ return [
     'loved' => 'Votre chanson vous plaît ? Créez-en une autre.',
     'free' => 'Vous avez utilisé vos crédits gratuits.',
     'paid' => 'Vous n’avez plus de crédits.',
+    'needed' => 'Il vous faut des crédits pour votre prochaine chanson. Pour :price, créez :n chansons complètes. Sans abonnement.',
     'more' => 'Pour :price, créez :n chansons complètes de plus. Sans abonnement.',
     'get' => 'Obtenir des crédits',
     'ready' => 'Vos crédits sont disponibles. Créons votre prochaine chanson.',

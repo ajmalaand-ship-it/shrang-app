@@ -36,7 +36,10 @@ class PublicLyricsPrivacyTest extends TestCase
         (require database_path('migrations/2026_12_06_060000_add_legal_acceptance_and_feature_permission.php'))->up();
         $this->useIsolatedMediaDisks();
         // This privacy fixture has no financial tables; isolate the existing Studio balance dependency.
-        $this->mock(\App\Services\CreditService::class)->shouldReceive('spendableBalance')->andReturn(100);
+        $minimum = app(\App\Services\CreditService::class)->minimumSongCost();
+        $credits = $this->mock(\App\Services\CreditService::class);
+        $credits->shouldReceive('spendableBalance')->andReturn(100);
+        $credits->shouldReceive('minimumSongCost')->andReturn($minimum);
         Schema::table('clip_features', function (Blueprint $table): void {
             $table->integer('sort_order')->default(0);
         });

@@ -220,6 +220,43 @@ with sync_playwright() as p:
                 expect(page.locator(f'.create-v2__option-card:has([value="{seconds}"])')).to_contain_text(f'{cost} credits')
                 expect(page.locator('#create-v2-uses-balance')).to_have_text(f'Uses {cost} credits · Balance after: {200-cost} credits')
                 expect(page.locator('#create-v2-pashto-notice')).to_have_count(0)
+        # A poem moved out of the idea box, restored and switched between languages
+        # must retain its original breaks. A joined word is never split by inference.
+        reset()
+        page.click('#create-v2-next')
+        page.click('[data-choice="write"]')
+        poem = 'First\u200cline\u2028Second\u200dline\nThird\u200bline\nFourth\ufeffline'
+        page.fill('#create-v2-topic', poem)
+        page.click('#create-v2-next')
+        page.click('#create-v2-use-poem')
+        editor = page.locator('#create-v2-lyrics')
+        assert editor.input_value() == poem
+        page.reload()
+        step(2)
+        assert editor.input_value() == poem
+        go(1); language('ps')
+        assert editor.input_value() == poem
+        go(1); language('en')
+        assert editor.input_value() == poem
+        page.click('#create-v2-next'); step(3)
+        page.click('#create-v2-next'); step(4)
+        page.locator('.create-v2__voice-card:has([value="no_preference"])').click(); step(5)
+        page.click('#create-v2-next'); step(6)
+        previews = []
+        for br in ['\r', '\r\n', '\n', '\u2028', '\u2029', '\u0085', '\v', '\f', '']:
+            go(2)
+            value = poem.replace('\u2028', br)
+            editor.fill(value)
+            go(6)
+            native = page.locator('#create-v2 form').evaluate("f=>new FormData(f).get('lyrics')")
+            assert native.replace('\r\n','\n').replace('\r','\n') == value.replace('\r\n','\n').replace('\r','\n')
+            previews.append(page.locator('[data-review-value="lyrics"]').text_content())
+        assert previews == ['First\u200cline'] * 8 + ['First\u200clineSecond\u200dline']
+        go(2); editor.fill(poem); go(6)
+        page.locator('input[name="visibility"][value="private"]').check()
+        page.click('#create-v2-song-submit')
+        page.wait_for_url('**/create/song')
+        assert submissions[-1]['fields']['lyrics'] == [poem.replace('\n','\r\n')]
         # Real native form payload to an intercepted endpoint, with no paid provider calls.
         reset(); review(180)
         go(3); page.locator('[data-sound-chip="Piano"]').click(); page.locator('[data-sound-chip="Upbeat"]').click(); go(6)

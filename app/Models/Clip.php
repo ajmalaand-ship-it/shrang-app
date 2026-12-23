@@ -74,7 +74,7 @@ class Clip extends Model
             return $this->title;
         }
         if (! empty($this->lyrics_input)) {
-            $firstLine = trim(strtok($this->lyrics_input, "\n"));
+            $firstLine = trim(preg_split('/\R/u', $this->lyrics_input, 2, PREG_SPLIT_NO_EMPTY)[0] ?? '');
             if ($firstLine !== '') {
                 return mb_substr($firstLine, 0, 50);
             }

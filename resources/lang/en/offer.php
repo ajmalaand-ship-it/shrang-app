@@ -10,6 +10,7 @@ return [
     'loved' => 'Loved your song? Make another one.',
     'free' => 'You\'ve used your free credits.',
     'paid' => 'You\'re out of credits.',
+    'needed' => 'You need credits for your next song. :price gets you :n full songs. No subscription.',
     'more' => ':price gets you :n more full songs. No subscription.',
     'get' => 'Get credits',
     'ready' => 'Your credits are ready. Let\'s make your next song.',

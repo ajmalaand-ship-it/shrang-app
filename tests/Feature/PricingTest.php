@@ -263,6 +263,55 @@ class PricingTest extends TestCase
         }
     }
 
+    public function test_create_preserves_first_break_and_invisible_characters_in_clip_and_job(): void
+    {
+        $this->actingAs($this->owner());
+        foreach (["\r", "\r\n", "\n", "\u{2028}", "\u{2029}", "\u{0085}", "\v", "\f", ''] as $break) {
+            $lyrics = "First\u{200C}line".$break."Second\u{200D}line\nThird\u{200B}line\nFourth\u{FEFF}line";
+            $job = $this->responseJob($this->post(route('create.song'), [
+                'submission_token' => (string) Str::uuid(), 'visibility' => 'private',
+                'language' => 'en', 'lyrics' => $lyrics, 'song_length' => 30,
+            ]));
+            self::assertSame($lyrics, $job->clip->lyrics_input);
+            self::assertSame($lyrics, $job->retry_request['input']['lyrics']);
+            Bus::assertDispatched(GenerateSongJob::class, function ($command) use ($job, $lyrics) {
+                $params = (new \ReflectionProperty($command, 'params'))->getValue($command);
+                return $params['generation_job_id'] === $job->id && $params['lyrics'] === $lyrics;
+            });
+        }
+    }
+
+    public function test_fallback_title_ends_at_the_first_lyric_break(): void
+    {
+        foreach (["\r", "\r\n", "\n", "\u{2028}", "\u{2029}", "\u{0085}", "\v", "\f"] as $break) {
+            $clip = new Clip(['lyrics_input' => "First".$break."Second\nThird"]);
+            self::assertSame('First', $clip->display_title);
+            $clip->title = 'My own title';
+            self::assertSame('My own title', $clip->display_title);
+        }
+    }
+
+    public function test_create_shows_the_withheld_bonus_reason_once_per_account(): void
+    {
+        $this->app->instance(\App\Services\GeoLiteCountry::class, $this->fakeCheckoutCountry());
+        CreditPackage::create(['name'=>'Small', 'credits'=>90, 'price_cents'=>425, 'currency'=>'USD', 'is_active'=>true]);
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            foreach (['offer.needed', 'ui.verification_notices.blocked_email', 'ui.verification_notices.blocked_ip'] as $key) {
+                self::assertTrue(\Illuminate\Support\Facades\Lang::hasForLocale($key, $locale), $locale.' '.$key);
+            }
+        }
+        foreach (['blocked_ip', 'blocked_email'] as $status) {
+            $user = $this->owner(0);
+            $user->forceFill(['signup_bonus_status'=>$status])->save();
+            $message = __('ui.verification_notices.'.$status);
+            $this->actingAs($user)->get('/create')->assertOk()->assertSeeTextInOrder([$message, __('offer.title')]);
+            $this->flushSession();
+            $this->actingAs($user)->get('/create?mode=bed')->assertOk()->assertDontSeeText($message)->assertSeeText(__('offer.title'));
+            $this->assertSame($status, $user->fresh()->signup_bonus_status);
+        }
+        $this->assertDatabaseCount('credit_transactions', 0);
+    }
+
     public function test_song_offer_gates_entry_and_preserves_short_and_unverified_paths(): void
     {
         $this->app->instance(\App\Services\GeoLiteCountry::class, $this->fakeCheckoutCountry());

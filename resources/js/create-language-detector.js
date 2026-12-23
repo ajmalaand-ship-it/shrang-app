@@ -658,7 +658,7 @@ function initCreateV2(root) {
     function updateReview() {
         const styleLabel = style.selectedOptions[0]?.textContent || labels.style_default;
         const styleSummary = direction.value.trim() ? `${styleLabel} · ${direction.value.trim()}` : styleLabel;
-        const values = {language: languages[selectedLanguage()].english, lyrics: lyrics.value.trim().split(/\r?\n/)[0] || labels.review.add_lyrics, style: styleSummary, voice: selectedVoiceInput()?.dataset.voiceLabel || labels.review[selectedVoice()], length: selectedLength() === '180' ? labels.review.minutes : labels.review.seconds.replace(':count', selectedLength())};
+        const values = {language: languages[selectedLanguage()].english, lyrics: lyrics.value.trim().split(lyricLineBreak, 1)[0] || labels.review.add_lyrics, style: styleSummary, voice: selectedVoiceInput()?.dataset.voiceLabel || labels.review[selectedVoice()], length: selectedLength() === '180' ? labels.review.minutes : labels.review.seconds.replace(':count', selectedLength())};
         root.querySelectorAll('[data-review-value]').forEach(label => { label.textContent = values[label.dataset.reviewValue]; });
     }
     function updateStyles() {
