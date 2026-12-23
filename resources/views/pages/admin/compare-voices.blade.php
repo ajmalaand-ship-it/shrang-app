@@ -19,30 +19,58 @@
  #compare article {grid-template-columns:1fr auto}
  #compare .ratings,#compare .memo {grid-column:1/-1}
 }
+#compare mark {color:#ffca80;background:#47311c;border-radius:.2rem}
+#compare .reading {line-height:2.35;font-size:1.35rem}
+#compare .players {display:flex;gap:.35rem;flex-wrap:wrap}
+#compare [data-play][aria-pressed=true] {color:#211204}
+#pronunciation {scroll-margin-top:5rem}
+@container (width < 24rem) {
+ #compare .test-row {grid-template-columns:1fr}
+}
 </style>
 @endpush
 @section('content')
 <div id="compare" data-url="{{ route('admin.music-lab.compare.save') }}" data-saved="{{ __('narration.saved') }}">
     <a href="{{ route('admin.music-lab.index') }}">{{ __('admin_nav.music_lab') }}</a>
     <h1>{{ __('comparison.title') }}</h1>
+    @if($passages)
+        <a class="sh-btn" href="#pronunciation">{{ __('comparison.test') }}</a>
+    @endif
     <p dir="rtl" lang="ps">{{ $text }}</p>
     <label><input type="checkbox" id="shortlist"> {{ __('comparison.filter') }}</label>
     <audio preload="none"></audio>
     @php($number = 0)
     @foreach($groups as $gender => $voices)
+        @php($test = isset($passages[$gender]))
+        @if($test && $gender === array_key_first($passages))
+            <h2 id="pronunciation">{{ __('comparison.test') }}</h2>
+        @endif
         <section>
-            <h2>{{ __('narration.'.$gender) }}</h2>
+            @if($test)
+                <h3><bdi>{{ $gender }}</bdi> · {{ __('comparison.'.$gender) }}</h3>
+                <p class="reading" lang="ps" dir="rtl">{!! $passages[$gender] !!}</p>
+            @else
+                <h2>{{ __('narration.'.$gender) }}</h2>
+            @endif
             @foreach($voices as $voice)
                 @php(['song' => $song, 'review' => $review] = $rows[$voice])
-                <article data-voice="{{ $voice }}" aria-label="{{ $voice }}">
-                    <div><strong><bdi>{{ ++$number }}. {{ $voice }}</bdi></strong><br>{{ __('narration.'.$gender) }}</div>
-                    @if($song?->status === 'ready')
-                        <button type="button" data-play="{{ route('admin.music-lab.audio', $song) }}"
-                            data-stop="{{ __('ui.common.pause') }}" data-start="{{ __('ui.common.play') }}"
-                            title="{{ $voice }}">{{ __('ui.common.play') }}</button>
-                    @else
-                        <small>{{ __('comparison.unavailable') }}</small>
-                    @endif
+                @php($name = $test ? substr($voice, 2) : $voice)
+                <article @class(['test-row' => $test]) data-voice="{{ $voice }}" aria-label="{{ $voice }}">
+                    <div><strong><bdi>{{ $test ? $name : ++$number.'. '.$name }}</bdi></strong>
+                        @unless($test)<br>{{ __('narration.'.$gender) }}@endunless
+                    </div>
+                    <div class="players">
+                        @foreach(($test ? ['before' => $rows[$name]['song'], 'play' => $song] : ['play' => $song]) as $kind => $recording)
+                            @php($label = $kind === 'before' ? __('comparison.before') : __('ui.common.play'))
+                            @if($recording?->status === 'ready')
+                                <button type="button" data-play="{{ route('admin.music-lab.audio', $recording) }}"
+                                    data-stop="{{ __('ui.common.pause') }}" data-start="{{ $label }}"
+                                    title="{{ $voice }}">{{ $label }}</button>
+                            @else
+                                <small>{{ __('comparison.unavailable') }}</small>
+                            @endif
+                        @endforeach
+                    </div>
                     <div class="ratings">
                         @foreach($ratings as $rating)
                             <button type="button" data-rating="{{ $rating }}" aria-pressed="{{ ($review['rating'] ?? '') === $rating ? 'true' : 'false' }}">{{ __('comparison.'.$rating) }}</button>
@@ -58,5 +86,5 @@
         </section>
     @endforeach
 </div>
-<script src="{{ asset('js/compare-voices.js') }}" defer></script>
+<script src="{{ asset('js/compare-voices.js') }}?v=2" defer></script>
 @endsection

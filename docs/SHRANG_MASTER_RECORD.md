@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 23, 2026 · Private Pashto pronunciation comparison
+
+After 843ef1e Ajmal authorized nine Music lab recordings and isolated marking for one passage. Compare voices → Pronunciation test pairs Orus, Algieba and Sulafat with their original readings. A keeps spelling, B applies singing letters on hard words, and C uses the full song reading without section tags. The two owner readings and the retry for ویې are local to this passage. Ratings are independent of Narration approvals. The dictionary checksum matched before and after. No user, song preparation or Create changes. Marking cost $0.019976 and speech cost $0.044319. Owner listening is pending.
+
 ## December 23, 2026 · Compare voices
 
 Ajmal authorized this Admin-only addition and deployment after 5565df6. Music lab → Compare voices (/admin/music-lab/compare-voices) uses 30 private Pashto readings, 16 male and 14 female per the provider voice table. The existing speech job used the same as-written text and warm direction, with no music. All 30 files decoded, with no retries and $0.135519 in usage at lab rates. Good, Maybe, No and private notes are review data only. They do not change Narration approvals or Create. The page has no generation action.

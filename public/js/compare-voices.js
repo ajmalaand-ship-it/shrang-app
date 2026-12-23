@@ -7,7 +7,10 @@
     let current;
 
     function reset() {
-        if (current) current.textContent = current.dataset.start;
+        if (current) {
+            current.textContent = current.dataset.start;
+            current.removeAttribute('aria-pressed');
+        }
         current = null;
     }
     audio.onended = reset;
@@ -27,14 +30,14 @@
     }
     filter.onchange = applyFilter;
     for (const row of rows) {
-        const play = row.querySelector('[data-play]');
-        if (play) play.onclick = () => {
+        for (const play of row.querySelectorAll('[data-play]')) play.onclick = () => {
             const same = audio.getAttribute('src') === play.dataset.play;
             audio.pause();
             if (current === play) return reset();
             reset();
             if (!same) audio.src = play.dataset.play;
             current = play;
+            play.setAttribute('aria-pressed', 'true');
             play.textContent = play.dataset.stop;
             audio.play().catch(() => { if (current === play) reset(); });
         };
@@ -55,7 +58,7 @@
                     headers: {'Content-Type':'application/json', Accept:'application/json',
                         'X-CSRF-TOKEN':document.querySelector('meta[name="csrf-token"]').content},
                     body: JSON.stringify({voice:row.dataset.voice, note:note.value,
-                        rating:row.querySelector('[aria-pressed=true]')?.dataset.rating ?? null})
+                        rating:row.querySelector('[data-rating][aria-pressed=true]')?.dataset.rating ?? null})
                 });
                 if (result.status !== 204) throw new Error();
                 if (revision === version) {

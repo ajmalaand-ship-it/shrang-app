@@ -27,9 +27,19 @@ final class VoiceComparisonController
     private const PREFIX = 'lab.ps_memory.';
     public const RATINGS = ['good', 'maybe', 'no'];
 
-    public function index()
+    private static function groups(): array
     {
         $groups = self::GROUPS;
+        foreach (PronunciationComparison::VERSIONS as $version) {
+            $groups[$version] = array_map(fn ($v) => $version.'-'.$v, PronunciationComparison::VOICES);
+        }
+
+        return $groups;
+    }
+
+    public function index()
+    {
+        $groups = self::groups();
         $keys = [];
         foreach (array_merge(...array_values($groups)) as $voice) {
             $keys[$voice] = [self::identity($voice, 2), self::identity($voice, 1)];
@@ -44,13 +54,26 @@ final class VoiceComparisonController
             ];
         }
 
-        return view('pages.admin.compare-voices', compact('groups', 'rows') + ['text' => self::TEXT, 'ratings' => self::RATINGS]);
+        $passages = [];
+        foreach (PronunciationComparison::VERSIONS as $version) {
+            foreach ($groups[$version] as $id) {
+                if ($song = $rows[$id]['song']) {
+                    $passages[$version] = PronunciationComparison::highlight($song->source);
+                    break;
+                }
+            }
+            if (!isset($passages[$version])) {
+                unset($groups[$version]);
+            }
+        }
+
+        return view('pages.admin.compare-voices', compact('groups', 'rows', 'passages') + ['text' => self::TEXT, 'ratings' => self::RATINGS]);
     }
 
     public function save(Request $request)
     {
         $data = $request->validate([
-            'voice' => ['required', 'string', Rule::in(array_merge(...array_values(self::GROUPS)))],
+            'voice' => ['required', 'string', Rule::in(array_merge(...array_values(self::groups())))],
             'rating' => ['present', 'nullable', 'string', Rule::in(self::RATINGS)],
             'note' => ['present', 'nullable', 'string', 'max:300'],
         ]);
