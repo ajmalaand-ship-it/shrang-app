@@ -38,6 +38,7 @@
     <div class="user-heading" @if($section !== 'overview') data-added @endif>
     <a href="{{ route('admin.users.index') }}" class="sh-btn sh-btn--ghost sh-btn--sm">← Back to Users</a>
         <bdi data-added>{{ $user->email }}</bdi>
+        <a class="sh-btn sh-btn--sm" href="{{ route('admin.users.write', $user) }}">{{ __('admin_email.write') }}</a>
     </div>
     <nav class="admin-tabs" aria-label="{{ __('admin_reports.sections') }}">
         @foreach($links as $key => $url)
@@ -267,13 +268,26 @@
         <div class="sh-card">
             <div class="sh-card__body">
                 <p class="sh-text-muted">{{ __('admin_users.history_note') }}</p>
+                @foreach($messages as $message)
+                    @php($entry = $message->after)
+                    <article style="overflow-wrap:anywhere">
+                        <strong dir="auto">{{ $entry['subject'] }}</strong>
+                        <p>{{ __('admin_email.'.(in_array($entry['send_id'], $bouncedMessages, true) ? 'bounced' : $entry['status'])) }} · {{ $message->created_at }} UTC</p>
+                        <p>{{ __('admin_email.sender', ['name'=>$message->actor?->name ?? $message->actor_id]) }}</p>
+                        <p dir="auto" style="white-space:pre-wrap;text-align:start">{{ $entry['body'] }}</p>
+                        @if(!empty($entry['amount']))
+                            <p>{{ __('admin_email.added', ['amount'=>$entry['amount']]) }} · <bdi>{{ $entry['reason'] }}</bdi></p>
+                        @endif
+                    </article>
+                @endforeach
+                {{ $messages->links() }}
                 @forelse($emails as $email)
                     <div class="admin-table-row">
                         <strong>{{ __('email_admin.'.$email->type) }}</strong>
                         <span>{{ __('admin_users.sent') }} {{ $email->sent_at }} UTC</span>
                     </div>
                 @empty
-                    <p>{{ __('admin_users.no_records') }}</p>
+                    @if($messages->isEmpty())<p>{{ __('admin_users.no_records') }}</p>@endif
                 @endforelse
             </div>
         </div>

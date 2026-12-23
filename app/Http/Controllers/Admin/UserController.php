@@ -157,6 +157,14 @@ class UserController extends Controller
             : null;
 
         $creditAdjustmentId = (string) Str::uuid();
+        $messages = $emails === null ? null : \App\Models\AuditLog::where('target_type', 'user')
+            ->where('target_id', $user->id)->where('action', 'user.email')->with('actor:id,name')
+            ->latest('id')->paginate(10, ['*'], 'messages')->withQueryString();
+
+        $bouncedMessages = $messages && $messages->isNotEmpty()
+            ? DB::table('email_sends')->where('user_id', $user->id)->whereNotNull('bounced_at')
+                ->whereIn('id', $messages->pluck('after.send_id'))->pluck('id')->all()
+            : [];
 
         $regions = [
             'signup' => $user->signup_country ? self::countryName($user->signup_country) : null,
@@ -170,6 +178,8 @@ class UserController extends Controller
             'regions',
             'paid',
             'emails',
+            'messages',
+            'bouncedMessages',
             'user',
             'balance',
             'clipCount',

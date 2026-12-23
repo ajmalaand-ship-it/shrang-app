@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\PashtoPronunciationController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\UserEmailController;
 use App\Http\Controllers\Admin\UserSongController;
 use App\Http\Controllers\MediaDeliveryController;
 use Illuminate\Support\Facades\Route;
@@ -106,6 +107,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
 
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
     Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
+    Route::get('/users/{user}/email', [UserEmailController::class, 'write'])->name('users.write');
+    Route::post('/users/{user}/email/preview', [UserEmailController::class, 'preview'])->withoutMiddleware('audit')->name('users.preview');
+    Route::post('/users/{user}/email/send', [UserEmailController::class, 'send'])->withoutMiddleware('audit')->name('users.send');
     Route::post('/users/{user}/test-account', [UserController::class, 'testAccount'])->name('users.test-account');
     Route::post('/users/{user}/ban', [UserController::class, 'toggleBan'])->name('users.ban');
     Route::post('/users/{user}/credits', [UserController::class, 'adjustCredits'])

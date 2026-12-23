@@ -492,6 +492,77 @@ final class AdminUserInvestigationTest extends TestCase
         });
     }
 
+
+    public function test_preview_send_and_duplicate_delivery_are_scoped_and_idempotent(): void
+    {
+        (require database_path('migrations/2026_12_12_050000_create_reminders.php'))->up();
+        Queue::fake();
+        \Illuminate\Support\Facades\Mail::fake();
+        $admin = $this->user('admin', 'Private Staff', true, true);
+        $user = $this->user('user', 'Reader', true, true, 7);
+        $url = fn ($action) => route('admin.users.'.$action, $user);
+        $data = ['subject' => 'سلام', 'body' => 'ستړی مه شې <script>test</script>', 'amount' => 4, 'reason' => 'Test correction'];
+        $this->actingAs($user)->get($url('write'))->assertForbidden();
+        $this->post($url('preview'), $data)->assertForbidden();
+        $this->post($url('send'), [])->assertForbidden();
+        $this->actingAs($admin)->get($url('write'))->assertOk()->assertSee('dir="auto"', false);
+        $this->post($url('preview'), ['subject'=>"line\nbreak", 'body'=>'x', 'amount'=>3])->assertSessionHasErrors(['subject','reason']);
+        $preview = $this->post($url('preview'), $data)->assertOk()->assertSee($data['body'])->assertSee($user->email);
+        if ($directory = getenv('SHRANG_WIZARD_BROWSER_DIR')) {
+            file_put_contents($directory.'/compose.html', $this->get($url('write'))->getContent());
+            file_put_contents($directory.'/preview.html', $preview->getContent());
+        }
+        $this->assertDatabaseCount('email_sends', 0);
+        Queue::assertNothingPushed();
+        self::assertSame(7, $user->fresh()->credit_balance);
+        $payload = ['preview' => $preview->viewData('token')];
+        $this->post(route('admin.users.send', $admin), $payload)->assertForbidden();
+        $this->post($url('send'), ['preview'=>'invalid'])->assertStatus(422);
+        for ($i = 0; $i < 2; $i++) {
+            $this->post($url('send'), $payload + ['amount'=>500])->assertRedirect();
+        }
+        $this->assertDatabaseCount('email_sends', 1);
+        $this->assertDatabaseCount('credit_transactions', 1);
+        self::assertSame(11, $user->fresh()->credit_balance);
+        Queue::assertPushed(\App\Jobs\SendUserEmail::class, 1);
+        $job = Queue::pushed(\App\Jobs\SendUserEmail::class)->first();
+        $job->handle();
+        $job->handle();
+        \Illuminate\Support\Facades\Mail::assertSentCount(1);
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\ShrangTransactionalMail::class, function ($mail) use ($user, $data) {
+            self::assertStringContainsString(e($data['body']), $mail->render());
+            self::assertStringNotContainsString('Private Staff', $mail->render());
+            return $mail->hasTo($user->email) && $mail->hasReplyTo('support@shrang.com') && $mail->subjectLine === $data['subject'];
+        });
+        $this->get($url('show').'?section=emails')->assertOk()->assertSee($data['body'])->assertSee('4 credits added');
+        self::assertSame('sent', AuditLog::findOrFail($job->auditId)->after['status']);
+    }
+
+    public function test_manual_mail_failure_and_late_suppression_never_resend(): void
+    {
+        (require database_path('migrations/2026_12_12_050000_create_reminders.php'))->up();
+        Queue::fake();
+        \Illuminate\Support\Facades\Mail::fake();
+        $admin = $this->user('admin', 'Owner', true, true);
+        $user = $this->user('user', 'Reader', true, true);
+        $this->actingAs($admin);
+        foreach (['failed','blocked'] as $status) {
+            $preview = $this->post(route('admin.users.preview', $user), ['subject'=>'Hello', 'body'=>'Test'])->assertOk();
+            $this->post(route('admin.users.send', $user), ['preview'=>$preview->viewData('token')])->assertRedirect();
+            $job = Queue::pushed(\App\Jobs\SendUserEmail::class)->last();
+            if ($status === 'failed') {
+                $job->failed(new \RuntimeException);
+            } else {
+                DB::table('email_sends')->where('id', AuditLog::findOrFail($job->auditId)->after['send_id'])->update(['bounced_at'=>now()]);
+            }
+            $job->handle();
+            self::assertSame($status, AuditLog::findOrFail($job->auditId)->after['status']);
+        }
+        $this->get(route('admin.users.write', $user))->assertSee(__('admin_email.blocked'))->assertDontSee('name="subject"', false);
+        $this->get(route('admin.users.show', [$user,'section'=>'emails']))->assertSee(__('admin_email.failed'))->assertSee(__('admin_email.bounced'));
+        \Illuminate\Support\Facades\Mail::assertNothingSent();
+        $this->assertDatabaseCount('credit_transactions', 0);
+    }
     private function user(string $role, string $name, bool $active, bool $verified, int $credits = 0): User
     {
         $user = User::query()->create([
