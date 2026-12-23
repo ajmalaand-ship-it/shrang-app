@@ -38,7 +38,8 @@ class Reminders
         $s = DB::table('reminder_settings')->when($lock, fn ($q) => $q->lockForUpdate())->firstOrFail();
         $s->we_miss_you_cap = min(self::MAX_MISS_YOU, (int) (AdminSetting::where('key', self::MISS_YOU_CAP_KEY)->value('value') ?? self::MAX_MISS_YOU));
         $s->texts = json_decode($s->texts, true);
-        $s->enabled = json_decode($s->enabled, true);
+        // Retain the verification template and history, including old signed links.
+        $s->enabled = array_values(array_diff(json_decode($s->enabled, true), ['verify_reminder']));
 
         return $s;
     }
@@ -52,6 +53,47 @@ class Reminders
     {
         return DB::table('email_sends')->where('recipient', self::hash($u->email))->whereNotNull('bounced_at')->exists()
             || DB::table('email_suppressions')->whereIn('identity', [$u->id, self::hash($u->email)])->exists();
+    }
+
+    public static function marketingAddress(): ?string
+    {
+        $address = config('mail.marketing.address');
+
+        return is_string($address)
+            && filter_var($address, FILTER_VALIDATE_EMAIL)
+            && ! in_array(strtolower($address), ['noreply@shrang.com', 'support@shrang.com', strtolower((string) config('mail.from.address'))], true)
+            ? $address : null;
+    }
+
+    public static function senderReady(): bool
+    {
+        return config('mail.marketing.ready') === true && self::marketingAddress() !== null;
+    }
+
+    // Repeat consent and account checks after rendering, immediately before transport.
+    public static function mayDeliver(string $email, string $type, bool $sample, string $id): bool
+    {
+        $s = self::settings();
+        if (! self::senderReady() || ! filled($s->address) || $type === 'verify_reminder'
+            || ! in_array($type, self::TYPES, true) || app(MailReputation::class)->unsafe()) {
+            return false;
+        }
+        $reservation = DB::table('email_sends')->where('id', $id)->whereNull('sent_at')
+            ->where('type', $sample ? 'preview' : $type)->where('recipient', self::hash($email))->first();
+        $user = $reservation ? User::find($reservation->user_id) : null;
+        if (! $user || self::hash($user->email) !== $reservation->recipient || ! $user->hasVerifiedEmail()
+            || ! $user->is_active || self::blocked($user)) {
+            return false;
+        }
+
+        return $sample ? $user->isAdmin()
+            : $s->sending_enabled && in_array($type, $s->enabled, true) && ! self::excludedAccount($user);
+    }
+
+    public static function excludedAccount(User $u): bool
+    {
+        return ! $u->is_active || $u->is_test || $u->role !== 'user'
+            || in_array(strtolower(trim($u->email)), self::EXCLUDED, true);
     }
 
     private static function configured(): bool
@@ -90,7 +132,14 @@ class Reminders
     private function cohort(User $u, string $type): ?array
     {
         $created = $u->created_at;
-        if (! $created || (! $u->hasVerifiedEmail() && $type !== 'verify_reminder')) {
+        // Historical eligibility only. users() and reserve() disable all dispatch.
+        if ($type === 'verify_reminder') {
+            return $created && ! $u->hasVerifiedEmail() && $created->betweenIncluded(now()->subDays(30), now()->subDay())
+                ? ['signup', $created] : null;
+        }
+        // Google signup also verifies the email. A linked Google ID survives an
+        // address change and cannot establish ownership of the new address.
+        if (! $created || ! $u->hasVerifiedEmail()) {
             return null;
         }
         if ($type === 'we_miss_you') {
@@ -115,10 +164,7 @@ class Reminders
         if ($created < now()->subDays(30)) {
             return null;
         }
-        if ($type === 'verify_reminder' && ! $u->hasVerifiedEmail() && $created <= now()->subDay()) {
-            return ['signup', $created];
-        }
-        if ($type === 'first_song' && $u->hasVerifiedEmail() && $created <= now()->subDays(2)
+        if ($type === 'first_song' && $created <= now()->subDays(2)
             && ! GenerationJob::whereUserId($u->id)->whereJobClass(GenerateSongJob::class)->whereStatus('done')->exists()) {
             return ['signup', $created];
         }
@@ -128,7 +174,7 @@ class Reminders
 
     private function exclusion(User $u, string $type, object $s, ?array $index = null): ?string
     {
-        if (! $u->is_active || $u->is_test || $u->role !== 'user' || in_array(strtolower(trim($u->email)), self::EXCLUDED)) {
+        if (self::excludedAccount($u)) {
             return 'excluded';
         }
         $blocked = $index === null ? self::blocked($u)
@@ -136,7 +182,7 @@ class Reminders
         if ($blocked) {
             return 'blocked';
         }
-        if (in_array($type, ['unfinished_purchase', 'we_miss_you']) && ! filled($s->address)) {
+        if (! filled($s->address)) {
             return 'postal';
         }
         if ($index !== null) {
@@ -217,6 +263,9 @@ class Reminders
 
     private function users(string $type): iterable
     {
+        if ($type === 'verify_reminder') {
+            return [];
+        }
         $users = User::query();
         if ($type === 'unfinished_purchase') {
             $users->whereIn('id', PaymentOrder::select('user_id')->where('created_at', '>=', now()->subDays(30)));
@@ -267,7 +316,7 @@ class Reminders
                 }
                 $reason = $this->exclusion($u, $type, $s);
                 if (! $reason) {
-                    $valid = $s->sending_enabled && in_array($type, $s->enabled, true)
+                    $valid = self::senderReady() && $s->sending_enabled && in_array($type, $s->enabled, true)
                         ? $this->canReceive($u->email) : $this->addresses->valid($u->email);
                     $checks[self::hash($u->email)] = $valid;
                     if (! $valid) {
@@ -278,7 +327,7 @@ class Reminders
                     $runs[$type]['eligible']++;
                     if (! $s->sending_enabled || ! in_array($type, $s->enabled, true)) {
                         $reason = 'paused';
-                    } elseif (! self::configured()) {
+                    } elseif (! self::senderReady() || ! self::configured()) {
                         $reason = 'configuration';
                     }
                 }
@@ -316,15 +365,22 @@ class Reminders
 
     public function reserve(SendReminder $job): ?array
     {
+        $marketing = in_array($job->type, self::TYPES, true);
+        if ($job->type === 'verify_reminder' || ($marketing && ! self::senderReady())) {
+            return null;
+        }
         $u = User::find($job->user);
         if (! $u || (! $job->preview && ! self::configured()) || self::hash($u->email) !== $job->recipient || ! $this->canReceive($u->email)) {
             return null;
         }
 
-        return DB::transaction(function () use ($job) {
+        return DB::transaction(function () use ($job, $marketing) {
             $s = self::settings(true);
             $u = $job->type === 'we_miss_you' ? $this->activityQuery()->find($job->user) : User::find($job->user);
             if (! $u || self::hash($u->email) !== $job->recipient || self::blocked($u)) {
+                return null;
+            }
+            if ($marketing && (! filled($s->address) || ! $u->hasVerifiedEmail() || app(MailReputation::class)->unsafe())) {
                 return null;
             }
             $id = (string) Str::uuid();
@@ -334,7 +390,7 @@ class Reminders
                 }
                 DB::table('email_sends')->insert(['id' => $id, 'user_id' => $u->id, 'type' => 'preview', 'reference' => $id, 'recipient' => $job->recipient, 'reserved_at' => now()]);
             } else {
-                if (app(MailReputation::class)->unsafe() || $this->due($u, $job->type, $s) !== $job->reference) {
+                if (! $marketing || $this->due($u, $job->type, $s) !== $job->reference) {
                     return null;
                 }
                 // The settings row is locked, so competing workers cannot claim the same last slot.

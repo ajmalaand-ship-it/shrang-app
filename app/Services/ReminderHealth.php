@@ -21,7 +21,7 @@ final class ReminderHealth
     public function check(): void
     {
         $s = Reminders::settings();
-        if (! $s->sending_enabled || ! $s->enabled || ! $s->cutoff || now()->subDay()->lt($s->cutoff)) {
+        if (! Reminders::senderReady() || ! $s->sending_enabled || ! $s->enabled || ! $s->cutoff || now()->subDay()->lt($s->cutoff)) {
             return;
         }
         $owner = app(OwnerAlertRecipient::class)->current();

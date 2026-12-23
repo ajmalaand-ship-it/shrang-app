@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'marketing' => [
+        'address' => env('MARKETING_FROM_ADDRESS', 'hello@news.shrang.com'),
+        'ready' => env('MARKETING_SENDER_READY', false),
+    ],
+
 
     /*
     |--------------------------------------------------------------------------

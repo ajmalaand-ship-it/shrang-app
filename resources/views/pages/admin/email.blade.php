@@ -31,20 +31,24 @@
     @csrf
     <input type="hidden" name="language" value="{{ $lang }}">
     <div class="em-overview">
-        <section class="sh-card em-control {{ $settings->sending_enabled?'active':'' }}">
+        @php($ready = \App\Services\Reminders::senderReady())
+        <section class="sh-card em-control {{ $ready && $settings->sending_enabled?'active':'' }}">
+            <p>{{ __('email_admin.'.($ready ? 'ready' : 'not_ready')) }} <bdi>{{ config('mail.marketing.address') }}</bdi></p>
             <label class="em-line">
-                <strong>{{ __('email_admin.'.($settings->sending_enabled?'on':'paused')) }}</strong>
-                <input name="sending_enabled" aria-label="{{ __('reminders.global') }}" class="em-switch master" role="switch" type="checkbox" value="1" @checked($settings->sending_enabled) @disabled(!$tested && !$settings->sending_enabled)>
+                <strong>{{ __('email_admin.'.($ready && $settings->sending_enabled?'on':'paused')) }}</strong>
+                <input name="sending_enabled" aria-label="{{ __('reminders.global') }}" class="em-switch master" role="switch" type="checkbox" value="1" @checked($settings->sending_enabled) @disabled((!$tested || !$ready) && !$settings->sending_enabled)>
             </label>
-            @if(!$tested && !$settings->sending_enabled)<p id="email-test-help">{{ __('reminders.test_first') }}</p>@endif
-            <div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px">
+            @if($ready && !$tested && !$settings->sending_enabled)<p id="email-test-help">{{ __('reminders.test_first') }}</p>@endif
+            <div style="display:grid;gap:4px;font-size:14px">
                 <span>{{ __('email_admin.last_week') }}</span>
                 @foreach($reputation as $label => $metric)
-                    <span style="color:{{ ['green'=>'#82e3ae','amber'=>'#ffca68','red'=>'#ff8989'][$metric['color']] }}">
-                        {{ __('reminders.'.$label) }} <bdi dir="ltr">{{ $metric['value'] }}</bdi>
+                    <span style="color:{{ ['info'=>'inherit','green'=>'#82e3ae','amber'=>'#ffca68','red'=>'#ff8989'][$metric['color']] }}">
+                        {{ __('email_admin.'.$label) }} <bdi dir="ltr">{{ $metric['value'] }}</bdi>
                     </span>
                 @endforeach
             </div>
+            <p>{{ __('email_admin.stop_rule') }}</p>
+            <p>{{ __('email_admin.retired') }}</p>
             <p class="sh-text-muted">{{ __('email_admin.undeliverable') }} · <bdi dir="ltr">{{ $undeliverable }}</bdi></p>
             <div class="em-settings">
                 <label>{{ __('reminders.cap') }}<input class="sh-input" required type="number" name="cap" aria-describedby="daily-limit-note" min="0" max="100000" value="{{ old('cap',$settings->cap) }}"></label>
@@ -99,14 +103,14 @@
             <header class="em-line">
                 <div class="em-title"><h2 id="em-title">{{ __('email_admin.verify_reminder') }}</h2><span id="em-pill"></span>
                     @foreach($types as $type)
-                        <input class="em-switch" data-toggle="{{ $type }}" aria-label="{{ __('email_admin.'.$type) }}" type="checkbox" role="switch" name="enabled[]" value="{{ $type }}" @checked(in_array($type,old('enabled',$settings->enabled))) @if(!$loop->first) hidden @endif>
+                        <input class="em-switch" data-toggle="{{ $type }}" aria-label="{{ __('email_admin.'.$type) }}" type="checkbox" role="switch" name="enabled[]" value="{{ $type }}" @disabled($type==='verify_reminder') @checked($type!=='verify_reminder' && in_array($type,old('enabled',$settings->enabled))) @if(!$loop->first) hidden @endif>
                     @endforeach
                     <label class="em-line" id="em-away-limit" hidden>{{ __('email_admin.max_per_day') }}
                         <input class="sh-input" style="width:5rem;padding:5px 8px" type="number" required min="0"
                             max="{{ \App\Services\Reminders::MAX_MISS_YOU }}" name="we_miss_you_cap" value="{{ old('we_miss_you_cap', $settings->we_miss_you_cap) }}">
                     </label>
                 </div>
-                <button class="sh-btn sh-btn--primary" type="submit" name="preview" id="em-test" value="verify_reminder">{{ __('email_admin.test') }}</button>
+                <button class="sh-btn sh-btn--primary" type="submit" name="preview" id="em-test" disabled value="verify_reminder">{{ __('email_admin.test') }}</button>
             </header>
             @if(is_string(request()->query('test')) && \Illuminate\Support\Str::isUuid(request()->query('test')))
                 <p role="status" id="email-result" data-status="{{ route('admin.email.result',request()->query('test')) }}">{{ __('email_admin.sending') }}</p>

@@ -1,9 +1,16 @@
 <?php
 
 return [
+    'not_ready' => 'The marketing sender is off. No marketing emails or marketing tests can go out. Vital emails still work.',
+    'ready' => 'The marketing sender is ready.',
+    'retired' => 'Verification reminders are off. Initial verification and requested resends still work.',
+    'bounce_rate' => 'Marketing bounces',
+    'all_bounces' => 'All email bounces (information only)',
+    'complaint_rate' => 'Marketing spam complaints',
+    'stop_rule' => 'Marketing pauses above 3% with at least 3 bounces in 7 days, or after one marketing spam complaint. Only an admin can restart it.',
     'undeliverable' => 'Undeliverable addresses (hard or repeated transient bounces)',
     'max_per_day' => 'Max per day:',
-    'shared_cap' => 'Shared by the 4 reminders only. New-user reminders go first. Vital account emails are never limited.',
+    'shared_cap' => 'Shared by the 3 marketing reminders. First song goes first. Vital account emails are never limited.',
     'failure' => 'Vital email delivery failed',
     'alert'=>'Shrang reminders need attention',
     'stalled'=>'Eligible accounts today · :count. No reminders sent in the past 24 hours.',
@@ -39,7 +46,7 @@ return [
     'purchase_fields' => ['Subject', 'Credits and balance', 'First purchase only', 'Help heading', 'Button', 'Support heading', 'Support message', 'Receipt link'],
     'when' => [
         'purchase-thanks' => 'After each paid credit purchase',
-        'verify_reminder' => '24h after signup if unverified',
+        'verify_reminder' => 'Off · history only',
         'first_song' => '2 days after signup without a song',
         'unfinished_purchase' => '24h after an unpaid checkout',
         'we_miss_you' => 'After 30 days away with credits',

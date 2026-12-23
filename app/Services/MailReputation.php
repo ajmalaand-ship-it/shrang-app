@@ -72,6 +72,14 @@ final class MailReputation
     public static function filterRecipients(MessageSending $event): ?bool
     {
         $mail = $event->message;
+        if (($event->data['__laravel_mailable'] ?? null) === \App\Mail\ReminderMail::class) {
+            $data = $event->data['contentData'];
+            if (count($mail->getTo()) !== 1 || $mail->getCc() || $mail->getBcc()
+                || count($mail->getFrom()) !== 1 || $mail->getFrom()[0]->getAddress() !== config('mail.marketing.address')
+                || ! Reminders::mayDeliver($mail->getTo()[0]->getAddress(), $data['type'], $data['isSample'], $data['id'] ?? '')) {
+                return false;
+            }
+        }
         $groups = ['To' => $mail->getTo(), 'Cc' => $mail->getCc(), 'Bcc' => $mail->getBcc()];
         $hash = static fn ($address) => Reminders::hash($address->getAddress());
         $blocked = self::blockedHashes(array_map($hash, array_merge(...array_values($groups))));
@@ -100,20 +108,45 @@ final class MailReputation
         return array_filter($messages, fn ($row) => $row['sent'] >= $since);
     }
 
+    private function marketing(array $messages): array
+    {
+        $address = Reminders::marketingAddress();
+        if (! $address) {
+            return [];
+        }
+        $sender = Reminders::hash($address);
+
+        return array_filter($messages, fn ($row) => ($row['sender'] ?? null) === $sender);
+    }
+
+    private function high(array $messages): bool
+    {
+        $bounces = count(array_column($messages, 'email.bounced'));
+
+        return $bounces >= 3 && $bounces * 100 > count($messages) * 3;
+    }
+
     public function metrics(): array
     {
         $messages = $this->recent($this->state->read(self::FILE)['messages'] ?? []);
+        $all = $messages;
+        $messages = $this->marketing($all);
         $total = count($messages);
         $rates = [];
         foreach (['bounce_rate' => 'email.bounced', 'complaint_rate' => 'email.complained'] as $key => $event) {
             $count = count(array_column($messages, $event));
             $percent = $total ? 100 * $count / $total : 0;
-            $danger = $key === 'bounce_rate' ? $percent > 3 : $count > 0;
+            $danger = $key === 'bounce_rate' ? $this->high($messages) : $count > 0;
             $rates[$key] = [
                 'value' => $total ? number_format($percent, 2).'%' : '—',
                 'color' => $danger ? 'red' : (! $total || $percent >= 2 ? 'amber' : 'green'),
             ];
         }
+
+        $rates['all_bounces'] = [
+            'value' => $all ? number_format(100 * count(array_column($all, 'email.bounced')) / count($all), 2).'%' : '—',
+            'color' => 'info',
+        ];
 
         return $rates;
     }
@@ -124,9 +157,9 @@ final class MailReputation
     }
 
     // The settings row serializes webhook, hourly and Admin changes. Only hashes and timestamps go to disk.
-    public function record(?string $id = null, ?string $event = null, ?string $created = null): void
+    public function record(?string $id = null, ?string $event = null, ?string $created = null, ?string $from = null): void
     {
-        $reason = DB::transaction(function () use ($id, $event, $created) {
+        $reason = DB::transaction(function () use ($id, $event, $created, $from) {
             $settings = Reminders::settings(true);
             $data = $this->state->read(self::FILE);
             $messages = $data['messages'] ?? [];
@@ -135,12 +168,18 @@ final class MailReputation
                 $key = hash('sha256', $id);
                 $time = $created ? min(now()->timestamp, Carbon::parse($created)->timestamp) : now()->timestamp;
                 $messages[$key]['sent'] = min($messages[$key]['sent'] ?? $time, $time);
-                $complaint = $event === 'email.complained' && ! isset($messages[$key][$event]);
+                $wasComplaint = isset($messages[$key]['email.complained'], $messages[$key]['sender']);
+                if ($from && preg_match('/(?:^|<)([^<>\s]+@[^<>\s]+)>?$/D', trim($from), $match)) {
+                    $messages[$key]['sender'] ??= Reminders::hash($match[1]);
+                }
                 $messages[$key][$event] ??= now()->timestamp;
+                $complaint = ! $wasComplaint && isset($messages[$key]['email.complained'])
+                    && $this->marketing([$messages[$key]]) !== [];
             }
             $messages = $this->recent($messages);
-            $high = count(array_column($messages, 'email.bounced')) * 100 > count($messages) * 3;
-            $pause = $high || $complaint || array_column($messages, 'email.complained');
+            $marketing = $this->marketing($messages);
+            $high = $this->high($marketing);
+            $pause = $high || $complaint || array_column($marketing, 'email.complained');
             if ($pause && $settings->sending_enabled) {
                 DB::table('reminder_settings')->where('id', 1)->update(['sending_enabled' => false]);
             }

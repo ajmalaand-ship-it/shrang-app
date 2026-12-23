@@ -59,6 +59,9 @@ class SendReminder implements ShouldQueue
                 throw new \RuntimeException('No acceptance receipt');
             }
             DB::table('email_sends')->where('id', $id)->update(['provider_id' => $provider, 'sent_at' => now()]);
+            if ($provider && $mail instanceof \App\Mail\ReminderMail) {
+                app(\App\Services\MailReputation::class)->record($provider, 'email.sent', null, config('mail.marketing.address'));
+            }
             $this->result('accepted');
         } catch (\Throwable $e) {
             $this->failed($e);

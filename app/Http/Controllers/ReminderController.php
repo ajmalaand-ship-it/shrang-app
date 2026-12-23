@@ -74,9 +74,17 @@ class ReminderController extends Controller
             'purchase.*' => ['required', 'string', 'max:500'],
             'purchase.0' => ['sometimes', 'required', 'string', 'max:150', 'not_regex:/[\r\n]/'],
         ])['purchase'] ?? null;
-        $enabled = $d['enabled'] ?? [];
+        $enabled = array_values(array_diff($d['enabled'] ?? [], ['verify_reminder']));
+        $preview = $d['preview'] ?? null;
+        if ($preview === 'verify_reminder') {
+            throw ValidationException::withMessages(['preview' => __('email_admin.retired')]);
+        }
+        $marketingPreview = in_array($preview, Reminders::TYPES, true);
         $sending = $r->boolean('sending_enabled');
-        if (array_intersect($enabled, ['unfinished_purchase', 'we_miss_you'])) {
+        if (($marketingPreview || (! $preview && $sending)) && ! Reminders::senderReady()) {
+            throw ValidationException::withMessages(['sending_enabled' => __('email_admin.not_ready')]);
+        }
+        if ($marketingPreview || ($enabled && $sending && ! $preview) || array_intersect($enabled, ['unfinished_purchase', 'we_miss_you'])) {
             $r->validate(['address' => 'required|string|min:8']);
         }
         DB::transaction(function () use ($d, $enabled, $sending, $r, $purchase) {
@@ -94,7 +102,7 @@ class ReminderController extends Controller
                 throw ValidationException::withMessages(['sending_enabled' => __('reminders.test_first')]);
             }
             if ($sending && app(MailReputation::class)->unsafe()) {
-                throw ValidationException::withMessages(['sending_enabled' => __('reminders.bounce_rate').' / '.__('reminders.complaint_rate')]);
+                throw ValidationException::withMessages(['sending_enabled' => __('email_admin.bounce_rate').' / '.__('email_admin.complaint_rate')]);
             }
             if (isset($d['we_miss_you_cap'])) {
                 AdminSetting::updateOrCreate(['key' => Reminders::MISS_YOU_CAP_KEY], [
@@ -179,7 +187,7 @@ class ReminderController extends Controller
         }
 
         if (in_array($event, ['email.sent', 'email.delivered', 'email.bounced', 'email.complained'], true)) {
-            app(MailReputation::class)->record($id, $event, $r->json('data.created_at'));
+            app(MailReputation::class)->record($id, $event, $r->json('data.created_at'), $r->json('data.from'));
         }
 
         return response()->noContent();

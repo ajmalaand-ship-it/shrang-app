@@ -23,6 +23,6 @@ class ReminderMail extends Mailable
 
     public function build(): self
     {
-        return $this->from('support@shrang.com', $this->contentData['profile']['brand'])->subject((($this->contentData['isSample'] ?? false) ? '['.__('reminders.sample', [], $this->contentData['lang']).'] ' : '').$this->contentData['title'])->view('emails.reminder', $this->contentData);
+        return $this->from(\App\Services\Reminders::marketingAddress() ?? 'disabled@invalid.invalid', 'Shrang')->replyTo('support@shrang.com')->subject((($this->contentData['isSample'] ?? false) ? '['.__('reminders.sample', [], $this->contentData['lang']).'] ' : '').$this->contentData['title'])->view('emails.reminder', $this->contentData);
     }
 }

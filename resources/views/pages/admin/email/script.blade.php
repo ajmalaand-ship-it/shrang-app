@@ -3,6 +3,7 @@
     const form = document.getElementById('maildesk');
     const get = selector => form.querySelector(selector);
     const all = selector => [...form.querySelectorAll(selector)];
+    const ready = @json($ready);
     const examples = {{ Js::from($examples) }};
     const stats = {{ Js::from($stats) }};
     const labels = {{ Js::from(__('email_admin')) }};
@@ -97,6 +98,7 @@
         all('[data-select]').forEach(el=>el.setAttribute('aria-current',String(el===row)));
         get('#em-title').textContent=row.querySelector('strong').textContent;
         get('#em-test').value=type;
+        get('#em-test').disabled=type==='verify_reminder' || (!ready && !!get('[data-toggle="'+type+'"]'));
         get('#em-actions button').name = type === 'purchase-thanks' ? 'save_purchase' : '';
         get('#em-actions button').value = '1';
         all('[data-toggle]').forEach(el=>el.hidden=el.dataset.toggle!==type);
@@ -171,7 +173,7 @@
                 result.className=data.ok?'success':'error';
                 if(data.ok){
                     document.getElementById('email-test-help')?.remove();
-                    get('[name=sending_enabled]').disabled=false;
+                    if (ready) get('[name=sending_enabled]').disabled=false;
                 }
                 return;
             }
