@@ -36,6 +36,8 @@ final class CreateV2Test extends TestCase
         $settings->set(AdminSettingsService::CREATE_V2_KEY, 1);
         $settings->set('credit_cost_bed', 6);
         \App\Models\CreditPackage::create(['name'=>'Small', 'credits'=>90, 'price_cents'=>425, 'currency'=>'USD', 'is_active'=>true]);
+        \App\Models\CreditPackage::create(['name'=>'Starter', 'credits'=>120, 'price_cents'=>500, 'currency'=>'USD', 'is_active'=>true]);
+        \App\Models\CreditPackage::create(['name'=>'Creator', 'credits'=>200, 'price_cents'=>800, 'currency'=>'USD', 'is_active'=>true]);
         $settings->set('auto_cover_enabled', 1);
         foreach (array_keys(config('interface.locales')) as $locale) {
             $labels = require lang_path($locale.'/steps.php');
@@ -72,6 +74,7 @@ final class CreateV2Test extends TestCase
                 }
                 self::assertNotSame($labels['style_descriptions']['ar']['pop'], $labels['style_descriptions']['fa_af']['modern_pop']);
                 $response->assertSee('data-action-line', false);
+                self::assertSame(3, substr_count($response->getContent(), 'class="offer-pack"'));
                 if ($directory = getenv('SHRANG_WIZARD_BROWSER_DIR')) {
                     file_put_contents("$directory/$key-$locale.html", $response->getContent());
                     if ($key === 'steps') file_put_contents("$directory/bed-$locale.html", $this->get(route('create',['mode'=>'bed']))->assertOk()->getContent());
