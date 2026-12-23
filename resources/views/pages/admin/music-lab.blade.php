@@ -2,11 +2,9 @@
 @section('title', __('admin_nav.music_lab'))
 @section('content')
 <a class="sh-btn" href="{{ route('admin.narration') }}">{{ __('narration.name') }}</a>
-<a class="sh-btn" href="{{ route('admin.music-lab.compare') }}">{{ __('comparison.title') }}</a>
 @php
     $links = [
         'lab_new' => route('admin.music-lab.index'),
-        'lab_voice' => route('admin.music-lab.index', ['section' => 'lab_voice']),
         'lab_library' => route('admin.music-lab.index', ['section' => 'lab_library']),
     ];
 @endphp
@@ -34,41 +32,16 @@ form.lab-stack:not(:has(option[value="ps"]:checked)) [data-lab-group="ps"]{displ
     @if(isset($approval))
         <h3>{{ __('music_lab.check') }}</h3>
         <p dir="auto">{{ $input['title'] }}</p>
-        @if($section === 'lab_voice')
-            @if(isset($input['voice_source']))
-                <p>{{ __('music_lab.saved_voice') }}</p>
-            @else
-                <p>{{ \App\Services\AI\PoemVoice::MODEL }} · {{ __('music_lab.'.($input['text_mode'] === 'marked' ? 'with_marks' : 'written')) }}</p>
-                <pre dir="auto">{{ $input['direction'] }}</pre>
-                <pre dir="auto"><span>{{ $input['lyrics'] }}</span></pre>
-                <strong>{{ __('music_lab.voice_price', ['cost' => \App\Services\AI\PoemVoice::price(\App\Services\AI\PoemVoice::units($input)), 'seconds' => $input['seconds']]) }}</strong>
-                @if($input['text_mode'] === 'marked')<p>{{ __('music_lab.marks_extra') }}</p>@endif
-            @endif
-            @if($input['music'] === 'new')
-                <p>{{ __('music_lab.music_price', ['cost' => '$'.number_format($input['music_cost'] / 1000000, 2)]) }}</p>
-                <pre dir="auto">{{ $input['description'] }}</pre>
-            @elseif($input['music'] === 'reuse')
-                <p>{{ __('music_lab.free_music') }}</p>
-            @endif
-            @if($input['music'] !== 'none')
-                <p>{{ __('music_lab.level') }} · {{ __('music_lab.'.$input['level']) }}</p>
-                <strong>{{ __('music_lab.total', ['cost' => $cost]) }}</strong>
-            @endif
-        @else
-            <p>{{ \App\Services\AI\ElevenLabsHelper::LAB_LANGUAGES[$input['language']] }} · {{ __('music_lab.seconds', ['count' => $input['seconds']]) }}</p>
-            <p>{{ collect($input['helpers'])->map(fn ($key) => __('music_lab.'.$key))->join(' · ') ?: __('music_lab.none') }}</p>
-            @if(in_array('harakat', $input['helpers'], true))<p>{{ __('music_lab.mark_cost') }}</p>@endif
-            <strong>{{ __('music_lab.price', ['cost' => $cost]) }}</strong>
-        @endif
-        <form method="post" action="{{ route('admin.music-lab.make') }}" @if($section === 'lab_voice') onsubmit="this.hidden=true;this.nextElementSibling.hidden=false" @endif>
+        <p>{{ \App\Services\AI\ElevenLabsHelper::LAB_LANGUAGES[$input['language']] }} · {{ __('music_lab.seconds', ['count' => $input['seconds']]) }}</p>
+        <p>{{ collect($input['helpers'])->map(fn ($key) => __('music_lab.'.$key))->join(' · ') ?: __('music_lab.none') }}</p>
+        @if(in_array('harakat', $input['helpers'], true))<p>{{ __('music_lab.mark_cost') }}</p>@endif
+        <strong>{{ __('music_lab.price', ['cost' => $cost]) }}</strong>
+        <form method="post" action="{{ route('admin.music-lab.make') }}">
             @csrf
             <input type="hidden" name="approval" value="{{ $approval }}">
             <button class="sh-btn sh-btn--primary" name="confirm" value="yes">{{ __('music_lab.confirm') }}</button>
             <a class="sh-btn sh-btn--ghost" href="{{ $links[$section] }}">{{ __('music_lab.cancel') }}</a>
         </form>
-        @if($section === 'lab_voice')<p hidden role="status">{{ __('music_lab.creating') }}</p>@endif
-    @elseif($section === 'lab_voice')
-        @include('pages.admin.poem-voice')
     @elseif($section === 'lab_new')
         <form method="post" action="{{ route('admin.music-lab.review') }}" class="lab-stack">
             @csrf
@@ -102,14 +75,9 @@ form.lab-stack:not(:has(option[value="ps"]:checked)) [data-lab-group="ps"]{displ
     @else
         @isset($detail)<a href="{{ $links['lab_library'] }}">{{ __('music_lab.back') }}</a>@endisset
         @forelse($songs as $song)
-            @php($voiceTest = \App\Services\AI\PoemVoice::details($song))
             <article class="lab-stack" data-lab-status="{{ $song->status }}">
                 <h3 dir="auto">{{ $song->title }}</h3>
-                <small class="sh-text-muted">{{ $song->created_at->format('M j, Y H:i') }} @if($song->status !== 'pending') · {{ gmdate('i:s', $song->measured_seconds ?? $song->seconds) }} · {{ $voiceTest ? 'Gemini TTS' : 'ElevenLabs' }}@endif</small>
-                @if($voiceTest && $song->status !== 'pending')
-                    <strong>{{ __('music_lab.'.(($voiceTest['estimated'] ?? true) ? 'voice_estimate' : 'voice_cost'), ['cost' => $voiceTest['cost'] ?? $voiceTest['estimate']]) }}</strong>
-                    @if($voiceTest['marked'])<small>{{ __('music_lab.marks_extra') }}</small>@endif
-                @endif
+                <small class="sh-text-muted">{{ $song->created_at->format('M j, Y H:i') }} @if($song->status !== 'pending') · {{ gmdate('i:s', $song->measured_seconds ?? $song->seconds) }} · ElevenLabs @endif</small>
                 @if($song->status === 'pending' && isset($detail))
                     <p role="status" id="lab-progress">{{ __('music_lab.creating') }}</p>
                     <script type="module">
@@ -136,13 +104,6 @@ form.lab-stack:not(:has(option[value="ps"]:checked)) [data-lab-group="ps"]{displ
                     </script>
                 @elseif($song->status === 'ready')
                     <audio controls preload="none" aria-label="{{ $song->title }}" src="{{ route('admin.music-lab.audio', $song) }}"></audio>
-                    @if($voiceTest)
-                        <a href="{{ route('admin.music-lab.audio', ['song' => $song, 'download' => 1]) }}">{{ __('music_lab.download_voice') }}</a>
-                        @include('pages.admin.poem-mix-controls')
-                    @endif
-                @elseif($voiceTest && $song->status === 'failed')
-                    <p role="alert">{{ __('music_lab.'.(($voiceTest['error'] ?? null) === 'audio' ? 'failure.audio' : ($voiceTest['error'] ?? 'voice_request'))) }}
-                        {{ isset($voiceTest['http']) ? 'HTTP '.$voiceTest['http'] : '' }} {{ __('music_lab.no_retry') }}</p>
                 @elseif(in_array($song->status, ['failed', 'refused'], true))
                     @php($failure = \App\Services\AI\MusicLabFailure::forSong($song))
                     <div role="status">
@@ -160,20 +121,6 @@ form.lab-stack:not(:has(option[value="ps"]:checked)) [data-lab-group="ps"]{displ
                 @endif
                 @if($song->status === 'pending')
                     @unless(isset($detail))<a href="{{ route('admin.music-lab.show', $song) }}">{{ __('music_lab.open_voice') }}</a>@endunless
-                @elseif($voiceTest)
-                    @if(isset($voiceTest['request']))
-                        @php($sent = $voiceTest['request'])
-                        <details @if(isset($detail)) open @endif><summary>{{ __('music_lab.show') }}</summary>
-                            <p>{{ __('music_lab.model') }} · {{ $sent['model'] }}</p>
-                            <p>{{ __('music_lab.voice') }} · {{ $sent['generation_config']['speech_config'][0]['voice'] }}</p>
-                            @if(isset($voiceTest['description']))<strong>{{ __('music_lab.music_text') }}</strong><pre dir="auto">{{ $voiceTest['description'] }}</pre>@endif
-                            <strong>{{ __('music_lab.direction') }}</strong>
-                            <pre dir="auto"><span>{{ $sent['input'][0]['content'][0]['annotations'][0]['style'] }}</span></pre>
-                            <strong>{{ __('music_lab.text') }}</strong>
-                            <pre dir="auto"><span>{{ $sent['input'][0]['content'][0]['text'] }}</span></pre>
-                        </details>
-                    @endif
-                    @if(!isset($detail))<a href="{{ route('admin.music-lab.show', $song) }}">{{ __('music_lab.open_voice') }}</a>@endif
                 @elseif(isset($detail))
                     <details><summary>{{ __('music_lab.lyrics') }}</summary><pre dir="auto">{{ $song->source }}</pre></details>
                     <details open><summary>{{ __('music_lab.show') }}</summary>

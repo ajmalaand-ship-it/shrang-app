@@ -125,7 +125,7 @@ final class LivePages
             'admin.notes.edit' => AdminNote::query(),
             'admin.help.articles.edit' => HelpArticle::current(),
             'admin.support.messages.show' => SupportMessage::query(),
-            'admin.music-lab.show' => MusicLabSong::query(),
+            'admin.music-lab.show' => MusicLabSong::library(),
         ] as $name => $query) {
             if ($record = $query->first()) {
                 yield route($name, $record, false);

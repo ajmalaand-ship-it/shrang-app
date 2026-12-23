@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 23, 2026 · Retire Music lab voice tests
+
+Ajmal authorized retirement of Compare voices, Pronunciation test and Poem voice test after 5b4284a. Private rollback copies preserve the Yalda sources and old tests. Only the retired speech screens, their routes and the old lab speech submission path are removed. Song library and real recordings remain separate.
+
 ## December 23, 2026 · Private IPA comparison
 
 Ajmal authorized D (nine IPA substitutions) and E (original text) after be1939c. Both use only a 37-character short style in speech metadata. Music lab → Compare voices → Pronunciation test lists them first with Before playback. All six succeeded without retries, at $0.027396 in metered speech usage. No Shrang speech transcription service was found. Known-lyrics alignment cannot identify word changes, so no transcription calls were made. Listening remains with the owner. No public, song, dictionary or Create changes.
