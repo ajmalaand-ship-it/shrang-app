@@ -7,7 +7,7 @@ return [
         'write' => 'Write lyrics for me',
         'write_help' => 'Shrang writes a poem from your idea.',
         'have' => 'I have lyrics',
-        'have_help' => 'Paste your own poem.',
+        'have_help' => 'Type or paste your poem or lyrics.',
     ],
     'home_package_names' => [
         'Starter' => 'Starter',
@@ -686,7 +686,7 @@ return [
     // These are advisory suggestions. The selected language is a display name.
     'create_smart' => [
     'keep_idea' => 'Write anyway',
-    'placeholder' => 'Paste your poem or lyrics here',
+    'placeholder' => 'Type or paste your poem or lyrics',
     'idea' => 'This looks like an idea, not lyrics. Want Shrang to write the lyrics for you?',
     'move_idea' => 'Write it for me',
     'keep_lyrics' => 'Keep as lyrics',

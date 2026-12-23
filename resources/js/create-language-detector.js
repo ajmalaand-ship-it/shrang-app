@@ -15,6 +15,66 @@ function lyricLineWords(line, rule) {
 }
 
 // Match SongShape's estimate on the original words, before singing marks.
+// Strip non-sung tokens without fusing the words on either side of an emoji.
+const socialTokens = /(?:https?:\/\/|www\.)[^\s<>"“”]+|(?:[\p{L}\p{N}-]+\.)+(?:com|org|net|io|me|co|app|edu|gov|info|de|fr|uk|pk|af)(?![\p{L}\p{N}])(?:\/[^\s<>"“”]*)?|[#＃][\p{L}\p{M}\p{N}_\u200c]+|[@＠][\p{L}\p{M}\p{N}_\u200c]+(?:[.-][\p{L}\p{M}\p{N}_]+)*|[#*0-9]\ufe0f?\u20e3|[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\ufe0e\ufe0f]+/giu;
+function stripSocial(line) {
+    return line.replace(/(?!\u200c)[\p{Cf}\p{Cc}\u034f]/gu, c => c === '\t' ? c : '')
+        .replace(socialTokens, (token, index, source) => {
+            const punctuation = token.match(/[.,!?;:،؛؟۔。！？，)）》]+$/u)?.[0];
+            if (punctuation) return punctuation;
+            return index && /[\p{L}\p{M}\p{N}]$/u.test(source.slice(0, index))
+                && /^[\p{L}\p{N}]/u.test(source.slice(index + token.length)) ? ' ' : '';
+        });
+}
+
+export function cleanLyrics(text) {
+    const quotes = {'"':'"', "'":"'", '“':'”', '‘':'’', '«':'»', '„':'“', '「':'」', '『':'』'};
+    const outer = text.trim();
+    const end = quotes[outer[0]];
+    if (end && outer.endsWith(end) && !outer.slice(1, -1).includes(end)) text = outer.slice(1, -1);
+
+    const lines = [];
+    for (const raw of text.split(lyricLineBreak)) {
+        const plain = raw.replace(/^\s*(?:[~\x60]{3,})[a-z]*\s*$/iu, '').replace(/\x60+/gu, '');
+        let line = stripSocial(plain.replace(/^\s*#{2,}\s*/u, ''));
+        line = line.replace(/^\s*(?:(?:[*_]{2,}|#{2,}|>+|[•●◦▪‣►◆])\s*|[-*+–—]\s+|(?:\(\p{Nd}+\)|\p{Nd}+[.)、:۔])\s+)+/u, '');
+        line = line.replace(/(?:\*\*|__|##)+\s*$/u, '').trimEnd();
+        if (!/[\p{L}\p{M}\p{N}]/u.test(line)) {
+            if (!raw.trim() && lines.length && lines.at(-1)) lines.push('');
+            continue;
+        }
+        lines.push(line);
+    }
+    return lines.join('\n');
+}
+
+// A single balanced boundary is useful even if every couplet was pasted as one line.
+function middleCut(line, usual, count) {
+    const words = [...line.matchAll(/[\p{L}\p{N}][\p{L}\p{M}\p{N}\u200c]*/gu)];
+    if (words.length < 6) return null;
+    const size = letterCount(line);
+    // In a regular poem a short repeated hook is usually intentional.
+    if (count > 3 && size < 1.45 * usual && (words.length < 10 || size < 35)) return null;
+    // A paragraph or a parenthetical production note is not a pair of verses.
+    if ((count > 2 && size > 2.6 * usual) || /[():：]/u.test(line)) return null;
+    if (words.length > 20) return null;
+    const ends = [], stops = [];
+    for (let i = 3; i <= words.length - 3; i++) {
+        const gap = line.slice(words[i-1].index + words[i-1][0].length, words[i].index);
+        const cut = words[i].index - (gap.match(/\s*$/u)[0].length);
+        const left = letterCount(line.slice(0, cut));
+        if (Math.min(left, size - left) < size * .38) continue;
+        const repeated = words[i-1][0] === words.at(-1)[0] && words[i-2][0] === words.at(-2)[0];
+        const echo = line.slice(0, cut).replace(/[\p{P}\s]/gu, '') === line.slice(cut).replace(/[\p{P}\s]/gu, '');
+        if (echo && count > 2) continue;
+        if (repeated) ends.push(cut);
+        if (/^[?؟？.۔。]\s*$/u.test(gap) && !/^(?:dr|mr|mrs|ms|prof|st)$/iu.test(words[i-1][0])) stops.push(cut);
+    }
+    if (ends.length === 1) return {cut:ends[0], reason:'repeat'};
+    if (stops.length === 1 && (line.match(/[?؟？.۔。]/gu) || []).length <= 2) return {cut:stops[0], reason:'middle'};
+    return null;
+}
+
 // Match instructions in the original text. All offsets refer to the textarea, not normalized text.
 const voiceCue = /\b(?:female|male|solo|duet|powerful|soft|pashto|dari|english|urdu|persian)\s+(?:singer|vocals?|voice|singing)\b|(?:ښځینه|نارینه|ښځينه|نارينه)\s+(?:غږ|سندرغاړ)|(?:صدای|آواز|خواننده)\s*(?:زن|مرد)|(?:خاتون|مردانہ|زنانہ|عورت|مرد)\s*(?:کی )?آواز|صوت\s*(?:نسائي|رجالي|أنثوي|ذكوري)|(?:महिला|पुरुष)\s+(?:की )?(?:आवाज़?|गाय)|(?:voz|vocal)\s+(?:femenina|feminina|masculina|masculino)|voix\s+(?:féminine|masculine)|(?:frauen|männer)stimme|(?:weibliche|männliche) stimme|(?:女性|男性)(?:の声|ボーカル|歌手)|(?:여성|남성|여자|남자)\s*(?:보컬|목소리)/iu;
 const soundCues = [
@@ -54,6 +114,8 @@ function lyricRows(text) {
 }
 
 function sentenceCut(line) {
+    // Several sentences of prose do not identify one safe verse boundary.
+    if (line.split(/\s+/u).length > 32 && (line.match(/[.۔]/gu) || []).length > 1) return 0;
     const cuts = [...line.matchAll(/(\p{L}[\p{L}\p{M}]*[.۔])(?=\p{L})/gu)]
         .filter(m => !/(?:https?:|www\.|@)/iu.test(line)
             && !/^[A-Z]\.$/u.test(m[0])
@@ -82,7 +144,11 @@ function endingCut(line, endings, usual, count) {
     return cuts.size === 1 ? [...cuts][0] : 0;
 }
 
-export function lyricChecks(text) {
+function separate({value, cut}) {
+    return value.slice(0, cut) + '\n' + value.slice(cut).trimStart();
+}
+
+export function lyricChecks(text, splitSize = 0) {
     const rows = lyricRows(text);
     const sounds = [], joins = [], endings = new Map();
     for (const row of rows) {
@@ -93,17 +159,25 @@ export function lyricChecks(text) {
     }
     const sizes = rows.map(row => row.size).sort((a,b) => a-b);
     const usual = sizes[Math.floor((sizes.length - 1) / 2)] || 0;
+    // Several short, consistently paired lines are evidence even without an outlier.
+    const paired = rows.length > 3 && rows.every(row => middleCut(row.value, usual, 2));
     const regular = sizes.filter(size => Math.abs(size - usual) <= .22 * usual).length;
     for (const row of rows) {
         if (sounds.some(s => s.start === row.start) || /\[[^\]]+\]/u.test(row.value)) continue;
-        const stop = sentenceCut(row.value);
+        const middle = middleCut(row.value, usual, paired ? 2 : rows.length);
+        if (middle) {
+            joins.push({kind:'join', start:row.start, value:row.value, ...middle});
+            continue;
+        }
+        const stop = row.size > usual * 2.6 ? 0 : sentenceCut(row.value);
         const long = usual >= 7 && sizes.length >= 4 && row.size >= 1.6 * usual;
         const ending = !stop && usual && row.size >= 1.35 * usual && sizes.length >= 4
             ? endingCut(row.value, endings, usual, sizes.length) : 0;
         const outlier = long && regular >= (sizes.length - 1) * .9 && usual <= 65 && row.size <= usual * 2.4
             && row.size > sizes.at(-2) * 1.25 && (sizes.length % 2 || regular === sizes.length - 1)
             && !rows.some(other => other !== row && other.value === row.value);
-        if (stop || ending || outlier) joins.push({kind:'join', start:row.start, value:row.value, cut:stop || ending, reason:stop ? 'stop' : ending ? 'ending' : 'length'});
+        const double = splitSize && row.size >= 1.6 * splitSize && row.size <= 2.4 * splitSize;
+        if (stop || ending || outlier || double) joins.push({kind:'join', start:row.start, value:row.value, cut:stop || ending, reason:stop ? 'stop' : ending ? 'ending' : 'length'});
     }
     return [...sounds, ...joins];
 }
@@ -476,8 +550,9 @@ function initCreateV2(root) {
     }
     let originalDraft = oldFields.includes('lyrics') ? null : saved.originalDraft;
     let alternateLyrics = oldFields.includes('lyrics') ? null : saved.alternateLyrics;
+    let keepFormatting = !oldFields.includes('lyrics') && saved.keepFormatting === true;
     function state() {
-        const result = {step: currentStep, furthest: furthestStep, language: selectedLanguage(), style: style.value, voice: selectedVoice(), lengths, lyricsTab, alternateLyrics, originalDraft, lyricsTopic: topic?.value || '', written, bedMode, bed: {}};
+        const result = {step: currentStep, furthest: furthestStep, language: selectedLanguage(), style: style.value, voice: selectedVoice(), lengths, lyricsTab, keepFormatting, alternateLyrics, originalDraft, lyricsTopic: topic?.value || '', written, bedMode, bed: {}};
         fields.forEach(name => { if (field(name)) result[name] = field(name).value; });
         ['purpose', 'mood', 'description', 'language', 'title'].forEach(name => { result.bed[name] = bed.querySelector(`[name="${name}"]`).value; });
         return result;
@@ -605,27 +680,75 @@ function initCreateV2(root) {
         go(6);
     });
 
+    const cleanNote = root.querySelector('#create-v2-cleaned');
+    let pasted = null;
+    let splitSize = 0;
+
+    function changedLyrics() {
+        checkPanel.hidden = true;
+        originalDraft = null;
+        keptIssues.clear();
+        splitSize = 0;
+        updateLyrics();
+        updateSuggestions();
+        persist();
+    }
+    lyrics.addEventListener('paste', event => {
+        if (!event.clipboardData || lyricsTab !== 'have') return;
+        const incoming = event.clipboardData.getData('text/plain');
+        if (!incoming) return;
+        event.preventDefault();
+        const start = lyrics.selectionStart;
+        const original = lyrics.value.slice(0, start) + incoming + lyrics.value.slice(lyrics.selectionEnd);
+        const clean = cleanLyrics(original);
+        keepFormatting = false;
+        pasted = original === clean ? null : original;
+        cleanNote.hidden = pasted === null;
+        lyrics.value = clean;
+        const caret = cleanLyrics(original.slice(0, start + incoming.length)).length;
+        lyrics.setSelectionRange(caret, caret);
+        changedLyrics();
+    });
+    cleanNote.querySelector('button').addEventListener('click', () => {
+        if (pasted === null) return;
+        lyrics.value = pasted;
+        pasted = null;
+        keepFormatting = true;
+        cleanNote.hidden = true;
+        changedLyrics();
+        lyrics.focus();
+    });
+
     function checkLyrics() {
         if (lyricsTab !== 'have' || written) return false;
+        if (!keepFormatting) {
+            const clean = cleanLyrics(lyrics.value);
+            if (clean !== lyrics.value) {
+                lyrics.value = clean;
+                changedLyrics();
+            }
+        }
         const text = lyrics.value;
         if (text !== checkedText) {
-            issues = lyricChecks(text);
+            issues = lyricChecks(text, splitSize);
             checkedText = text;
         }
-        const issue = issues.find(item => !keptIssues.has(item.kind + item.value));
-        if (!issue) return false;
-        const {kind, start, value, cut} = issue;
+        const pending = issues.filter(item => !keptIssues.has(item.kind + item.value));
+        if (!pending.length) return false;
+        const {kind, start, value} = pending[0];
         const sound = kind === 'sound';
+        const splits = sound ? [] : pending.filter(item => item.cut);
+        const group = sound ? [pending[0]] : splits.length ? splits : pending;
         const description = direction.value + (direction.value ? ' ' : '') + value;
         const over = sound && description.length > direction.maxLength;
         checkPanel.querySelector('small').hidden = !over;
-        checkPanel.querySelector('p').textContent = sound ? checkCopy.sound : cut ? checkCopy.joined : checkCopy.manual;
-        checkPanel.querySelector('mark').textContent = cut ? value.slice(0, cut) + '\n' + value.slice(cut) : value;
-        accept.textContent = sound ? checkCopy.move : cut ? checkCopy.separate : checkCopy.edit;
+        checkPanel.querySelector('p').textContent = sound ? checkCopy.sound : splits.length ? checkCopy.joined : checkCopy.manual;
+        checkPanel.querySelector('mark').textContent = group.map(item => item.cut ? separate(item) : item.value).join('\n\n');
+        accept.textContent = sound ? checkCopy.move : splits.length ? checkCopy.separate : checkCopy.edit;
         accept.disabled = over;
         keep.textContent = sound ? checkCopy.keep : checkCopy.correct;
         keep.onclick = () => {
-            keptIssues.add(kind + value);
+            for (const item of group) keptIssues.add(item.kind + item.value);
             updateSuggestions();
             checkPanel.hidden = true;
             nextButton.click();
@@ -633,7 +756,7 @@ function initCreateV2(root) {
         accept.onclick = () => {
             checkPanel.hidden = true;
             if (lyrics.value !== text) return;
-            if (!sound && !cut) {
+            if (!sound && !splits.length) {
                 updateSuggestions();
                 lyrics.focus();
                 lyrics.setSelectionRange(start, start + value.length);
@@ -644,8 +767,16 @@ function initCreateV2(root) {
                 lyrics.value = text.slice(0, start) + text.slice(start + value.length).replace(/^[ \t]*\n/, '');
                 direction.dispatchEvent(new Event('input', {bubbles:true}));
             } else {
-                lyrics.value = text.slice(0, start + cut) + '\n' + text.slice(start + cut);
+                // Replace from the end so offsets always point into the reviewed text.
+                let result = text;
+                for (const item of splits.reverse()) {
+                    result = result.slice(0, item.start) + separate(item) + result.slice(item.start + item.value.length);
+                }
+                lyrics.value = result;
+                splitSize = letterCount(splits[0].value) / 2;
             }
+            cleanNote.hidden = true;
+            pasted = null;
             originalDraft = null;
             updateSuggestions();
             updateLyrics();
@@ -663,7 +794,7 @@ function initCreateV2(root) {
         return Number(costs[length]) > Number(form.dataset.spendableBalance);
     }
     function go(step, focus = true) {
-        if (currentStep === 2 && Number(step) > 2 && !bedMode && checkLyrics()) return;
+        if (currentStep === 2 && Number(step) > 2 && !bedMode && (checkLyrics() || !validateLyrics())) return;
         if (Number(step) === 6 && !bedMode && unaffordable(selectedLength())) {
             go(5);
             window.showCreditOffer('length');
@@ -1151,7 +1282,8 @@ function initCreateV2(root) {
     function validateLyrics() {
         const maximum = Number(lyrics.dataset.characterLimit);
         const tooLong = countLyricsCharacters(lyrics.value, config) > maximum;
-        if (!lyrics.value.trim() || tooLong) {
+        const words = cleanLyrics(lyrics.value).split('\n').some(line => !/^\s*\[[^\]]+\]\s*$/u.test(line) && /[\p{L}\p{N}]/u.test(line));
+        if (!words || tooLong) {
             go(2);
             if (needsLyrics()) { topic.focus(); return false; }
             const error = root.querySelector('#create-v2-lyrics-error');
@@ -1249,6 +1381,10 @@ function initCreateV2(root) {
         lyrics.focus({preventScroll: true});
     });
     lyrics.addEventListener('input', event => {
+        cleanNote.hidden = true;
+        pasted = null;
+        splitSize = 0;
+        checkedText = null;
         checkPanel.hidden = true;
         keptIssues.clear();
         if (event.isTrusted) {

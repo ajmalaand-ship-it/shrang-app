@@ -7,7 +7,7 @@ return [
         'write' => '歌詞を書いてほしい',
         'write_help' => 'Shrangがアイデアをもとに詩を書きます。',
         'have' => '歌詞がある',
-        'have_help' => '自分の詩を貼り付けます。',
+        'have_help' => '詩や歌詞を入力するか貼り付けてください。',
     ],
     'home_package_names' => [
         'Starter' => 'Starter',
@@ -782,7 +782,7 @@ return [
     ],
     'create_smart' => [
         'keep_idea' => 'そのまま書いてもらう',
-        'placeholder' => '詩や歌詞をここに貼り付け',
+        'placeholder' => '詩や歌詞を入力するか貼り付けてください',
         'idea' => '曲のアイデアのようです。Shrangに歌詞を書いてもらいますか？',
         'move_idea' => '歌詞を書いてもらう',
         'keep_lyrics' => '歌詞として残す',

@@ -35,7 +35,7 @@ TEXT],
         'write-for-me' => ['title' => 'Deixe o Shrang escrever a letra', 'body' => <<<'TEXT'
 Escolha o idioma e depois **Escreva a letra para mim**. Diga para quem é a música e o que quer dizer. Toque em **Continuar**. Você pode editar a letra antes de criar a música.
 TEXT],
-        'paste-your-poem' => ['title' => 'Como colar seu poema corretamente', 'body' => 'Escolha **Já tenho a letra**. Cole apenas as palavras que serão cantadas, um verso por linha. Use a escrita do idioma. Para o pashto, por exemplo, use o alfabeto pashto em vez do latino. Confira a ortografia e retire notas e instruções.'],
+        'paste-your-poem' => ['title' => 'Digite ou cole seu poema ou a letra da música', 'body' => 'Escolha **Já tenho a letra**. Digite ou cole apenas as palavras que serão cantadas, um verso por linha. Use a escrita do idioma. Para o pashto, por exemplo, use o alfabeto pashto em vez do latino. Confira a ortografia e retire notas e instruções.'],
         'birthday-song' => ['title' => 'Crie uma música de aniversário', 'body' => 'Escolha **Escreva a letra para mim**. Informe a ocasião, o nome e a relação com você, por exemplo, “uma música de aniversário para minha irmã Sara”. Para um casamento ou outra festa, mude a ocasião. Mantenha a sugestão se estiver correta. Confira a letra e o nome.'],
         'style-and-voice' => ['title' => 'Como escolher um estilo e uma voz', 'body' => <<<'TEXT'
 Cada idioma tem seus estilos. Por exemplo, ghazal ou attan para pachto, e pop ou música lenta para inglês. **Deixe o Shrang escolher** seleciona a opção que mais combina com sua letra. Você também pode descrever o som, por exemplo: “rubab suave, ritmo lento e emocionante”.

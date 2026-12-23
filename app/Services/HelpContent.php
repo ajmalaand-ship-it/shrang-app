@@ -113,6 +113,7 @@ final class HelpContent
         }
 
         return match ($article->title) {
+            'How to paste your poem correctly' => __('create_start.lyrics'),
             'Background music (Bed Music)' => __('ui.product.help_background_title'),
             'Cover art' => __('ui.product.help_cover_title'),
             default => $article->title,
@@ -122,6 +123,11 @@ final class HelpContent
     public function body(HelpArticle $article): string
     {
         $body = $this->currentLanguageCopy($this->articleBody($article));
+
+        if ($article->slug === 'paste-your-poem') {
+            $body = str_replace('Paste only the words you want sung.', 'Type or paste only the words you want sung.', $body);
+            $body .= "\n\n".__('create_start.format_help');
+        }
 
         if ($article->slug === 'song-languages') {
             $body .= "\n\n".implode(' · ', array_column(app(LanguageService::class)->generationLanguages(), 'english'));

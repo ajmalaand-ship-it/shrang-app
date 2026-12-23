@@ -7,6 +7,7 @@ use App\Models\GenerationJob;
 use App\Models\MediaAsset;
 use App\Services\AccountWriteGuard;
 use App\Services\AdminSettingsService;
+use App\Services\LyricsFormatting;
 use App\Services\AI\AIService;
 use App\Services\AI\LyriaModeResolver;
 use App\Services\AudioValidationService;
@@ -68,7 +69,8 @@ class GenerateSongJob implements ShouldQueue
         $mode = LyriaModeResolver::song($storedMode, $language, $this->params['generation_mode'] ?? null);
         $original = (string) ($this->params['lyrics'] ?? '');
         $selected = $language;
-        $pronunciation = new SongPronunciation($original, $selected, $mode['duration_seconds'], $job->user?->isAdmin() ?? false,
+        $singing = LyricsFormatting::forSinging($original);
+        $pronunciation = new SongPronunciation($singing, $selected, $mode['duration_seconds'], $job->user?->isAdmin() ?? false,
             ['user_id' => $job->user_id, 'generation_job_id' => $job->id], $job->request_metadata ?? []);
         $sourceLyrics = $pronunciation->source;
         $detected = $pronunciation->detected;
@@ -109,7 +111,7 @@ class GenerateSongJob implements ShouldQueue
                     $selection = SongShape::chaharparehInput($sourceLyrics, $mode['duration_seconds'], $settings->chaharparehLimits());
                     $job->update(['request_metadata' => [...($job->request_metadata ?? []), 'song_first_lyrics' => $selection]]);
                 }
-                $sourceLyrics = $selection['lyrics'];
+                $sourceLyrics = LyricsFormatting::forSinging($selection['lyrics']);
             }
             // The existing clip selection is for reel captions.
             $social = null;
@@ -142,7 +144,7 @@ class GenerateSongJob implements ShouldQueue
                         $metadata['tappa_call_index'] = GenerationJob::where('user_id', $job->user_id)
                             ->whereNotNull('request_metadata->tappa_call_index')->count() % count(SongShape::TAPPA_CALLS);
                     }
-                    $tappa = SongShape::tappaInput($pronunciation->converted() ?? $original, $pashtoStyle, $seconds, $limits, $metadata['tappa_call_index'] ?? 0);
+                    $tappa = SongShape::tappaInput($pronunciation->converted() ?? $singing, $pashtoStyle, $seconds, $limits, $metadata['tappa_call_index'] ?? 0);
                     // Retries must use the same complete source pairs for reel captions, without the sung call.
                     $selection = ['lyrics' => $tappa['captions'], 'lines' => 2 * $tappa['count']];
                     $job->update(['request_metadata' => [...$metadata, 'song_first_lyrics' => $selection]]);
@@ -158,7 +160,8 @@ class GenerateSongJob implements ShouldQueue
             }
             if ($retry !== null) {
                 $pronunciation->reuse($job->request_metadata);
-                $providerParams['lyrics'] = $retry['lyrics'];
+                $retry['prompt'] = LyricsFormatting::withoutSocial($retry['prompt']);
+                $providerParams['lyrics'] = LyricsFormatting::withoutSocial($retry['lyrics']);
                 $providerParams['song_retry_request'] = $retry;
                 $prompt = $retry['prompt'];
             } elseif ($usePashtoPipeline) {
@@ -274,6 +277,9 @@ class GenerateSongJob implements ShouldQueue
             if (isset($selection['lyrics'])) {
                 $selection['lyrics'] = $pronunciation->captions($original, $selection['lyrics']);
             }
+            // Cached readings and retries can predate editor cleanup.
+            $providerParams['lyrics'] = LyricsFormatting::withoutSocial($providerParams['lyrics']);
+            $prompt = LyricsFormatting::withoutSocial($prompt);
             $providerParams['pronunciation'] = $pronunciation;
             if (in_array($language, ['ps', 'fa_af'], true)) {
                 $job->update(['request_metadata' => [...$job->request_metadata, 'pronunciation' => $pronunciation->report()]]);

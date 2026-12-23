@@ -1,5 +1,11 @@
 # SHRANG MASTER RECORD
 
+## December 23, 2026 · Lyrics formatting and grouped line checks
+
+Ajmal authorized focused tests, commit and deployment after c8a87cd. Create and Help now say “Type or paste your poem or lyrics” in all 13 interfaces. The Lyrics step normalizes line separators and removes pasted decorations and social tokens, preserving vowel marks, U+200C and section labels. Undo keeps the original paste through Continue and draft reload. The generation job independently filters social tokens from singing and retry copies while retaining the member’s source. Multiple confident breaks share one approval. Unclear lines are highlighted for manual editing, including long lines left after a split.
+
+Read-only December 1 onward check covered 1,357 song inputs. Both December 23 examples and the previous named regressions passed. Of 28 possible joins, 5 matched known cases. Counting all other 23 as possible false warnings gives 1.69% of scanned songs, an estimate without author labels. Focused tests covered normal text in all song languages, phone and desktop, translation and Help, preservation, generation and retries with fake transport, plus the Ghazal and Tappa locks. No historical lyrics changed.
+
 ## December 22, 2026 · Create lyric checks before Review
 
 Ajmal authorized focused tests, deployment and commit. In all 13 interfaces, Continue on “I have lyrics” checks sound directions first, then likely joined lines. The question box previews one issue at a time. Moving appends to the existing sound field only if the complete text fits. Unclear splits require manual editing. Declining keeps the words. Length warns before Review when a Ghazal will omit couplets and offers style, lyrics and continue actions. The checks run locally and leave song building, pronunciation, prompts and balances unchanged.

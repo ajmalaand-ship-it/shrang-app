@@ -7,7 +7,7 @@ return [
         'write' => 'Schreib mir einen Songtext',
         'write_help' => 'Shrang schreibt ein Gedicht aus deiner Idee.',
         'have' => 'Ich habe einen Songtext',
-        'have_help' => 'Füge dein Gedicht ein.',
+        'have_help' => 'Gedicht oder Songtext eintippen oder einfügen.',
     ],
     'home_package_names' => [
         'Starter' => 'Starter',
@@ -782,7 +782,7 @@ return [
     ],
     'create_smart' => [
         'keep_idea' => 'Trotzdem schreiben',
-        'placeholder' => 'Füge hier dein Gedicht oder deinen Songtext ein',
+        'placeholder' => 'Gedicht oder Songtext eintippen oder einfügen',
         'idea' => 'Der Text klingt wie eine Idee für einen Song. Soll Shrang den Songtext für dich schreiben?',
         'move_idea' => 'Schreib den Songtext für mich',
         'keep_lyrics' => 'Als Songtext behalten',

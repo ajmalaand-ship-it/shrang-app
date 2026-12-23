@@ -7,7 +7,7 @@ return [
         'write' => '가사를 써 주세요',
         'write_help' => 'Shrang이 아이디어를 바탕으로 시를 써 드려요.',
         'have' => '가사가 있어요',
-        'have_help' => '직접 쓴 시를 붙여 넣으세요.',
+        'have_help' => '시나 가사를 입력하거나 붙여 넣어 주세요.',
     ],
     'home_package_names' => [
         'Starter' => 'Starter',
@@ -782,7 +782,7 @@ return [
     ],
     'create_smart' => [
         'keep_idea' => '그래도 써 주세요',
-        'placeholder' => '여기에 시나 가사를 붙여넣으세요',
+        'placeholder' => '시나 가사를 입력하거나 붙여 넣어 주세요',
         'idea' => '가사보다 노래 아이디어에 가까워 보여요. Shrang에 가사를 부탁할까요?',
         'move_idea' => '가사를 써 주세요',
         'keep_lyrics' => '가사로 유지',

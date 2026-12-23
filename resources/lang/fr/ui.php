@@ -7,7 +7,7 @@ return [
         'write' => 'Écrire les paroles pour moi',
         'write_help' => 'Shrang écrit un poème à partir de votre idée.',
         'have' => 'J’ai des paroles',
-        'have_help' => 'Collez votre poème.',
+        'have_help' => 'Saisissez ou collez votre poème ou vos paroles.',
     ],
     'home_package_names' => [
         'Starter' => 'Starter',
@@ -782,7 +782,7 @@ return [
     ],
     'create_smart' => [
         'keep_idea' => 'Écrire quand même',
-        'placeholder' => 'Collez votre poème ou vos paroles ici',
+        'placeholder' => 'Saisissez ou collez votre poème ou vos paroles',
         'idea' => 'Ce texte ressemble à une idée de chanson. Voulez-vous que Shrang écrive les paroles pour vous ?',
         'move_idea' => 'Écrivez les paroles pour moi',
         'keep_lyrics' => 'Garder comme paroles',

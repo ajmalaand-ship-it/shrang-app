@@ -35,7 +35,7 @@ TEXT],
         'write-for-me' => ['title' => 'Deja que Shrang escriba la letra', 'body' => <<<'TEXT'
 Elige el idioma y luego **Escribe la letra por mí**. Cuenta para quién es la canción y qué quieres decir. Pulsa **Continuar**. Puedes editar la letra antes de crear la canción.
 TEXT],
-        'paste-your-poem' => ['title' => 'Cómo pegar tu poema correctamente', 'body' => 'Elige **Ya tengo letra**. Pega solo las palabras que se cantarán, un verso por línea. Usa el alfabeto del idioma, por ejemplo, las letras pastunes en lugar de las latinas para el pastún. Revisa la ortografía y elimina notas e instrucciones.'],
+        'paste-your-poem' => ['title' => 'Escribe o pega tu poema o la letra de tu canción', 'body' => 'Elige **Ya tengo letra**. Escribe o pega solo las palabras que se cantarán, un verso por línea. Usa el alfabeto del idioma, por ejemplo, las letras pastunes en lugar de las latinas para el pastún. Revisa la ortografía y elimina notas e instrucciones.'],
         'birthday-song' => ['title' => 'Crea una canción de cumpleaños', 'body' => 'Elige **Escribe la letra por mí**. Indica la ocasión, el nombre y la relación, por ejemplo, «una canción de cumpleaños para mi hermana Sara». Para una boda u otra celebración, cambia la ocasión. Conserva la sugerencia si encaja. Revisa la letra y el nombre.'],
         'style-and-voice' => ['title' => 'Cómo elegir un estilo y una voz', 'body' => <<<'TEXT'
 Cada idioma tiene sus propios estilos. Por ejemplo, ghazal o attan para pastún y pop o balada para inglés. **Deja que Shrang elija** selecciona un estilo que encaje con tu letra. También puedes describir el sonido, por ejemplo: «rubab suave, ritmo lento y emotivo».

@@ -382,6 +382,32 @@ final class StableMusicPromptBaselineTest extends TestCase
         }
     }
 
+    public function test_undo_preserves_saved_lyrics_and_filters_the_singing_copy(): void
+    {
+        $this->prepareFixtureOwner();
+        Http::preventStrayRequests();
+        Http::fake(['https://generativelanguage.googleapis.com/*' => Http::response(['candidates' => []])]);
+        $raw = "Morning on the lake 🍁\n[Chorus]\nBright skies @singer\n#بیتونه\n؟\nhttps://example.org/music\nSail away tonight";
+        $job = $this->queueSong('en', 180, $raw, 1);
+        app()->call([$job, 'handle']);
+        $record = GenerationJob::where('job_class', GenerateSongJob::class)->sole();
+        self::assertSame($raw, $record->clip->lyrics_input);
+        $sent = $record->request_metadata['song_outbound_attempts'][0];
+        foreach (['lyrics', 'prompt'] as $key) {
+            self::assertStringContainsString('Morning on the lake', $sent[$key]);
+            foreach (['🍁', '@singer', '#بیتونه', '؟', 'example.org'] as $token) {
+                self::assertStringNotContainsString($token, $sent[$key]);
+            }
+        }
+        $this->post(route('create.song'), ['visibility' => 'private', 'submission_token' => (string) Str::uuid(),
+            'language' => 'en', 'song_length' => 180, 'lyrics' => "[Chorus]\n🍁\n#tag\n@someone\n؟"])
+            ->assertSessionHasErrors('lyrics');
+        Queue::assertPushed(GenerateSongJob::class, 1);
+        $words = "مِی\u{200c}رَوَم";
+        self::assertSame("$words\n[وروستی کورس]\n$words", \App\Services\LyricsFormatting::forSinging(
+            "$words\u{2028}[وروستی کورس]\u{0085}#بیتونه\v🍁\r\n$words 🇦🇫 👨‍👧 1️⃣ @user www.example.org"));
+    }
+
     public function test_ghazal_fit_outbound_preserves_the_full_poem(): void
     {
         $this->prepareFixtureOwner();

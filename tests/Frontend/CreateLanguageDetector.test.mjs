@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
-import {lyricChecks, ghazalOmission, fitWrittenLyrics, chaharparehFit, tappaFit, ghazalFit, countLyricsWords, fittingLyricLines, measureLyrics, detectLyricsScript, isMismatch} from '../../resources/js/create-language-detector.js';
+import {cleanLyrics, lyricChecks, ghazalOmission, fitWrittenLyrics, chaharparehFit, tappaFit, ghazalFit, countLyricsWords, fittingLyricLines, measureLyrics, detectLyricsScript, isMismatch} from '../../resources/js/create-language-detector.js';
 
 // PHP owns the configuration; both implementations exercise the same cases.
 const root = new URL('../../', import.meta.url);
@@ -102,3 +102,31 @@ for (const [lang, style] of [['ps','slow_ghazal'],['fa_af','dari_ghazal'],['ur',
 }
 assert.equal(ghazalOmission(ghazalPoem, 'ps', 'tappa', 180, limits), null);
 assert.deepEqual(ghazalOmission(ghazalPoem, 'ps', 'modern_ghazal', 60, limits), {sung:4,left:1});
+
+const marked = 'مِی\u200cرَوَم';
+const fromChat = '“**First, line!**  \r\n__Second__\r## Third\u2028> Fourth\u2029• Fifth\u0085۶. Sixth\v' +
+    '7) ' + marked + '\n\n\n\n[وروستی کورس]\n' + '\x60Last\x60\n🍁\n#بیتونه\n؟\n@someone\nhttps://example.org”';
+assert.equal(cleanLyrics(fromChat), 'First, line!\nSecond\nThird\nFourth\nFifth\nSixth\n' + marked + '\n\n[وروستی کورس]\nLast');
+assert.equal(cleanLyrics('🇦🇫👨‍👧1️⃣\nA🍁B\u200b! @test\n[Chorus]\nHello, world!'), 'A B!\n[Chorus]\nHello, world!');
+const pair = 'د بام پر سر چا څراغ روښانه کړ؟ د سین پر غاړه چا څراغ روښانه کړ؟';
+const other = 'د شنو پاڼو په منځ کې د مرغیو یوې وړې ډلې زموږ زوړ باغ بیا روښانه کړ؟';
+const joinedPair = lyricChecks(pair + '\n\n' + other);
+assert.equal(joinedPair.length, 1);
+assert.equal(joinedPair[0].cut, pair.indexOf('؟') + 1);
+const divided = pair.replace('؟ ', '؟\n') + '\n\n' + other;
+assert.equal(lyricChecks(divided, 23)[0].cut, 0);
+assert.equal(cleanLyrics(divided + '\n🍁\n#بیتونه\n؟'), divided);
+assert.equal(lyricChecks('My heart is home Your light is home')[0].cut, 16);
+assert.deepEqual(lyricChecks('One two three? Four five six\nSeven eight nine. Ten eleven twelve').map(i => i.cut), [14,17]);
+for (const [lang, verse] of Object.entries({
+    ps:'سپوږمۍ پر غرونو ځلېږي\nباد د ګلونو وږمې راوړي', fa_af:'باران به کوچه آمد\nگل در بهار خندید',
+    fa:'باد از کنار باغ گذشت\nدل به هوای تو نشست', fa_ir:'ماه از کوه می‌آید\nنور روی آب می‌رقصد',
+    ur:'رات بھر چاند چمکا\nصبح کو پھول کھلے', ar:'يا نَسيمَ الصباح\nعُد إلى دارنا',
+    hi:'चाँद नदी में सोया\nसुबह का पंछी गाया', en:'I hear the river calling\nThe stars are slowly falling',
+    de:'Der Mond steht überm Wald\nEin leises Lied erklingt', es:'La noche canta suave\nEl río lleva tu voz',
+    pt:'O mar canta baixinho\nA lua vem dançar', fr:'La lune éclaire la nuit\nLe vent chante tout bas',
+    ja:'月が川を照らす\n風が静かに歌う', ko:'강물에 달이 비쳐\n바람이 노래하네',
+})) {
+    assert.equal(cleanLyrics(verse), verse, lang);
+    assert.deepEqual(lyricChecks(verse), [], lang);
+}

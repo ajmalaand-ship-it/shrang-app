@@ -242,6 +242,7 @@ with sync_playwright() as p:
         page.click('#create-v2-next'); step(4)
         page.locator('.create-v2__voice-card:has([value="no_preference"])').click(); step(5)
         page.click('#create-v2-next'); step(6)
+        cleaned = 'First\u200cline\nSecondline\nThirdline\nFourthline'
         previews = []
         for br in ['\r', '\r\n', '\n', '\u2028', '\u2029', '\u0085', '\v', '\f', '']:
             go(2)
@@ -249,14 +250,47 @@ with sync_playwright() as p:
             editor.fill(value)
             go(6)
             native = page.locator('#create-v2 form').evaluate("f=>new FormData(f).get('lyrics')")
-            assert native.replace('\r\n','\n').replace('\r','\n') == value.replace('\r\n','\n').replace('\r','\n')
+            assert native.replace('\r\n','\n').replace('\r','\n') == (cleaned if br else cleaned.replace('\n', '', 1))
             previews.append(page.locator('[data-review-value="lyrics"]').text_content())
-        assert previews == ['First\u200cline'] * 8 + ['First\u200clineSecond\u200dline']
+        assert previews == ['First\u200cline'] * 8 + ['First\u200clineSecondline']
         go(2); editor.fill(poem); go(6)
         page.locator('input[name="visibility"][value="private"]').check()
         page.click('#create-v2-song-submit')
         page.wait_for_url('**/create/song')
-        assert submissions[-1]['fields']['lyrics'] == [poem.replace('\n','\r\n')]
+        assert submissions[-1]['fields']['lyrics'] == [cleaned.replace('\n','\r\n')]
+        # A real paste event, Undo, resume, grouped suggestions and manual follow-up.
+        reset(); language('ps'); step(2)
+        def paste(text):
+            editor.evaluate("""(el, text) => {
+                el.select();
+                const data = new DataTransfer();
+                data.setData('text/plain', text);
+                el.dispatchEvent(new ClipboardEvent('paste', {clipboardData:data,bubbles:true,cancelable:true}));
+            }""", text)
+        raw = 'د سهار رڼا\nد ماښام ښکلا\n🍁\n#بیتونه\n؟'
+        paste(raw)
+        assert editor.input_value() == raw.split('\n🍁')[0]
+        page.click('#create-v2-cleaned button')
+        assert editor.input_value() == raw
+        page.reload(); step(2)
+        page.click('#create-v2-next'); step(3)
+        assert editor.input_value() == raw
+        go(2)
+        first = 'د بام پر سر چا څراغ روښانه کړ؟ د سین پر غاړه چا څراغ روښانه کړ؟'
+        other = 'د شنو پاڼو په منځ کې د مرغیو یوې وړې ډلې زموږ زوړ باغ بیا روښانه کړ؟'
+        paste(first + '\n\n' + other)
+        page.click('#create-v2-next')
+        assert editor.input_value() == first + '\n\n' + other
+        page.click('#create-v2-check [data-accept]')
+        expect(page.locator('#create-v2-check mark')).to_have_text(other)
+        assert editor.input_value() == first.replace('؟ ', '؟\n') + '\n\n' + other
+        page.click('#create-v2-check [data-keep]'); step(3)
+        go(2)
+        paste(first + '\n' + first)
+        page.click('#create-v2-next')
+        assert page.inner_text('#create-v2-check mark').count('؟') == 4
+        page.click('#create-v2-check [data-accept]'); step(3)
+        assert editor.input_value() == '\n'.join([first.replace('؟ ', '؟\n')] * 2)
         # Lyrics preflight is opt-in for each change and keeps existing sound direction.
         reset(); language('ps'); step(2)
         sound = 'Pashto female singer, quiet folk music, a soft hand drum and a steady beat.'

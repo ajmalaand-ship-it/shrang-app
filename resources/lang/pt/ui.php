@@ -7,7 +7,7 @@ return [
         'write' => 'Escreva a letra para mim',
         'write_help' => 'O Shrang cria um poema com sua ideia.',
         'have' => 'Já tenho a letra',
-        'have_help' => 'Cole seu poema.',
+        'have_help' => 'Digite ou cole seu poema ou a letra da música.',
     ],
     'home_package_names' => [
         'Starter' => 'Starter',
@@ -782,7 +782,7 @@ return [
     ],
     'create_smart' => [
         'keep_idea' => 'Escrever mesmo assim',
-        'placeholder' => 'Cole seu poema ou sua letra aqui',
+        'placeholder' => 'Digite ou cole seu poema ou a letra da música',
         'idea' => 'Isso parece uma ideia. Quer que o Shrang escreva a letra para você?',
         'move_idea' => 'Escreva para mim',
         'keep_lyrics' => 'Manter como letra',

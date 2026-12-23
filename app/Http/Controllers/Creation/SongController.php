@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Middleware\PreserveSongLyrics;
 use App\Jobs\GenerateSongJob;
 use App\Services\AdminSettingsService;
+use App\Services\LyricsFormatting;
 use App\Services\AI\LyriaModeResolver;
 use App\Services\GenerationBillingService;
 use App\Services\GenerationFailureDiagnostics;
@@ -105,13 +106,17 @@ class SongController extends Controller
         if (($validated['style'] ?? '') === 'recitation' && ! in_array($validated['voice'] ?? null, ['male', 'female'], true)) {
             throw ValidationException::withMessages(['voice' => __('ui.create_v2.option_unavailable')]);
         }
+        $singing = LyricsFormatting::forSinging($validated['lyrics']);
+        if (!preg_match('/[\p{L}\p{N}]/u', preg_replace('/^\h*\[[^\]\r\n]+\]\h*$/mu', '', $singing))) {
+            throw ValidationException::withMessages(['lyrics' => __('ui.create_v2_text_labels.please_add_your_lyrics_to_continue')]);
+        }
         if (SongShape::isChaharpareh($validated['style'] ?? null, $validated['language'])
-            && ! SongShape::chaharparehInput(SongShape::withoutHeading($validated['lyrics']), $songLength, $settings->chaharparehLimits())['lines']) {
+            && ! SongShape::chaharparehInput(SongShape::withoutHeading($singing), $songLength, $settings->chaharparehLimits())['lines']) {
             throw ValidationException::withMessages(['lyrics' => __('ui.music_style_labels.chaharpareh_required')]);
         }
 
         if ($validated['language'] === 'ps' && SongShape::isTappa($validated['style'] ?? null)
-            && ! SongShape::tappaInput($validated['lyrics'], $validated['style'], $songLength, $settings->tappaSettings())['count']) {
+            && ! SongShape::tappaInput($singing, $validated['style'], $songLength, $settings->tappaSettings())['count']) {
             throw ValidationException::withMessages(['lyrics' => __('ui.music_style_labels.tappa_pair')]);
         }
 

@@ -89,11 +89,11 @@ final class CreateV2Test extends TestCase
     {
         $expected = [
             'en' => [
-                'You chose that you already have a poem or song. Paste or type it here — each line on its own line.',
+                'Type or paste your poem or lyrics. Put each line on its own line.',
                 'You chose to let Shrang write the poem. Write your idea here in a few words — for example: a song for my mother.',
             ],
             'ps' => [
-                'تاسو انتخاب کړه چې تیار شعر یا سندره لرئ. نو هغه شعر یا سندره دلته پیسټ یا ټایپ کړئ.',
+                'خپل شعر یا د سندرې متن ولیکئ یا پیسټ کړئ. هره مسره په جلا کرښه ولیکئ.',
                 'تاسو انتخاب کړه چې شرنګ درته شعر ولیکي. خپله مفکوره دلته په څو کلمو کې ولیکئ — د بېلګې په توګه: زما د مور لپاره سندره.',
             ],
         ];
