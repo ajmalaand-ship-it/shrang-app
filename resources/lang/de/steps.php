@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'omission' => [
+        'one' => 'Bei :length bleibt eine deiner Zeilen ungesungen.',
+        'other' => 'Bei :length bleiben :count deiner Zeilen ungesungen.',
+    ],
     'ready' => 'Hier ist dein Songtext',
     'change' => 'Ändere, was du möchtest',
     'switch' => 'Neue Schritte zum Erstellen',

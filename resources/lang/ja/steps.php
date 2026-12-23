@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'omission' => [
+        'other' => ':lengthでは、歌詞のうち:count行が歌われません。',
+    ],
     'ready' => '歌詞ができました',
     'change' => '自由に編集してください',
     'switch' => '新しい作成手順',

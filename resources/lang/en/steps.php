@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'omission' => [
+        'one' => 'With :length, 1 line will be left out.',
+        'other' => 'With :length, :count of your lines will be left out.',
+    ],
     'ready' => 'Here are your lyrics',
     'change' => 'Change anything you like',
     'switch' => 'New Create steps',

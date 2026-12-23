@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'omission' => [
+        'one' => 'En :length, une ligne de vos paroles ne sera pas chantée.',
+        'other' => 'En :length, :count lignes de vos paroles ne seront pas chantées.',
+    ],
     'ready' => 'Voici vos paroles',
     'change' => 'Modifiez ce que vous voulez',
     'switch' => 'Nouvelles étapes de création',

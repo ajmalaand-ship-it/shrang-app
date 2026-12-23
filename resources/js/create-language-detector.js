@@ -297,6 +297,16 @@ export function tappaFit(text, language, style, duration, limits) {
     return lines > 2 * Math.min(pairs, limit) ? Math.min(pairs, limit) : 0;
 }
 
+export function omissionWarning(forms, label, seconds, count, locale, formatNumber = String) {
+    const plural = new Intl.PluralRules(locale).select(count);
+    // Pashto uses a different case after the preposition than on the length card.
+    const duration = seconds > 60 && seconds % 60 === 0
+        ? forms.minutes?.replace(':time', formatNumber(seconds / 60))
+        : forms.seconds?.replace(':time', formatNumber(seconds));
+    return (forms[plural] || forms.other).replace(':length', duration || label)
+        .replace(':count', formatNumber(count));
+}
+
 // Use the entered lines, without section labels or pronunciation marks added later.
 export function omittedLines(text, language, style, seconds, guides, rule, limits, tappa, stanzas) {
     const groups = [[]];
@@ -499,6 +509,7 @@ export function detectOccasion(text, words) {
 
 function initCreateV2(root) {
     const preview = root.hasAttribute('data-new-steps');
+    const omissionForms = preview ? JSON.parse(root.querySelector('#steps-top').dataset.copy).omission : null;
     let steps;
     const config = JSON.parse(root.dataset.detector);
     const labels = JSON.parse(root.dataset.labels);
@@ -1041,6 +1052,9 @@ function initCreateV2(root) {
             JSON.parse(root.dataset.chaharparehLimits)) === 'required';
         reviewFit.hidden = wordWarning.hidden = !omitted;
         reviewFit.textContent = wordWarningText.textContent = invalid ? root.dataset.chaharparehRequired
+            : omissionForms ? omissionWarning(omissionForms,
+                lengthInputs.find(input => input.value === chosen).closest('label').querySelector('strong').textContent.trim(),
+                Number(chosen), omitted, document.documentElement.lang, formatNumber)
             : root.dataset.leftOut.replace(':count', formatNumber(omitted));
         if (!omitted) return;
         const longer = lengthInputs.find(input => Number(input.value) > Number(chosen) && !input.disabled);

@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'omission' => [
+        'other' => ':length로 만들면 가사에서 :count줄이 빠집니다.',
+    ],
     'ready' => '가사가 완성됐어요',
     'change' => '원하는 대로 수정하세요',
     'switch' => '새 만들기 단계',

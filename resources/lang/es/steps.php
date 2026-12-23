@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'omission' => [
+        'one' => 'Con :length, se quedará fuera un verso de tu letra.',
+        'other' => 'Con :length, se quedarán fuera :count versos de tu letra.',
+    ],
     'ready' => 'Aquí tienes la letra',
     'change' => 'Cambia lo que quieras',
     'switch' => 'Nuevos pasos de creación',
