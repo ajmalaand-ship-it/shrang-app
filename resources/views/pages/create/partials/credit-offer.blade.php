@@ -4,6 +4,9 @@
     $billing = app(\App\Services\CreditService::class);
     $minimum = $billing->minimumSongCost();
     $available = $songSpendable ?? $regenerationSpendable ?? $billing->spendableBalance($member);
+    $previewOffer = $member->isAdmin() || app(\App\Services\AdminSettingsService::class)->get(\App\Services\AdminSettingsService::CREATE_STEPS, false);
+    $minimumLength = $previewOffer ? collect(array_keys(\App\Services\AdminSettingsService::SONG_LENGTH_COSTS))
+        ->first(fn ($seconds) => app(\App\Services\AdminSettingsService::class)->songCreditCost($seconds) === $minimum) : null;
     $verify = !$member->hasVerifiedEmail();
     $studio = request()->routeIs('studio.show', 'interface.*.studio.show');
     $creating = request()->routeIs('create', 'interface.*.create');
@@ -17,11 +20,17 @@
         #song-offer small {display:block;margin:.65rem auto 1.4rem}
         #song-offer .sh-btn {white-space:normal;height:auto;min-height:46px}
         #song-offer a {display:block;margin-top:.7rem;padding:.45rem;color:var(--sh-orange)}
+        #song-offer.steps-offer {background:#171411;color:#fff;border-color:#675d54}
+        #song-offer.steps-offer small {color:#ddd5cc}
+        #song-offer.steps-offer a {color:#ffb574}
+        #song-offer.steps-offer .sh-btn {background:#ff892d;color:#211408;font-weight:700;min-height:50px;width:100%}
+        #song-offer.steps-offer .sh-btn--ghost {background:#302b27;color:#fff;border:1px solid #918477}
+        #song-offer [data-reason] {color:#ffe2c5;font-size:1.1rem;line-height:1.5;margin-bottom:1rem}
     </style>
     @if($page)
-        <section id="song-offer" data-source="create">
+        <section id="song-offer" @if($previewOffer) class="steps-offer" @endif data-source="create">
     @else
-        <dialog id="song-offer" aria-labelledby="offer-title">
+        <dialog id="song-offer" @if($previewOffer) class="steps-offer" @endif aria-labelledby="offer-title">
     @endif
         @if($verify)
             <p>{{ app(\App\Services\SignupBonusService::class)->message('pending', $member) }}</p>
@@ -29,6 +38,9 @@
         @elseif(app(\App\Services\CheckoutLocation::class)->blocked(request()))
             <p>{{ __('checkout.restricted') }}</p>
         @else
+            @if($previewOffer)
+                <p data-reason>{{ __('steps.need', ['length'=>__('ui.create_v2.lyrics_word_fit_lengths.'.$minimumLength), 'cost'=>$minimum, 'balance'=>$available]) }}</p>
+            @endif
             <h2 id="offer-title">{{ __('offer.title') }}</h2>
             @if($deal)
                 <div data-credit-offer>
@@ -55,7 +67,18 @@
         }
         const here = location.pathname + location.search;
         let destination = here;
-        window.showCreditOffer = (source, url = here) => {
+        const reason = offer.querySelector('[data-reason]');
+        window.showCreditOffer = (source, url = here, duration = null, cost = @js($minimum)) => {
+            if (reason) {
+                const balance = (duration === null && document.querySelector('[data-available]')?.dataset.available)
+                    || document.querySelector('#create-v2-song-form')?.dataset.spendableBalance
+                    || document.querySelector('[data-available]')?.dataset.available || @js($available);
+                if (duration === null && ['create','studio'].includes(source)) duration = @js($minimumLength);
+                const lengths = @js(__('ui.create_v2.lyrics_word_fit_lengths'));
+                const message = duration === 'bed' ? @js(__('steps.bed_need'))
+                    : lengths[duration] ? @js(__('steps.need')) : @js(__('steps.shortage'));
+                reason.textContent = message.replace(':length',lengths[duration]).replace(':cost',cost).replace(':balance',balance);
+            }
             destination = url;
             offer.dataset.source = source;
             offer.showModal();
@@ -84,7 +107,11 @@
             if (!source || !offer.showModal) return;
             event.preventDefault();
             event.stopImmediatePropagation();
-            window.showCreditOffer(source, entering && !@js($studio) ? url.pathname + url.search : here);
+            const full = el.name === 'full_song';
+            const amount = full ? @js(app(\App\Services\AdminSettingsService::class)->songCreditCost(180))
+                : bed ? @js(app(\App\Services\AdminSettingsService::class)->creditCost('bed')) : el.dataset.charge;
+            window.showCreditOffer(source, entering && !@js($studio) ? url.pathname + url.search : here,
+                full ? 180 : bed ? 'bed' : null, amount);
         }, true);
         function remember(event) {
             const source = offer.dataset.source || 'create';

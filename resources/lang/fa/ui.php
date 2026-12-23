@@ -974,7 +974,6 @@ return [
         'this_helps_shrang_sing_every_word_in' => "این کار کمک می‌کند تا {$brand} هر کلمه را به زبان درست بخواند.",
         'step_count' => 'مرحله :step از 7',
         'style_default' => "بگذارید {$brand} انتخاب کند",
-        'style_description' => 'تنظیم آهنگ شما به سبک :style.',
         'style_default_description' => 'مناسب‌ترین گزینه برای شعر شما',
         'styles_for_language' => 'سبک‌های موسیقی برای آهنگ‌های :language',
         'lyrics_too_long' => 'شعر شما بلند است. آن را در :maximum حرف یا کمتر بنویسید. علامت‌های تلفظ حساب نمی‌شوند.',

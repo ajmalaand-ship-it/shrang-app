@@ -35,6 +35,7 @@ final class CreateV2Test extends TestCase
         $settings = app(AdminSettingsService::class);
         $settings->set(AdminSettingsService::CREATE_V2_KEY, 1);
         $settings->set('credit_cost_bed', 6);
+        \App\Models\CreditPackage::create(['name'=>'Small', 'credits'=>90, 'price_cents'=>425, 'currency'=>'USD', 'is_active'=>true]);
         $settings->set('auto_cover_enabled', 1);
         foreach (array_keys(config('interface.locales')) as $locale) {
             $labels = require lang_path($locale.'/steps.php');
@@ -46,13 +47,27 @@ final class CreateV2Test extends TestCase
         $settings->set(\App\Services\LegalSettings::LIVE, 1);
         $member = User::factory()->create(['role'=>'user','credit_balance'=>200,'is_active'=>true]);
         $admin = User::factory()->create(['role'=>'admin','credit_balance'=>200,'is_active'=>true]);
-        foreach (['en','ps'] as $locale) {
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            if ($locale !== 'en') app(\App\Services\LanguageService::class)->setInterfaceEnabled($locale, true);
             foreach (['old'=>$member, 'steps'=>$admin] as $key=>$user) {
                 $user->forceFill(['preferred_language'=>$locale])->save();
                 $response = $this->actingAs($user)->get(route('create'))->assertOk();
                 if ($key === 'steps') $response->assertSee('data-new-steps', false)->assertSee(__('steps.start', [], $locale));
                 else $response->assertDontSee('data-new-steps', false);
-                if ($directory = getenv('SHRANG_WIZARD_BROWSER_DIR')) {
+                $dom = new \DOMDocument();
+                @$dom->loadHTML($response->getContent());
+                $wizard = $dom->getElementById('create-v2');
+                $labels = json_decode($wizard->getAttribute('data-labels'), true);
+                foreach ($labels['style_descriptions'] as $language => $cards) {
+                    self::assertSame(array_keys(array_filter(json_decode($wizard->getAttribute('data-styles'), true)[$language],
+                        fn ($key) => $key !== '', ARRAY_FILTER_USE_KEY)), array_keys($cards));
+                    foreach ($cards as $style => $description) {
+                        self::assertNotEmpty($description, "$language/$style");
+                    }
+                }
+                self::assertNotSame($labels['style_descriptions']['ar']['pop'], $labels['style_descriptions']['fa_af']['modern_pop']);
+                self::assertSame($key === 'steps', str_contains($response->getContent(), 'data-reason>'));
+                if (in_array($locale, ['en','ps','fa','fa-ir','ur'], true) && ($directory = getenv('SHRANG_WIZARD_BROWSER_DIR'))) {
                     file_put_contents("$directory/$key-$locale.html", $response->getContent());
                     if ($key === 'steps') file_put_contents("$directory/bed-$locale.html", $this->get(route('create',['mode'=>'bed']))->assertOk()->getContent());
                 }

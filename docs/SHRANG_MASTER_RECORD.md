@@ -1,5 +1,11 @@
 # SHRANG MASTER RECORD
 
+## December 23, 2026 · Create phone review
+
+Ajmal authorized deployment from c8a5690 with focused tests and a quick live check. New Create steps remains Admins only. Preview style cards are full width with a separate duration note. The shared catalog replaces the generic arrangement text in all interfaces. Existing specific Iranian descriptions remain available to the previous flow. Names and generation options are unchanged.
+
+In the preview only, suspected joined lines are highlighted without a decision or automatic split. The reminder replaces the joined-line questions. Paste and Continue trim both ends of each line while Undo preserves the original. The sound and idea checks remain. The preview also updates the header, language and audience cards, review labels and RTL text, background music questions and culture suggestions, and explains shortages using current costs and spendable balance. Billing logic and generation are unchanged. Phone coverage uses Chromium at 360 and 390 px in English, Pashto, Dari, Iranian Farsi and Urdu.
+
 ## December 23, 2026 · New Create steps
 
 Ajmal authorized a phone-first preview, focused tests, commit and deployment from 9e29073. Admin → Settings → Songs → New Create steps defaults to Admins only. Everyone extends the preview to other Create v2 users. The existing member flow remains available. No Narration card is shown.

@@ -972,7 +972,6 @@ return [
         'this_helps_shrang_sing_every_word_in' => 'اس سے شرنگ ہر لفظ صحیح زبان میں گا سکتا ہے۔',
         'step_count' => '7 میں سے :step مرحلہ',
         'style_default' => 'شرنگ کو چننے دیں',
-        'style_description' => 'آپ کے گانے کے لیے :style دھن۔',
         'style_default_description' => 'آپ کے بول کے لیے سب سے مناسب',
         'styles_for_language' => ':language گانوں کے میوزک اسٹائل',
         'lyrics_too_long' => 'آپ کے بول بہت لمبے ہیں۔ :maximum یا اس سے کم حروف میں لکھیں۔ تلفظ کی نشانیاں شمار نہیں ہوں گی۔',

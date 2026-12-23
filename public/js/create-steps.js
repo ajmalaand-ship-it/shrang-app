@@ -58,6 +58,7 @@ window.createSteps = function (root, api) {
         select.hidden = true;
         const list = create('div', '', 'steps-list');
         for (const option of select.options) {
+            if (option.value === 'narration bed') option.textContent = copy.narration;
             const card = button(option.textContent, () => {
                 select.value = option.value;
                 select.dispatchEvent(new Event('change', {bubbles:true}));
@@ -69,6 +70,35 @@ window.createSteps = function (root, api) {
         select.after(list);
         cards.set(select, list);
     }
+    const bedChips = create('div', '', 'create-v2__sound-chips');
+    bedFields.describe.after(bedChips);
+    function bedSuggestions() {
+        const language = bedFields.culture.value;
+        const field = bedFields.describe;
+        field.placeholder = api.examples[language][0];
+        bedChips.replaceChildren();
+        for (const term of api.soundChips(language)) {
+            const chip = button('+ ' + api.soundLabels[term], () => {
+                const terms = field.value.split(',');
+                const index = terms.findIndex(value => value.trim() === term);
+                if (index >= 0) {
+                    terms.splice(index,1);
+                    field.value = terms.join(',').trimStart();
+                } else field.value += (field.value.trim() ? ', ' : '') + term;
+                field.dispatchEvent(new Event('input', {bubbles:true}));
+                api.persist();
+            });
+            chip.className = 'sh-btn sh-btn--ghost create-v2__sound-chip';
+            chip.dataset.bedChip = term;
+            bedChips.append(chip);
+        }
+        markSuggestions();
+    }
+    function markSuggestions() {
+        const terms = bedFields.describe.value.split(',').map(value => value.trim());
+        for (const chip of bedChips.children) press(chip, terms.includes(chip.dataset.bedChip));
+    }
+    bedFields.describe.addEventListener('input',markSuggestions);
     function refreshCards() {
         for (const btn of kindButtons) press(btn, btn.dataset.kind === kind);
         for (const btn of all('[data-choice]')) press(btn, btn.dataset.choice === words);
@@ -101,6 +131,7 @@ window.createSteps = function (root, api) {
     const shownTitle = title.cloneNode();
     shownTitle.removeAttribute('name');
     shownTitle.id = 'steps-title';
+    for (const input of [shownTitle, byId('bed-title')]) input.dir = 'auto';
     title.hidden = true;
     title.before(shownTitle);
     title.closest('.sh-field').querySelector('label').htmlFor = shownTitle.id;
@@ -114,19 +145,37 @@ window.createSteps = function (root, api) {
         audience.append(create('h2', copy.visibility), visibility);
         wizard.append(audience);
         for (const radio of all('[name="visibility"]')) {
+            const label = radio.closest('label');
+            const heading = create('strong', label.querySelector('span').textContent);
+            label.replaceChildren(radio, heading, create('small', copy[radio.value]));
             radio.checked = !radio.disabled && radio.value === (api.oldFields.includes('visibility') ? radio.defaultChecked && radio.value : saved.visibility);
         }
     }
     const languageHint = create('p', '', 'sh-notice');
     languageHint.hidden = true;
-    lyrics.before(languageHint);
+    const reminder = create('div', copy.lines, 'line-reminder');
+    reminder.id = 'steps-lines';
+    const marks = create('div');
+    marks.setAttribute('data-ph-sensitive','');
+    reminder.append(marks);
+    lyrics.before(languageHint,reminder);
+    lyrics.setAttribute('aria-describedby', 'steps-lines create-v2-lyrics-hint');
+    function markLines() {
+        marks.replaceChildren();
+        for (const line of api.joinedLines(lyrics.value)) {
+            const mark = create('mark', line.value);
+            mark.dir = 'auto';
+            marks.append(mark);
+        }
+        reminder.classList.toggle('has-joins', !!marks.childElementCount);
+    }
     function suggestLanguage() {
         languageHint.textContent = copy.languageHint.replace(':language', byId('selected-native').textContent);
         languageHint.hidden = !api.mismatch;
     }
     lyrics.addEventListener('input', suggestLanguage);
     lyrics.addEventListener('paste', () => queueMicrotask(suggestLanguage));
-    const nameFor = key => copy[key] || key;
+    const nameFor = key => ({describe:copy.music, visibility:copy.audience, words:copy.source})[key] || copy[key];
     function summary() {
         const list = isBed() ? bedReview : review;
         list.replaceChildren();
@@ -140,7 +189,7 @@ window.createSteps = function (root, api) {
             style:style.value ? style.selectedOptions[0]?.text : copy.automatic,
             describe:byId('direction').value, voice:one('[name="voice"]:checked')?.closest('label').querySelector('strong')?.textContent,
             length:JSON.parse(fitPanel.dataset.lengths)[api.selectedLength()],
-            visibility:one('[name="visibility"]:checked')?.closest('label').querySelector('span')?.textContent
+            visibility:one('[name="visibility"]:checked')?.closest('label').querySelector('strong')?.textContent
         };
         for (const key of path().slice(0,-1)) {
             const input = bedFields[key];
@@ -165,6 +214,7 @@ window.createSteps = function (root, api) {
     function paint() {
         const music = isBed() && page !== 'start';
         root.dataset.page = page;
+        one('.steps-line strong').textContent = page === 'start' ? '' : music ? copy.bed : copy.song;
         root.dataset.track = music ? 'bed' : words || 'song';
         document.body.classList.toggle('steps-inside', page !== 'start');
         alert.hidden = true;
@@ -183,7 +233,8 @@ window.createSteps = function (root, api) {
             panel.hidden = music || ['start','words','visibility'].includes(page) || +panel.dataset.step !== number;
         }
         if (music) {
-            bedHeading.textContent = nameFor(page) + (page === 'describe' ? ' ' + copy.optional : '');
+            bedHeading.textContent = page === 'describe' ? copy.describe + ' ' + copy.optional : copy[page + '_question'] || copy[page];
+            if (page === 'describe') bedSuggestions();
             for (const child of bed.children) {
                 if (child === bedHeading || child.matches('script, input[type=hidden]')) continue;
                 child.hidden = child.classList.contains('sh-field') && child !== bedTitle
@@ -204,7 +255,8 @@ window.createSteps = function (root, api) {
             }
             if (page === 'lyrics') {
                 suggestLanguage();
-                byId('heading-2').textContent = copy.lyrics;
+                byId('heading-2').textContent = copy.poem;
+                markLines();
                 byId('lyrics-editor').hidden = false;
             }
         }
@@ -263,7 +315,7 @@ window.createSteps = function (root, api) {
         alert.hidden = true;
         if (page === 'start') {
             if (!kind) return notice(copy.choose);
-            if (isBed() && Number(byId('song-form').dataset.bedCost) > Number(byId('song-form').dataset.spendableBalance)) return window.showCreditOffer('create');
+            if (isBed() && Number(byId('song-form').dataset.bedCost) > Number(byId('song-form').dataset.spendableBalance)) return window.showCreditOffer('create', undefined, 'bed', Number(byId('song-form').dataset.bedCost));
             api.start();
             return open(path()[0]);
         }
@@ -293,7 +345,7 @@ window.createSteps = function (root, api) {
             return byId('next').click();
         }
         if (page === 'length') {
-            if (api.unaffordable(api.selectedLength())) return window.showCreditOffer('length');
+            if (api.unaffordable(api.selectedLength())) return api.offerLength();
             if (checkingFit) {
                 checkingFit = false;
                 return reviewOrRepair();
@@ -334,12 +386,16 @@ window.createSteps = function (root, api) {
         kind = btn.dataset.kind;
         refreshCards();
         api.persist();
-        if (isBed() && Number(bed.closest('form').dataset.bedCost) > Number(bed.closest('form').dataset.spendableBalance)) window.showCreditOffer('create');
+        if (isBed() && Number(bed.closest('form').dataset.bedCost) > Number(bed.closest('form').dataset.spendableBalance)) window.showCreditOffer('create', undefined, 'bed', Number(byId('song-form').dataset.bedCost));
     };
     for (const el of all('.create-v2__option-card')) el.append(create('small', copy.fit, 'steps-fit'));
     const automatic = one('[name="voice"][value="no_preference"]')?.closest('label').querySelector('strong');
     if (automatic) automatic.textContent = copy.automatic;
     for (const el of all('.create-v2__language-row,.create-v2__voice-card,.create-v2__option-card,[data-choice],[data-song-choice] label')) el.classList.add('steps-card');
+    for (const row of all('.create-v2__language-row')) {
+        row.removeAttribute('dir');
+        row.querySelector('.create-v2__language-english').hidden = false;
+    }
     const have = one('[data-choice=have]');
     have.parentNode.prepend(have);
     byId('start-heading').textContent = copy.words;
@@ -377,7 +433,7 @@ window.createSteps = function (root, api) {
         paint();
     });
     return {
-        advance, snapshot, route,
+        advance, snapshot, route, markLines,
         get applying() { return applying; },
         final: () => page === 'review',
         selectWords(value) {

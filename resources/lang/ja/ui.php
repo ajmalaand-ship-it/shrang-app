@@ -972,7 +972,6 @@ return [
         'this_helps_shrang_sing_every_word_in' => '言語を選ぶと、Shrangが歌詞をその言語で歌います。',
         'step_count' => 'ステップ:step／7',
         'style_default' => 'Shrangにおまかせ',
-        'style_description' => '「:style」のスタイルで曲をアレンジします。',
         'style_default_description' => '歌詞にぴったりのスタイル',
         'styles_for_language' => ':languageの曲に合うスタイル',
         'lyrics_too_long' => '歌詞が長すぎます。発音記号を除いて:maximum文字以内にしてください。',

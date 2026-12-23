@@ -3,14 +3,14 @@
 <div id="steps-top" data-copy="{{ json_encode(__('steps') + [
     'back'=>__('ui.common.back'), 'next'=>__('ui.common.next'), 'save'=>__('ui.common.save'),
     'create'=>__('ui.nav.create'), 'edit'=>__('ui.common.edit'), 'length'=>__('ui.create_choices.length'),
-    'language'=>__('create_start.song_language'), 'lyrics'=>__('create_start.lyrics'), 'idea'=>__('create_start.idea'),
-    'style'=>__('ui.create.music_style_label'), 'voice'=>__('ui.create_choices.voice'), 'again'=>__('ui.lyrics_writer.again'),
+    'bed'=>__('ui.product.background_music'), 'poem'=>__('create_start.lyrics'), 'idea'=>__('create_start.idea'),
+    'voice'=>__('ui.create_choices.voice'), 'again'=>__('ui.lyrics_writer.again'),
     'have'=>__('ui.song_choice.have'), 'write'=>__('ui.song_choice.write'), 'optional'=>__('ui.create.title_opt'),
     'languageHint'=>__('ui.create_v2.lyrics_language_help'), 'checkLength'=>__('ui.create_v2.lyrics_length_warning')
 ]) }}">
     <div class="steps-line">
         <a id="steps-close" href="{{ \App\Services\InterfaceLinks::route('dashboard') }}">{{ __('ui.common.close') }}</a>
-        <strong>{{ __('ui.home.brand') }}</strong>
+        <strong></strong>
         <button type="button" id="steps-help">{{ __('steps.help') }}</button>
     </div>
     <progress max="1" value="0"></progress>

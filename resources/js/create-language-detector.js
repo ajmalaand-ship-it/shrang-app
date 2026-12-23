@@ -699,6 +699,10 @@ function initCreateV2(root) {
         updateSuggestions();
         persist();
     }
+    function cleanInput(value) {
+        const clean = cleanLyrics(value);
+        return preview ? clean.split('\n').map(line => line.trim()).join('\n') : clean;
+    }
     lyrics.addEventListener('paste', event => {
         if (!event.clipboardData || lyricsTab !== 'have') return;
         const incoming = event.clipboardData.getData('text/plain');
@@ -706,12 +710,12 @@ function initCreateV2(root) {
         event.preventDefault();
         const start = lyrics.selectionStart;
         const original = lyrics.value.slice(0, start) + incoming + lyrics.value.slice(lyrics.selectionEnd);
-        const clean = cleanLyrics(original);
+        const clean = cleanInput(original);
         keepFormatting = false;
         pasted = original === clean ? null : original;
         cleanNote.hidden = pasted === null;
         lyrics.value = clean;
-        const caret = cleanLyrics(original.slice(0, start + incoming.length)).length;
+        const caret = cleanInput(original.slice(0, start + incoming.length)).length;
         lyrics.setSelectionRange(caret, caret);
         changedLyrics();
     });
@@ -726,9 +730,18 @@ function initCreateV2(root) {
     });
 
     function checkLyrics() {
-        if (lyricsTab !== 'have' || written) return false;
+        if (lyricsTab !== 'have' || written) {
+            if (preview && !keepFormatting) {
+                const trimmed = lyrics.value.split('\n').map(line => line.trim()).join('\n');
+                if (trimmed !== lyrics.value) {
+                    lyrics.value = trimmed;
+                    updateLyrics(); persist();
+                }
+            }
+            return false;
+        }
         if (!keepFormatting) {
-            const clean = cleanLyrics(lyrics.value);
+            const clean = cleanInput(lyrics.value);
             if (clean !== lyrics.value) {
                 lyrics.value = clean;
                 changedLyrics();
@@ -737,6 +750,7 @@ function initCreateV2(root) {
         const text = lyrics.value;
         if (text !== checkedText) {
             issues = lyricChecks(text, splitSize);
+            if (preview) issues = issues.filter(item => item.kind === 'sound');
             checkedText = text;
         }
         const pending = issues.filter(item => !keptIssues.has(item.kind + item.value));
@@ -804,7 +818,7 @@ function initCreateV2(root) {
         if (!steps && currentStep === 2 && Number(step) > 2 && !bedMode && (checkLyrics() || !validateLyrics())) return;
         if (Number(step) === 6 && !bedMode && unaffordable(selectedLength())) {
             go(5);
-            window.showCreditOffer('length');
+            window.showCreditOffer('length', undefined, selectedLength(), costs[selectedLength()]);
             return;
         }
         if (!checkPanel.hidden) updateSuggestions();
@@ -1043,10 +1057,17 @@ function initCreateV2(root) {
             const option = document.createElement('option'); option.value = value; option.textContent = label; option.selected = value === previous; style.append(option);
             const button = document.createElement('button'); button.type = 'button'; button.className = 'create-v2__style-card'; button.dataset.styleChoice = value;
             const title = document.createElement('strong'); title.textContent = label;
-            const subtitle = document.createElement('small'); subtitle.textContent = value ? (labels.style_descriptions?.[selectedLanguage()]?.[value] ?? labels.style_descriptions?.[label] ?? labels.style_description.replace(':style', label.toLowerCase())) : labels.style_default_description;
-            if (value === 'fast_ghazal') subtitle.textContent = wordLengths['180'];
+            const subtitle = document.createElement('small');
+            subtitle.textContent = value ? labels.style_descriptions[selectedLanguage()][value] : labels.style_default_description;
+            button.append(title, subtitle);
+            if (value === 'fast_ghazal') {
+                const limit = document.createElement('small');
+                limit.textContent = wordLengths['180'];
+                if (preview) subtitle.after(limit);
+                else subtitle.textContent = limit.textContent;
+            }
             const check = document.createElement('span'); check.className = 'create-v2__check'; check.setAttribute('aria-hidden', 'true'); check.textContent = '✓';
-            button.append(title, subtitle, check); cards.append(button);
+            button.append(check); cards.append(button);
         }
         style.dataset.selected = '';
         syncStyleCards(); updateDirectionChips(); updateSuggestions();
@@ -1092,8 +1113,18 @@ function initCreateV2(root) {
         const [placeholder, example] = labels.sound_examples[language] || labels.sound_examples.en;
         direction.placeholder = placeholder;
         root.querySelector('#create-v2-direction-example').textContent = example;
+        const chips = soundChips(language);
+        const container = root.querySelector('#create-v2-direction-chips');
+        container.replaceChildren();
+        chips.forEach(text => {
+            const button = document.createElement('button'); button.type = 'button'; button.className = 'sh-btn sh-btn--ghost create-v2__sound-chip';
+            button.dataset.soundChip = text; button.textContent = '+ ' + labels.sound_labels[text]; container.append(button);
+        });
+        syncDirectionChips();
+    }
+    function soundChips(language) {
         const traditional = ['Rubab', 'Tabla', 'Harmonium', 'Slow & emotional', 'Wedding', 'Upbeat'];
-        const chips = ({
+        return ({
             ps: traditional, fa_af: traditional, fa: traditional,
             fa_ir: ['Santur', 'Piano', 'Strings', 'Percussion', 'Slow & emotional', 'Upbeat'],
             ur: ['Tabla', 'Harmonium', 'Sitar', 'Slow & emotional', 'Wedding', 'Upbeat'],
@@ -1102,13 +1133,6 @@ function initCreateV2(root) {
             es: ['Acoustic guitar', 'Percussion', 'Brass', 'Piano', 'Slow & emotional', 'Upbeat'],
             pt: ['Acoustic guitar', 'Percussion', 'Piano', 'Strings', 'Slow & emotional', 'Upbeat'],
         })[language] || ['Piano', 'Acoustic guitar', 'Strings', 'Drums', 'Slow & emotional', 'Upbeat'];
-        const container = root.querySelector('#create-v2-direction-chips');
-        container.replaceChildren();
-        chips.forEach(text => {
-            const button = document.createElement('button'); button.type = 'button'; button.className = 'sh-btn sh-btn--ghost create-v2__sound-chip';
-            button.dataset.soundChip = text; button.textContent = `+ ${labels.sound_labels[text]}`; container.append(button);
-        });
-        syncDirectionChips();
     }
     let priorVoice;
     function syncStyleCards() {
@@ -1292,6 +1316,7 @@ function initCreateV2(root) {
         lyrics.dir = 'auto'; lyrics.dataset.arabic = String(/\p{Script=Arabic}/u.test(lyrics.value));
         root.querySelector('#create-v2-lyrics-error').hidden = true;
         syncWriter(); updateReview();
+        steps?.markLines();
     }
     function validateLyrics() {
         const maximum = Number(lyrics.dataset.characterLimit);
@@ -1360,7 +1385,7 @@ function initCreateV2(root) {
     lengthInputs.forEach(input => input.addEventListener('click', event => {
         if (unaffordable(input.value)) {
             event.preventDefault();
-            window.showCreditOffer('length');
+            window.showCreditOffer('length', undefined, input.value, costs[input.value]);
             return;
         }
         lengths[selectedLanguage()] = input.value;
@@ -1503,7 +1528,7 @@ function initCreateV2(root) {
         if (Number(form.dataset.spendableBalance) < cost) {
             event.preventDefault(); event.stopImmediatePropagation();
             if (!bedMode) go(5);
-            window.showCreditOffer(bedMode ? 'create' : 'length');
+            window.showCreditOffer(bedMode ? 'create' : 'length', undefined, bedMode ? 'bed' : selectedLength(), Number(form.dataset.actionCost));
             return;
         }
         if (bedMode) { finishSubmission(); event.stopImmediatePropagation(); }
@@ -1531,6 +1556,9 @@ function initCreateV2(root) {
     });
     if (preview) {
         steps = window.createSteps(root, {
+            soundChips, soundLabels:labels.sound_labels, examples:labels.sound_examples,
+            joinedLines: text => lyricChecks(text).filter(item => item.kind === 'join'),
+            offerLength: () => window.showCreditOffer('length', undefined, selectedLength(), costs[selectedLength()]),
             resuming, saved, errorStep, oldFields, freshSong, selectedLanguage, selectedLength, selectedVoice,
             setMode, persist, syncWriter, updateLength, suggestLength, unaffordable, formatNumber,
             get tab() { return lyricsTab; },

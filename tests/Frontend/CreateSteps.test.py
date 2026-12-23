@@ -82,10 +82,18 @@ def journey(mode, exercise):
         names += ([] if mode=='write' else ['length']) + ['visibility','review']
     for i,name in enumerate(names):
         check(name)
+        if name == 'start':
+            assert not page.is_visible('#steps-count') and not page.is_visible('#steps-top progress')
+        else:
+            left,right = [page.locator(key).bounding_box() for key in ['[data-back]','[data-advance]']]
+            assert left['height'] == right['height'] and left['y'] == right['y'],(name,left,right)
         if name=='start':
             tap('[data-kind="bed"]' if mode=='bed' else '[data-kind="song"]')
         elif name=='language':
             pick('language','ps')
+            for part in ['native','english']:
+                spans = page.locator('.create-v2__language-row .create-v2__language-'+part)
+                assert spans.evaluate_all('els=>els.every(el=>el.offsetWidth && getComputedStyle(el).textAlign===(document.dir==="rtl"?"right":"left"))')
         elif name=='words':
             tap(f'[data-choice="{mode}"]')
         elif name=='idea':
@@ -95,8 +103,15 @@ def journey(mode, exercise):
                 page.fill('#create-v2-lyrics',poem)
             assert page.input_value('#create-v2-lyrics')==poem
         elif name=='style':
+            assert page.locator('[data-style-choice]').first.bounding_box()['width'] > width*.8
+            assert page.locator('[data-style-choice="fast_ghazal"] small').count() == 2
             tap('[data-style-choice="slow_ghazal"]')
         elif name=='describe':
+            if mode=='bed':
+                assert page.locator('#create-v2-bed-description').get_attribute('placeholder')
+                page.screenshot(path=str(fixtures/f'{lang}-{width}-bed-example.png'))
+                tap('[data-bed-chip]')
+                assert page.input_value('#create-v2-bed-description')
             page.fill('#create-v2-bed-description' if mode=='bed' else '#create-v2-direction','Warm piano')
         elif name=='voice':
             pick('voice','duet')
@@ -107,6 +122,7 @@ def journey(mode, exercise):
             advance()
             assert page.is_visible('#steps-alert')
             pick('visibility','private')
+            assert page.locator('[data-song-choice] label:has(:checked) strong').evaluate("el=>getComputedStyle(el).color") == 'rgb(33, 20, 8)'
         elif name in ['purpose','mood','culture']:
             page.locator('[data-option]:visible').nth(1).click()
         check(name,True)
@@ -178,23 +194,49 @@ def old(mode):
 
 def questions():
     launch('steps')
+    page.evaluate('''() => {
+        const a = document.createElement('a');
+        a.href = '/create';
+        a.dataset.available = '0';
+        document.body.prepend(a);
+        a.click();
+        a.remove();
+    }''')
+    assert page.is_visible('#song-offer[open]')
+    page.keyboard.press('Escape')
     tap('[data-kind=song]')
     advance()
     pick('language','ps')
     advance()
     tap('[data-choice=have]')
     advance()
-    page.fill('#create-v2-lyrics','په غرونو کې راځي رڼا؟ په سیند کې ځلېږي رڼا؟')
-    advance()
-    advance()
-    assert page.is_visible('#steps-alert')
-    for key in ['accept','keep']:
-        assert page.locator(f'#create-v2-check [data-{key}]').bounding_box()['height'] >= 40
+    editor = page.locator('#create-v2-lyrics')
+    joined = 'په غرونو کې راځي رڼا؟ په سیند کې ځلېږي رڼا؟'
+    def paste(value):
+        editor.evaluate('''(el,text) => {
+            el.select();
+            const clipboardData = new DataTransfer();
+            clipboardData.setData('text/plain',text);
+            el.dispatchEvent(new ClipboardEvent('paste',{clipboardData,cancelable:true}));
+        }''',value)
+    raw = '  ' + joined + '  \n  ' + joined + '  '
+    editor.fill(raw)
+    assert page.locator('#steps-lines mark').count() == 2
     page.screenshot(path=str(fixtures/f'{lang}-{width}-joined.png'))
-    tap('#create-v2-check [data-keep]')
+    advance()
+    assert editor.input_value() == joined + '\n' + joined
     check("style")
     tap("[data-back]")
     check("lyrics")
+    paste(raw)
+    assert editor.input_value() == joined + '\n' + joined
+    tap('#create-v2-cleaned button')
+    assert editor.input_value() == raw
+    advance()
+    check('style')
+    assert editor.input_value() == raw
+    tap('[data-back]')
+    check('lyrics')
     page.fill('#create-v2-lyrics',(poem+'\n'+poem))
     advance()
     check('style')
@@ -203,9 +245,14 @@ def questions():
     advance()
     advance()
     check('length')
-    page.evaluate("document.querySelector('#create-v2-song-form').dataset.spendableBalance=7; window.showCreditOffer=source=>window.short=source")
+    page.evaluate("document.querySelector('#create-v2-song-form').dataset.spendableBalance=8")
     pick('song_length','180')
-    assert page.evaluate('window.short')=='length'
+    reason = page.locator('#song-offer[open] [data-reason]')
+    assert '10' in reason.inner_text() and '8' in reason.inner_text()
+    if lang == 'en':
+        assert reason.inner_text() == 'A 3-minute song needs 10 credits. You have 8.'
+    page.screenshot(path=str(fixtures/f'{lang}-{width}-credits.png'))
+    page.keyboard.press('Escape')
     page.evaluate("document.querySelector('#create-v2-song-form').dataset.spendableBalance=200")
     pick('song_length','30')
     advance()
@@ -233,7 +280,7 @@ def questions():
 with sync_playwright() as playwright:
     browser=playwright.chromium.launch(executable_path=os.environ.get('SHRANG_BROWSER_EXECUTABLE','/root/.cache/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-linux64/chrome-headless-shell'),args=['--no-sandbox','--disable-gpu'])
     for width in [360,390]:
-        for lang in ['en','ps']:
+        for lang in ['en','ps','fa','fa-ir','ur']:
             questions()
             for mode in ['have','write','bed']:
                 requests.clear()

@@ -500,8 +500,8 @@ final class InterfaceLanguagesTest extends TestCase
             ->assertSee('placeholder="'.e(__('create_start.lyrics_example', [], 'es')).'"', false)
             ->assertSee('Estilos para canciones en español');
         $this->assertMatchesRegularExpression('/id="create-v2-selected-english"\s+hidden/', $create->getContent());
-        $this->assertSame('Un arreglo pop para tu canción.', __('style_descriptions.pop'));
-        $this->assertSame('Un arreglo de balada para tu canción.', __('style_descriptions.ballad'));
+        $this->assertSame('Melodía pegadiza con sintetizadores brillantes.', __('style_descriptions.pop'));
+        $this->assertSame('Voz íntima con piano y cuerdas cálidas.', __('style_descriptions.ballad'));
         $this->get('/es')->assertSeeInOrder(['Convierte tus palabras en una canción', 'پښتو', 'Español']);
         $date = \Carbon\CarbonImmutable::parse('2027-03-07');
         $this->assertSame('7 de marzo de 2027', \App\Services\InterfaceFormat::date($date, 'M j, Y'));

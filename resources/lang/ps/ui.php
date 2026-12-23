@@ -871,7 +871,6 @@ return [
         'this_helps_shrang_sing_every_word_in' => 'په دې سره شرنګ هره کلمه په سمه ژبه وايي.',
         'step_count' => 'له 7 ګامونو :step ګام',
         'style_default' => 'پرېږدئ چې شرنګ یې وټاکي',
-        'style_description' => 'ستاسو سندره به د :style په ډول جوړه شي.',
         'style_default_description' => 'هغه ډول چې له شعر سره مو ښه لګېږي',
         'styles_for_language' => 'د :language سندرو لپاره د موسیقۍ ډولونه',
         'lyrics_too_long' => 'شعر مو ډېر اوږد دی. په :maximum یا تر دې لږو تورو یې ولیکئ. د تلفظ نښې نه شمېرل کېږي.',

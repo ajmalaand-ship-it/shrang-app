@@ -11,16 +11,17 @@
     $occasionDirections = [];
     $v2Styles = [];
     $styleLabels = config('song-style-labels');
-    $styleDescriptions = [
-        'es' => __('style_descriptions.es'),
-        'pt' => __('style_descriptions.pt'),
+    // Key descriptions by the song language and style, even when translated names coincide.
+    $sentences = __('style_descriptions');
+    $cardKeys = [
+        'ps' => ['slow_ghazal'=>'slow', 'fast_ghazal'=>'fast'],
+        'fa_af' => ['fast_ghazal'=>'fast', 'afghan_classical'=>'classical', 'modern_pop'=>'afghan_pop'],
+        'ur' => ['ghazal'=>'slow', 'fast_ghazal'=>'fast', 'sad'=>'ur_sad', 'pop'=>'ur_pop'],
+        'hi' => ['classical'=>'indian_classical', 'folk'=>'indian_folk'],
+        'ar' => ['pop'=>'modern_pop', 'romantic'=>'arabic_romantic', 'sad'=>'arabic_sad'],
+        'en' => ['rnb'=>'r_b_soul'],
     ];
-    foreach ($styleLabels as $key) {
-        $description = 'style_descriptions.'.substr($key, strlen('ui.music_style_labels.'));
-        if (\Illuminate\Support\Facades\Lang::hasForLocale($description, app()->getLocale())) {
-            $styleDescriptions[__($key)] = __($description);
-        }
-    }
+    $styleDescriptions = [];
     foreach (array_keys($v2Languages) as $code) {
         $occasionDirections[$code] = $occasionMusic->forLanguage($code);
         if (\App\Services\LanguageService::usesTranslatedInterface()) {
@@ -31,6 +32,15 @@
             }
         }
         $v2Styles[$code] = $code === 'ps' ? app(\App\Services\PromptService::class)->pashtoOptions(forCreate: true) : array_map(fn ($label) => __($styleLabels[$label]), app(\App\Services\PromptService::class)->getStylesForLanguage($code));
+        foreach (array_keys($v2Styles[$code]) as $styleKey) {
+            if ($styleKey === '') continue;
+            $cardKey = $cardKeys[$code][$styleKey] ?? ($styleKey === 'rnb' ? 'r_b' : $styleKey);
+            if ($code === 'fa_ir') {
+                $cardKey = $newSteps ? (isset($sentences['card_'.$styleKey]) ? 'card_'.$styleKey : $styleKey)
+                    : (['romantic'=>'iranian_romantic', 'sad'=>'iranian_sad', 'cinematic'=>'iranian_cinematic'][$styleKey] ?? $styleKey);
+            }
+            $styleDescriptions[$code][$styleKey] = $sentences[$code][$styleKey] ?? $sentences[$cardKey];
+        }
         if (\App\Services\PromptService::canRecite(auth()->user(), $code)) {
             $v2Styles[$code]['recitation'] = __('ui.music_style_labels.ps_recitation');
             $styleDescriptions[$code]['recitation'] = __('style_descriptions.ps_recitation');
@@ -74,7 +84,7 @@
         'sound_labels' => array_combine(
             array_values(__('ui.create_sound_chips', [], 'en')),
             array_values(array_replace(__('ui.create_sound_chips', [], 'en'), __('ui.create_sound_chips')))
-        ),'step_count' => __('ui.create_v2_text_labels.step_count'), 'style_default' => __('ui.create_v2_text_labels.style_default'), 'style_description' => __('ui.create_v2_text_labels.style_description'), 'style_descriptions' => $styleDescriptions, 'style_default_description' => __('ui.create_v2_text_labels.style_default_description'), 'styles_for_language' => __('ui.create_v2_text_labels.styles_for_language'), 'lyrics_too_long' => __('ui.create_v2_text_labels.lyrics_too_long'), 'lyrics_required' => __('ui.create_v2_text_labels.please_add_your_lyrics_to_continue'), 'creating' => __('ui.create_v2_text_labels.creating'), 'credit_count' => __('ui.create_v2_text_labels.credit_count')], JSON_THROW_ON_ERROR) }}"
+        ),'step_count' => __('ui.create_v2_text_labels.step_count'), 'style_default' => __('ui.create_v2_text_labels.style_default'), 'style_descriptions' => $styleDescriptions, 'style_default_description' => $newSteps ? $sentences['automatic'] : __('ui.create_v2_text_labels.style_default_description'), 'styles_for_language' => __('ui.create_v2_text_labels.styles_for_language'), 'lyrics_too_long' => __('ui.create_v2_text_labels.lyrics_too_long'), 'lyrics_required' => __('ui.create_v2_text_labels.please_add_your_lyrics_to_continue'), 'creating' => __('ui.create_v2_text_labels.creating'), 'credit_count' => __('ui.create_v2_text_labels.credit_count')], JSON_THROW_ON_ERROR) }}"
      @if(app()->isLocale('ar'))
      data-arabic-counts="{{ json_encode(['points' => \App\Services\ArabicCount::browserForms('points'), 'lines' => \App\Services\ArabicCount::browserForms('lines')], JSON_THROW_ON_ERROR) }}"
      @endif

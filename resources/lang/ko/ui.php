@@ -972,7 +972,6 @@ return [
         'this_helps_shrang_sing_every_word_in' => 'Shrang이 가사를 알맞은 언어로 불러요.',
         'step_count' => '7단계 중 :step단계',
         'style_default' => 'Shrang에 맡기기',
-        'style_description' => '이 노래에 “:style” 스타일을 적용해요.',
         'style_default_description' => '가사에 가장 잘 어울리는 스타일',
         'styles_for_language' => '노래 언어(:language)에 어울리는 음악 스타일',
         'lyrics_too_long' => '가사가 너무 길어요. 발음 기호를 제외하고 :maximum글자 이내로 입력해 주세요.',

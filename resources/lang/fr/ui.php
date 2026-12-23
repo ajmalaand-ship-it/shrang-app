@@ -972,7 +972,6 @@ return [
         'this_helps_shrang_sing_every_word_in' => 'Cela aide Shrang à chanter chaque mot dans la bonne langue.',
         'step_count' => 'Étape :step sur 7',
         'style_default' => 'Laisser Shrang choisir',
-        'style_description' => 'Un arrangement pour votre chanson, dans le style « :style ».',
         'style_default_description' => 'Le meilleur choix pour vos paroles',
         'styles_for_language' => 'Styles pour les chansons en :language',
         'lyrics_too_long' => 'Vos paroles sont trop longues. Limitez-les à :maximum caractères (hors marques de prononciation).',

@@ -972,7 +972,6 @@ return [
         'this_helps_shrang_sing_every_word_in' => 'इससे श्रंग को हर शब्द सही भाषा में गाने में मदद मिलती है।',
         'step_count' => 'स्टेप :step, कुल 7 स्टेप',
         'style_default' => 'श्रंग को चुनने दें',
-        'style_description' => 'आपके गाने के लिए :style अंदाज़ का म्यूज़िक।',
         'style_default_description' => 'आपके बोलों के लिए सबसे अच्छा मेल',
         'styles_for_language' => ':language के गानों के स्टाइल',
         'lyrics_too_long' => 'आपके बोल बहुत लंबे हैं। इन्हें :maximum अक्षरों तक रखें। उच्चारण के निशान नहीं गिने जाते।',
