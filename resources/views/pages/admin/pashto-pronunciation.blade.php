@@ -472,5 +472,6 @@
 </div>
 </x-admin.side-menu>
 </div>
+<x-admin.arabic-keyboard />
 <script src="{{ asset('js/admin-pashto-pronunciation.js') }}?v={{ filemtime(public_path('js/admin-pashto-pronunciation.js')) }}" defer></script>
 @endsection

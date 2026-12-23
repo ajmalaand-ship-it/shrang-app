@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 23, 2026 · Admin pronunciation input
+
+Ajmal authorized deployment after c24cb5b. Both Pronunciation tabs accept Arabic-script entries, share a cursor keyboard and list extra dictionary initials. The original spelling stays in typed_word, separate from existing search and duplicate keys. An approved spelling such as کړے takes precedence over automatic Pashto cleanup for that word. Jobs shows the entered word, marked reading and any final override. Existing rows, settings, pronunciation presets and protected fixtures stay in place.
+
 ## December 23, 2026 · Narration voice and reading controls
 
 Ajmal authorized the three-part deployment after 5b4284a. Admin → Music lab → Narration stays Admins only. The 15-voice roster defaults to Keep in Pashto and Remove in Dari and Farsi. Playback approval and per-language readings use private Admin settings. PLAIN is the default Pashto method. Speech uses short type and feeling cues. News has Calm and Warm. The original text stays on the clip. Admin Jobs shows the original and outbound narration text.

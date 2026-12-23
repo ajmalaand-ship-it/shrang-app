@@ -470,7 +470,7 @@
                 input.name = input.name.replace('[0]', '[' + index + ']');
                 input.value = '';
             }
-            row.querySelector('button').hidden = false;
+            row.querySelector('[data-remove-meaning]').hidden = false;
             form.querySelector('[data-meaning-actions]').before(row);
             row.querySelector('input').focus();
             return;
@@ -566,7 +566,7 @@
         }
         if (form.matches('[data-try-it]')) {
             const panel = form.querySelector('[data-result]');
-            const button = form.querySelector('button');
+            const button = form.querySelector('button:not([type=button])');
             panel.hidden = true;
             button.disabled = true;
             try {

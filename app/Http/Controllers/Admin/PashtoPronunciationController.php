@@ -8,6 +8,7 @@ use App\Models\AuditLog;
 use App\Models\GenerationJob;
 use App\Services\AdminSettingsService;
 use App\Services\GenerationOutcome;
+use App\Services\Pashto\ArabicScript;
 use App\Services\Pashto\{Clean,DariSungSpelling,Marks,PronunciationTrace,SongShape};
 use App\Services\Pashto\PoemLearningLanguage;
 use App\Services\Pashto\PronunciationRules;
@@ -66,7 +67,10 @@ final class PashtoPronunciationController extends Controller
     {
         $language = $this->language();
         $dari = $language === 'fa_af';
-        $alphabet = mb_str_split($dari ? 'اآبپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی' : 'اآبپتټثجځچڅحخدډذرړزژږسشښصضطظعغفقکګلمنڼوهۀیيېۍئ');
+        $dictionary = $this->dictionary();
+        $initials = DB::table($dictionary->table())->distinct()
+            ->selectRaw('substr(word, 1, 1) as initial')->pluck('initial')->all();
+        $alphabet = array_unique([...mb_str_split(implode('', ArabicScript::GROUPS)), ...preg_grep(ArabicScript::LETTER, $initials)]);
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:80'],
             'source' => ['nullable', Rule::in(['all', 'recent', 'learned', 'admin', 'review', 'waiting', 'meanings', WordDictionary::NOT_GUIDED, ...($dari ? [WordDictionary::SUGGESTED] : [])])],
@@ -80,17 +84,16 @@ final class PashtoPronunciationController extends Controller
         };
         $search = trim($filters['search'] ?? '');
         $letter = $filters['letter'] ?? '';
-        $dictionary = $this->dictionary();
-        $letter = $dictionary->baseForm($letter);
+        $prefix = $dictionary->baseForm($letter);
         $needle = '%'.$dictionary->baseForm($search).'%';
         $blocked = DB::table($dictionary->table('words').' as entry')->where('entry.source', WordDictionary::NOT_GUIDED)
-            ->when($letter !== '', fn ($q) => $q->where('entry.word', 'like', $letter.'%'));
+            ->when($letter !== '', fn ($q) => $q->where('entry.word', 'like', $prefix.'%'));
         $active = $dictionary->withoutNotGuided(DB::table($dictionary->table('words').' as entry')
             ->where('entry.source', '!=', WordDictionary::NOT_GUIDED)
             ->where(fn ($q) => $q->where('entry.source', 'admin')->orWhereNotExists(fn ($override) => $override
                 ->selectRaw('1')->from($dictionary->table('words').' as correction')
                 ->whereColumn('correction.word', 'entry.word')->where('correction.source', 'admin')))
-            ->when($letter !== '', fn ($q) => $q->where('entry.word', 'like', $letter.'%')), 'entry.word');
+            ->when($letter !== '', fn ($q) => $q->where('entry.word', 'like', $prefix.'%')), 'entry.word');
         if ($search !== '') {
             $active->where('entry.word', 'like', $needle);
             $blocked->where('entry.word', 'like', $needle);
@@ -108,7 +111,7 @@ final class PashtoPronunciationController extends Controller
         $counts['meanings'] = (clone $meanings)->count();
         $highlightedWord = $request->session()->get('pashto_word_saved');
         $waiting = $dictionary->waiting()
-            ->when($letter !== '', fn ($q) => $q->where('candidate.word', 'like', $letter.'%'));
+            ->when($letter !== '', fn ($q) => $q->where('candidate.word', 'like', $prefix.'%'));
         if ($search !== '') {
             $waiting->where('candidate.word', 'like', $needle);
         }
@@ -338,24 +341,27 @@ final class PashtoPronunciationController extends Controller
         $data = $request->validate([
             'items' => ['present', 'array', 'list', 'max:100'],
             'items.*' => ['array:letter,position,action,after,except,enabled,order,example,note,eastern,kandahari'],
-            'items.*.letter' => ['required', 'string', 'regex:/\A(?=\p{Arabic})\p{L}\z/u'],
+            'items.*.letter' => ['required', 'string', 'regex:/\A(?=\p{scx:Arabic})\p{L}\p{M}*\z/u'],
             'items.*.position' => ['required', 'in:start,middle,end,any'],
             'items.*.action' => ['required', Rule::in($actions)],
-            'items.*.after' => ['present', 'string', 'max:80', 'regex:/\A(?:(?=\p{Arabic})\p{L}|[ ،,])*\z/u'],
-            'items.*.except' => ['present', 'string', 'max:1000', 'regex:/\A[\p{Arabic}\p{M}\s،,]*\z/u'],
+            'items.*.after' => ['present', 'string', 'max:80', 'regex:/\A(?:(?=\p{scx:Arabic})\p{L}|[\p{M}\x{200C} ،,])*\z/u'],
+            'items.*.except' => ['present', 'string', 'max:1000', 'regex:/\A[\p{scx:Arabic}\p{M}\x{200C}\s،,]*\z/u'],
             'items.*.enabled' => ['required', 'boolean'],
             'items.*.order' => ['required', 'integer', 'between:0,9999'],
             'items.*.example' => ['present', 'string', 'max:300'],
             'items.*.note' => ['present', 'string', 'max:200'],
-            'items.*.eastern' => ['present', 'string', 'regex:/\A(?:(?=\p{Arabic})\p{L}\p{M}{0,3})?\z/u'],
-            'items.*.kandahari' => ['sometimes', 'string', 'regex:/\A(?:(?=\p{Arabic})\p{L}\p{M}{0,3})?\z/u'],
+            'items.*.eastern' => ['present', 'string', 'regex:/\A(?:(?=\p{scx:Arabic})\p{L}\p{M}*)?\z/u'],
+            'items.*.kandahari' => ['sometimes', 'string', 'regex:/\A(?:(?=\p{scx:Arabic})\p{L}\p{M}*)?\z/u'],
+        ], [
+            'items.*.letter.regex' => 'Enter one Arabic-script letter with optional marks.',
+            'items.*.eastern.regex' => 'Enter one Arabic-script letter with optional marks or leave Eastern blank.',
+            'items.*.kandahari.regex' => 'Enter one Arabic-script letter with optional marks or leave Kandahari blank.',
         ]);
         $rows = [];
-        $dict = $this->dictionary();
         foreach ($data['items'] as $i => $row) {
             $row['after'] = preg_replace('/[ ،,]/u', '', $row['after']);
             $words = preg_split('/[\s،,]+/u', $row['except'], -1, PREG_SPLIT_NO_EMPTY);
-            $row['except'] = implode(' ', array_map($dict->wordKey(...), $words));
+            $row['except'] = implode(' ', $words);
             $row['enabled'] = (bool) $row['enabled'];
             $row['order'] = (int) $row['order'];
             $row['kandahari'] ??= '';
@@ -405,7 +411,7 @@ final class PashtoPronunciationController extends Controller
         $reset = $request->input('action') === 'reset';
         $validated = [];
         if (! $reset) {
-            $arabicLetter = 'regex:/\A(?=\p{Arabic}\z)\p{L}\z/u';
+            $arabicLetter = 'regex:/\A(?=\p{scx:Arabic}\z)\p{L}\z/u';
             $validated = $request->validate([
                 'sounds' => ['sometimes', 'array', 'max:100'],
                 'sounds.*' => ['required', 'array:letter,original,note,eastern,kandahari,enabled'],
@@ -485,7 +491,7 @@ final class PashtoPronunciationController extends Controller
         $exceptions = [];
         foreach ($words as $word) {
             $plain = WordDictionary::key($word);
-            if (! preg_match('/\A(?:(?=\p{Arabic})\p{L})+ه\z/u', $plain) || str_ends_with($word, 'ۀ')) {
+            if (! preg_match('/\A(?:(?=\p{scx:Arabic})\p{L})+ه\z/u', $plain) || str_ends_with($word, 'ۀ')) {
                 throw ValidationException::withMessages(['spoken_heh' => __('admin_pronunciation.heh_invalid')]);
             }
             $exceptions[$plain] = $plain;

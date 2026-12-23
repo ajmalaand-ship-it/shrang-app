@@ -39,7 +39,6 @@ final class SingingPipeline
         $safety = PronunciationRules::switches($controls, $language);
         $extra = PronunciationRules::extra($controls, $language);
         $clean = $dari ? ($safety['tatweel'] ? Clean::withoutTatweel($original) : $original) : Clean::apply($tappa['input'] ?? $original, $safety);
-        $offline?->record('Clean', $original, $clean);
         $spoken = $language === 'ps' && (in_array($seconds, [60, 180], true) || ($seconds === 30 && $socialGuide !== null));
         if ($spoken) {
             $controls['rules'] += array_diff_key($extra, ['base' => true]);
@@ -56,12 +55,16 @@ final class SingingPipeline
         $meanings = new TwoMeanings($dictionary);
         $choices = [];
         try {
+            if (!$dari) {
+                $clean = $dictionary->preserveReadings($tappa['input'] ?? $original, $clean, $safety);
+            }
             $entries = $dictionary->lookup($clean);
             $choices = $meanings->matching($clean);
         } catch (\Illuminate\Database\QueryException $error) {
             $entries = [];
             $issues[] = 'Dictionary and Sing it as unavailable: database error '.$error->getCode();
         }
+        $offline?->record('Clean', $original, $clean);
         foreach ($entries as &$entry) {
             if ($entry['source'] === 'learned') {
                 $entry['marked'] = Harakat::withoutDisallowedMarks($entry['marked'], $controls['rules'], $safety, $offline);

@@ -170,8 +170,16 @@ final class SingingLetters
         foreach ($rows as $row) {
             $letter = $row['letter'];
             $action = $row['action'];
-            if (! $row['enabled'] || ! str_contains($word, $letter) || ($row['except'] && in_array($key, explode(' ', $row['except']), true))) {
+            if (! $row['enabled'] || ! str_contains($word, $letter)) {
                 continue;
+            }
+            if ($row['except']) {
+                // Keep the entered spelling in Admin. Compare the same keys as before.
+                $language = $preset === 'dari' ? 'fa_af' : 'ps';
+                $exceptions = array_map(static fn ($value) => WordDictionary::key($value, $language), explode(' ', $row['except']));
+                if (in_array($key, $exceptions, true)) {
+                    continue;
+                }
             }
             if ($action === 'preset') {
                 if ($letter !== 'ۀ' && ! empty($row[$preset]) && $row[$preset] !== $letter) {
@@ -257,7 +265,7 @@ final class SingingLetters
                         return $match[0];
                     }
 
-                    return $action === 'remove' ? '' : $to.mb_substr($match[0], 1);
+                    return $action === 'remove' ? '' : $to.mb_substr($match[0], mb_strlen($letter));
                 }, $word);
             }
             $trace?->record($row['order'].' · '.$letter, $before, $word);
@@ -268,10 +276,10 @@ final class SingingLetters
         $base = preg_replace('/[^\p{L}]/u', '', $word);
         $index = -1;
 
-        return preg_replace_callback('/\p{L}/u', static function ($m) use ($swaps, $preset, $base, &$index, &$count, $trace, $word) {
+        return preg_replace_callback('/\p{L}\p{M}*/u', static function ($m) use ($swaps, $preset, $base, &$index, &$count, $trace, $word) {
             $index++;
             foreach ($swaps as $row) {
-                if ($row['letter'] !== $m[0] || ($row['after'] && (! $index || ! str_contains($row['after'],mb_substr($base,$index - 1,1))))) {
+                if (!str_starts_with($m[0], $row['letter']) || ($row['after'] && (! $index || ! str_contains($row['after'],mb_substr($base,$index - 1,1))))) {
                     continue;
                 }
                 $last = mb_strlen($base) - 1;
@@ -279,9 +287,9 @@ final class SingingLetters
                     'start' => $index === 0,'end' => $index === $last,'middle' => $index > 0 && $index < $last,default => true
                 }) {
                     $count++;
-                    $trace?->record($row['order'].' · '.$word,$m[0],$row[$preset]);
+                    $trace?->record($row['order'].' · '.$word,$row['letter'],$row[$preset]);
 
-                    return $row[$preset];
+                    return $row[$preset].mb_substr($m[0], mb_strlen($row['letter']));
                 }
             }
 

@@ -205,6 +205,28 @@ final class WordDictionary
         return $matches[0];
     }
 
+    // Preserve an approved spelling only where ordinary cleanup would lose its key.
+    public function preserveReadings(string $raw, string $clean, array $safety): string
+    {
+        if (!($safety['spelling'] ?? true) || !preg_match('/[ےھہى]/u', $raw)) {
+            return $clean;
+        }
+        $tokens = self::words(($safety['tatweel'] ?? true) ? Clean::withoutTatweel($raw) : $raw);
+        if (count($tokens) !== count(self::words($clean))) {
+            return $clean;
+        }
+        $entries = $this->lookup($raw);
+        $index = 0;
+
+        return preg_replace_callback(self::WORD, function ($match) use ($entries, $tokens, &$index, $safety) {
+            $token = $tokens[$index++];
+            $key = $this->wordKey($token);
+
+            return isset($entries[$key]) && $key !== $this->wordKey($match[0])
+                && Clean::apply($token, $safety) === $match[0] ? $token : $match[0];
+        }, $clean);
+    }
+
     public function lookup(string $text): array
     {
         $tokens = self::words($text);
@@ -213,7 +235,7 @@ final class WordDictionary
         $rows = $this->withoutNotGuided(DB::table($this->table().' as reading')
             ->where('reading.source', 'admin')
             ->where(fn ($q) => $q->whereIn('reading.base_form', $bases)->orWhereIn('reading.word', $bases)), 'reading.word')
-            ->get(['word', 'marked', 'source', 'sing_as', 'base_form'])
+            ->get(['reading.*'])
             ->groupBy(fn ($row) => $row->base_form ?? $this->baseForm($row->word));
         $result = [];
         foreach ($keys as $key) {
@@ -224,7 +246,9 @@ final class WordDictionary
             $row = $group->first();
             if ($row) {
                 $result[$key] = array_filter([
-                    'word' => $row->word, 'marked' => $this->markedText($row->marked),
+                    'word' => $row->word,
+                    'typed_word' => ($row->typed_word ?? $row->word) === $row->word ? null : $row->typed_word,
+                    'marked' => $this->markedText($row->marked),
                     'source' => $row->source, 'sing_as' => $row->sing_as,
                 ], fn ($value) => $value !== null);
             }
@@ -255,6 +279,10 @@ final class WordDictionary
 
     public function save(string $word, ?string $marked, ?string $existingWord = null, ?string $singAs = null, bool $suggestion = false): string
     {
+        ArabicScript::validate($word);
+        if ($singAs !== null) {
+            ArabicScript::validate($singAs, 'sing_as');
+        }
         if ($existingWord === null || $this->baseForm($existingWord) !== $this->baseForm($word)) {
             if ($row = $this->existing($word)) {
                 $this->duplicate($row);
@@ -264,21 +292,9 @@ final class WordDictionary
             }
         }
         $plain = $this->baseForm($word);
-        if ($this->language === 'fa_af' ? ! self::isDariWord($plain)
-            : ($plain === '' || array_filter(mb_str_split($plain), fn ($letter) => ! Marks::isLetter($letter)))) {
-            throw ValidationException::withMessages(['word' => $this->language === 'fa_af' ? __('admin_pronunciation.one_word') : 'Enter one word using Pashto letters.']);
-        }
-        if ($singAs !== null && (self::words($singAs) !== [$singAs]
-            || array_filter(mb_str_split($this->wordKey($singAs)), fn ($letter) => ! Marks::isLetter($letter)
-                && ! ($this->language === 'fa_af' && $letter === 'ۆ')
-                && ! ($this->language === 'fa_af' && in_array($letter, ["\u{200C}", "\u{200D}"], true)))
-            || Clean::withoutTatweel($singAs) !== $singAs)) {
-            throw ValidationException::withMessages(['sing_as' => $this->language === 'fa_af' ? __('admin_pronunciation.one_spelling') : 'Enter one Pashto spelling without spaces, punctuation or tatweel.']);
-        }
-
         $marked = $marked === null || trim($marked) === '' ? trim($word) : $marked;
         $version = $this->baseForm($marked);
-        if ($this->language === 'fa_af' && Marks::additions($word, $marked, strict: true) === null) {
+        if ($this->language === 'fa_af' && preg_replace('/\p{M}/u', '', $word) !== preg_replace('/\p{M}/u', '', $marked)) {
             throw ValidationException::withMessages(['marked' => __('admin_pronunciation.same_letters')]);
         }
         if ($plain !== $version && ! ($this->language === 'ps' && Marks::additions($plain, $version) !== null)) {
@@ -418,10 +434,7 @@ final class WordDictionary
     public function removeGuidance(string $word): void
     {
         $key = $this->baseForm($word);
-        if ($key === '' || self::words($word) !== [$word] || array_filter(mb_str_split($key), fn ($letter) =>
-            ! Marks::isLetter($letter) && ! in_array($letter, ["\u{200C}", "\u{200D}"], true))) {
-            throw ValidationException::withMessages(['word' => $this->language === 'fa_af' ? __('admin_pronunciation.one_word') : 'Choose a valid Pashto word.']);
-        }
+        ArabicScript::validate($word);
 
         DB::transaction(function () use ($key, $word): void {
             $this->ensureGuided($key);

@@ -272,4 +272,82 @@ final class PronunciationWordActionsTest extends TestCase
         self::assertSame('غُر', $dictionary->existing('غر')->marked);
         self::assertSame('غار', $dictionary->existing('غر')->sing_as);
     }
+
+    public function test_arabic_script_readings_keep_spelling_and_reach_jobs(): void
+    {
+        foreach (['pashto' => 'ps', 'dari' => 'fa_af'] as $tab => $language) {
+            $url = "/admin/$tab-pronunciation/words";
+            $dictionary = new WordDictionary($language);
+            $this->postJson($url, ['word' => 'کړے', 'marked' => 'کَړے', 'sing_as' => 'کِړے'])->assertSuccessful();
+            $this->postJson($url, ['word' => 'كې‌ښود', 'marked' => 'كې‌ښُود'])->assertSuccessful();
+            $this->assertDatabaseHas($dictionary->table(), ['typed_word' => 'كې‌ښود', 'marked' => 'كې‌ښُود']);
+            $this->assertDatabaseHas($dictionary->table(), ['typed_word' => 'کړے', 'marked' => 'کَړے', 'sing_as' => 'کِړے']);
+            $this->postJson($url, ['word' => 'ڈے', 'marked' => "ڈ\u{0659}ے"])->assertSuccessful();
+            $prepared = app(\App\Services\Pashto\SingingPipeline::class)->prepare('کړے، ڈے', 60, '', null, [],
+                language: $language, offline: new \App\Services\Pashto\PronunciationTrace);
+            self::assertStringContainsString('کَړے', $prepared['after_dictionary']);
+            self::assertStringContainsString('کِړے', $prepared['lyrics']);
+            self::assertStringContainsString("ڈ\u{0659}ے", $prepared['after_dictionary']);
+            $this->view('pages.admin.partials.pashto-dictionary-words', ['entries' => $prepared['dictionary_words']])
+                ->assertSee('کړے')->assertSee('کَړے')->assertSee('کِړے');
+            $page = $this->get(route("admin.$tab-pronunciation.index", ['search' => 'کړے']))->assertOk()->assertSee('کړے');
+            $page->assertSee('id="arabic-keys"', false)->assertSee('data-key="ے"', false);
+            $try = $this->postJson("/admin/$tab-pronunciation/try-it", [
+                'sample' => 'کړے، ڈے', 'seconds' => 180, 'path' => 'prepared',
+            ])->assertOk();
+            self::assertStringContainsString('کِړے', $try->json('text'));
+        }
+        Http::assertNothingSent();
+    }
+
+    public function test_arabic_script_validation_and_filter(): void
+    {
+        foreach (['pashto', 'dari'] as $tab) {
+            $url = "/admin/$tab-pronunciation/words";
+            foreach (['غر بل' => 'single', 'غر2' => 'numbers', 'غر۵' => 'numbers', 'غرa' => 'latin', 'َ' => 'missing', 'ـ' => 'missing', 'غر؟' => 'letters'] as $input => $error) {
+                $this->postJson($url, ['word' => $input])->assertUnprocessable()->assertJsonPath('errors.word.0', __('keyboard.'.$error));
+            }
+            $this->postJson($url, ['word' => 'ےک', 'marked' => 'ےٙک', 'sing_as' => 'كْے'])->assertOk();
+            $this->get(route("admin.$tab-pronunciation.index", ['letter' => 'ے']))->assertOk()->assertSee('ےٙک');
+            $this->postJson($url, ['word' => 'ڤل', 'marked' => 'ڤُل'])->assertOk();
+            $this->get(route("admin.$tab-pronunciation.index", ['letter' => 'ڤ']))->assertOk()->assertSee('ڤُل');
+            foreach (\App\Services\Pashto\ArabicScript::GROUPS as $group) {
+                $this->postJson($url, ['word' => $group, 'marked' => $group.'ٙ', 'sing_as' => $group])->assertOk();
+                self::assertSame([$group], WordDictionary::words($group));
+            }
+        }
+        Http::assertNothingSent();
+    }
+
+    public function test_marked_letter_rules_only_match_the_requested_mark(): void
+    {
+        foreach (['pashto' => 'ps', 'dari' => 'fa_af'] as $tab => $language) {
+            $rows = \App\Services\Pashto\SingingLetters::rows([], $language);
+            $row = ['letter' => 'ٹِ', 'action' => $tab === 'pashto' ? 'preset' : 'replace', 'position' => 'any',
+                'after' => '', 'except' => 'كٹِ', 'enabled' => true, 'order' => 1, 'example' => '', 'note' => '',
+                'eastern' => 'ڈٙ', 'kandahari' => 'ڈٙ'];
+            $this->postJson("/admin/$tab-pronunciation/sounds", [
+                'revision' => hash('sha256',json_encode($rows)), 'rows' => json_encode([$row]),
+            ])->assertOk();
+            $count = 0;
+            foreach (['ٹِب' => 'ڈٙب', 'ٹَب' => 'ٹَب', 'کٹِ' => 'کٹِ'] as $input => $output) {
+                self::assertSame($output, \App\Services\Pashto\SingingLetters::transform(
+                    $input, WordDictionary::key($input, $language), [$row], null, $count, $tab === 'pashto' ? 'eastern' : 'dari'));
+            }
+        }
+    }
+
+    public function test_only_an_approved_alternate_spelling_overrides_cleanup(): void
+    {
+        $dictionary = new WordDictionary;
+        $raw = 'کړے، کړې بلے';
+        $clean = \App\Services\Pashto\Clean::apply($raw);
+        self::assertSame('کړې، کړې بلې', $clean);
+        $dictionary->save('کړې', 'کُړې');
+        self::assertSame($clean, $dictionary->preserveReadings($raw, $clean, []));
+        $dictionary->save('کړے', 'کَړے');
+        $selected = $dictionary->preserveReadings($raw, $clean, []);
+        self::assertSame('کَړے، کُړې بلې', $dictionary->apply($selected, $dictionary->lookup($selected)));
+        Http::assertNothingSent();
+    }
 }

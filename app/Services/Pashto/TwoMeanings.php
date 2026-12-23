@@ -13,14 +13,14 @@ final class TwoMeanings
     // Their alternative readings use the dictionary's existing JSON column.
     public function save(string $word, array $readings, bool $editing): void
     {
+        ArabicScript::validate($word);
         $key = $this->dictionary->baseForm($word);
         $seen = [];
         foreach ($readings as $reading) {
             $marked = $reading['marked'];
             $normalized = $this->dictionary->comparison($marked);
             if (WordDictionary::words($marked) !== [$marked] || $this->dictionary->baseForm($marked) !== $key
-                || Marks::additions($key, $normalized) === null
-                || !preg_match(Marks::MARKS, $marked) || isset($seen[$normalized])
+                || !preg_match('/\p{M}/u', $marked) || isset($seen[$normalized])
                 || trim($reading['hint']) === '') {
                 throw ValidationException::withMessages(['readings' => __('admin_pronunciation.invalid_choices')]);
             }
