@@ -23,6 +23,17 @@ final class LiveCheckTest extends TestCase
         Http::assertSentCount(4);
     }
 
+    public function test_narration_requires_audio_instead_of_a_song_creation_link(): void
+    {
+        $heading = '<h2 id="studio-next-title">Next</h2>';
+        $audio = '<div class="studio-secondary-actions"><a href="/audio" download>Download</a></div>';
+        Http::fakeSequence()->push($heading.$audio)->push($heading)->push($heading.$audio);
+        $get = fn () => Http::get('https://example.test/studio');
+        self::assertNull(LiveCheck::contentFailure('Narration Studio', $get()));
+        self::assertSame('Narration Studio missing audio download', LiveCheck::contentFailure('Narration Studio', $get()));
+        self::assertNotNull(LiveCheck::contentFailure('Studio', $get()));
+    }
+
     public function test_content_checks_reject_incomplete_success_pages_and_redirects(): void
     {
         $heading = '<section aria-labelledby="studio-next-title"><h2 id="studio-next-title">What next?</h2>';

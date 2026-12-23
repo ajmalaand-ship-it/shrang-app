@@ -53,11 +53,9 @@ final class LiveCheck extends Command
 
         // Exercise the Admin's personal Studio too, separately from the Admin dashboard.
         $this->content = [];
-        $studio = $this->expectStudio($admin);
+        $this->expectStudio($admin);
         $adminPaths = $quick ? $pages->quickAdminPages() : iterator_to_array($pages->adminPages($member), false);
-        if ($studio) {
-            $adminPaths[] = $studio;
-        }
+        array_push($adminPaths, ...array_keys($this->content));
         $this->authenticated('admin', $admin, $adminPaths, $pages);
 
         $public = iterator_to_array($quick ? $pages->quickPublicPages() : $pages->publicPages(), false);
@@ -75,10 +73,15 @@ final class LiveCheck extends Command
 
     private function expectStudio(User $owner): ?string
     {
-        $song = Clip::where('user_id', $owner->id)->where('status', 'ready')
+        $recordings = Clip::where('user_id', $owner->id)->where('status', 'ready')
             ->whereHas('mediaAssets', fn ($q) => $q->where('type', 'song_audio')
                 ->where('is_primary', true)->where('lifecycle_status', 'ready'))
-            ->latest()->first();
+            ->latest();
+        // Narrations also have primary song_audio, but deliberately omit song-only actions.
+        $song = (clone $recordings)->whereNull('ai_metadata->narration')->first();
+        if ($owner->isAdmin() && ($reading = $recordings->whereNotNull('ai_metadata->narration')->first())) {
+            $this->content[route('studio.show', $reading, false)] = 'Narration Studio';
+        }
         if (!$song) {
             $this->error('FAIL Studio content check requires a completed song for '.$owner->role);
             $this->failures++;
@@ -180,6 +183,11 @@ final class LiveCheck extends Command
             return "Create language mismatch for $preview";
         }
         $checks = match ($page) {
+            'Narration Studio' => [
+                'What next heading' => '//h2[@id="studio-next-title" and normalize-space()]',
+                'audio download' => '//div[contains(concat(" ", normalize-space(@class), " "), " studio-secondary-actions ")]'
+                    .'/a[@download and not(@data-download-reel) and normalize-space(@href) and normalize-space()]',
+            ],
             'Studio' => [
                 'What next heading' => '//h2[@id="studio-next-title" and normalize-space()]',
                 'another song or credits action' => '//div[contains(concat(" ", normalize-space(@class), " "), " song-studio-actions ")]'

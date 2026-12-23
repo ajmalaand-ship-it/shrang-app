@@ -22,6 +22,11 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->group(function () {
 
+    Route::controller(\App\Http\Controllers\Admin\VoiceComparisonController::class)->group(function () {
+        Route::get("/music-lab/compare-voices", "index")->name("music-lab.compare");
+        Route::post("/music-lab/compare-voices", "save")->name("music-lab.compare.save");
+    });
+
     Route::get('/narration', [\App\Http\Controllers\Admin\NarrationController::class, 'index'])->name('narration');
     Route::post('/narration', [\App\Http\Controllers\Admin\NarrationController::class, 'save'])->name('narration.save');
 

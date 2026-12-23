@@ -2,6 +2,7 @@
 @section('title', __('admin_nav.music_lab'))
 @section('content')
 <a class="sh-btn" href="{{ route('admin.narration') }}">{{ __('narration.name') }}</a>
+<a class="sh-btn" href="{{ route('admin.music-lab.compare') }}">{{ __('comparison.title') }}</a>
 @php
     $links = [
         'lab_new' => route('admin.music-lab.index'),

@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 23, 2026 · Compare voices
+
+Ajmal authorized this Admin-only addition and deployment after 5565df6. Music lab → Compare voices (/admin/music-lab/compare-voices) uses 30 private Pashto readings, 16 male and 14 female per the provider voice table. The existing speech job used the same as-written text and warm direction, with no music. All 30 files decoded, with no retries and $0.135519 in usage at lab rates. Good, Maybe, No and private notes are review data only. They do not change Narration approvals or Create. The page has no generation action.
+
 ## December 23, 2026 · Narration in new Create
 
 Ajmal authorized Part B, deployment and exactly 22 voice-only lab recordings after Part A 826e341. Admin → Music lab → Narration (/admin/narration) holds the separate audience setting. Admins only, no kept voices and all types off by default. Admins can test all. Public availability requires the new Create steps and a kept voice and enabled type in the same language. Keep both audience settings restricted for review.
