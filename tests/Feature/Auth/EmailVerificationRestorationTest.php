@@ -154,7 +154,8 @@ class EmailVerificationRestorationTest extends TestCase
     {
         Mail::fake();
         Notification::fake();
-        $this->get('/register?lang[]=ar&mode=invalid')->assertOk()->assertSessionMissing('url.intended');
+        $this->get('/register?lang[]=ar&mode=invalid')->assertRedirect('/register?mode=invalid')->assertStatus(301)->assertSessionMissing('url.intended');
+        $this->get('/register?mode=invalid')->assertOk()->assertSessionMissing('url.intended');
         $this->get('/register?mode=bed')->assertOk();
         $this->post(route('register.store'), $this->registrationData())
             ->assertRedirect(route('create', ['mode' => 'bed']))->assertSessionMissing('url.intended');
@@ -448,7 +449,7 @@ class EmailVerificationRestorationTest extends TestCase
     public function test_generation_toggle_off_preserves_controller_validation_path(): void
     {
         $this->setVerificationSettings(master: true, restrict: false, generation: false);
-        $user = $this->userFactory()->unverified()->create();
+        $user = $this->userFactory()->unverified()->create(['credit_balance' => 100]);
 
         $this->actingAs($user)->post(route('create.song'))
             ->assertSessionHasErrors(['lyrics', 'language']); // Step 7 removed the legal checkbox from the accepted Create contract.

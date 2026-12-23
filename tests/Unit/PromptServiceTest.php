@@ -106,7 +106,7 @@ class PromptServiceTest extends TestCase
         $settings->shouldReceive('shortIntroEnabled')->andReturn(false)->byDefault();
         $singing = "مِينه\nزړه";
         $prompt = (new PromptService($settings))->buildSongPrompt(['lyrics' => $singing, 'language' => 'ps', 'style' => 'modern_emotional', 'voice' => 'female']);
-        self::assertStringContainsString('Modern emotional', $prompt);
+        self::assertStringContainsString('Music style: Modern Pashto', $prompt);
         self::assertStringContainsString('female singer only', $prompt);
         self::assertStringContainsString('about 30 seconds', $prompt);
         self::assertStringNotContainsString('180 seconds', $prompt);

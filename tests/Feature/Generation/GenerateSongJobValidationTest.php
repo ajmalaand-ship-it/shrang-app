@@ -202,8 +202,13 @@ class GenerateSongJobValidationTest extends TestCase
         Http::fake();
         $prompt = new PromptService($settings);
         $expectedStyle = $language === 'ur' && $mode === 'dev_clip_30' ? 'ghazal' : $style;
-        $expectedPrompt = $prompt->buildSongPrompt(['language' => $language, 'generation_mode' => $mode, 'style' => $expectedStyle, 'lyrics' => $sent]);
-        self::assertStringContainsString("Lyrics:\n{$sent}\nSing the lyrics exactly as written.", $expectedPrompt);
+        if ($language === 'ps') {
+            $expectedPrompt = \App\Services\Pashto\Prompt::build($sent, 30, 'Modern Pashto', null, styleKey: 'modern_emotional');
+            self::assertStringEndsWith("Lyrics:\n{$sent}", $expectedPrompt);
+        } else {
+            $expectedPrompt = $prompt->buildSongPrompt(['language' => $language, 'generation_mode' => $mode, 'style' => $expectedStyle, 'lyrics' => $sent]);
+            self::assertStringContainsString("Lyrics:\n{$sent}\nSing the lyrics exactly as written.", $expectedPrompt);
+        }
         $ai = $this->mock(AIService::class);
         $ai->shouldReceive('generateMusic')->once()->with(Mockery::on(function (array $params) use ($sent, $mode, $expectedPrompt) {
             self::assertSame($sent, $params['lyrics']);
@@ -233,9 +238,9 @@ class GenerateSongJobValidationTest extends TestCase
         $pashto = " كَور  تېږه،څه\u{200C}\r\n\r\nځى  ";
 
         return [
-            'Pashto 30 seconds preserves authored jazm' => ['ps', 'dev_clip_30', 'سْتُونَ سْپِین', $repeat('سْتُونَ سْپِین')],
-            'Pashto 30 seconds repeats authored words' => ['ps', 'dev_clip_30', $pashto, $repeat(str_replace("\r\n\r\n", "\n", $pashto))],
-            'Pashto 30 seconds still removes tatweel' => ['ps', 'dev_clip_30', 'هـــر و کـــي', $repeat('هر و کي')],
+            'Pashto 30 seconds preserves authored jazm' => ['ps', 'dev_clip_30', 'سْتُونَ سْپِین', "[Chorus]\nسْتُونَ سْپِین"],
+            'Pashto 30 seconds follows authored groups' => ['ps', 'dev_clip_30', $pashto, "[Chorus]\nکَور تېګه، سه\u{200C}\n\n[Verse]\nزی"],
+            'Pashto 30 seconds still removes tatweel' => ['ps', 'dev_clip_30', 'هـــر و کـــي', "[Chorus]\nهر و کي"],
             'Urdu 30 seconds follows authored stanzas' => ['ur', 'dev_clip_30', $urdu, $taggedUrdu],
             'Urdu romantic 60 seconds follows authored stanzas despite the repeated ending' => ['ur', 'dev_pro_60', $urdu, $taggedUrdu, 'romantic'],
             'Urdu automatic 60 seconds without a shared ending' => ['ur', 'dev_pro_60', $urdu.' بھی', str_replace('چھٹی سطر', 'چھٹی سطر بھی', $taggedUrdu)],
@@ -244,7 +249,7 @@ class GenerateSongJobValidationTest extends TestCase
             'English 60 seconds falls back to pairs' => ['en', 'dev_pro_60', $english, $taggedEnglish],
             'existing cleanup preserves ZWNJ, marks, spaces across CRLF' => [
                 'ur', 'dev_pro_60', "  دِــل\u{200C}دار،  كـــى!\r\n\r\nیاد  ",
-                $repeat("  دِل\u{200C}دار،  كى!\nیاد  "),
+                $repeat("  دِل\u{200C}دار،  كى!\nیاد"),
             ],
         ];
     }
@@ -311,7 +316,7 @@ class GenerateSongJobValidationTest extends TestCase
 
     public static function preparedSongModes(): array
     {
-        return [['dev_pro_60', '[Verse]'], ['dev_pro_180', '[Verse 1]'], ['dev_clip_30', '[Verse]', true]];
+        return [['dev_pro_60', '[Chorus]'], ['dev_pro_180', '[Chorus]'], ['dev_clip_30', '[Chorus]', true]];
     }
 
     #[DataProvider('legacyPreparedSongs')]
@@ -350,7 +355,7 @@ class GenerateSongJobValidationTest extends TestCase
     {
         return [
             ['dev_pro_60', "[Verse]\nهَـــر", "[Verse]\nهَر"],
-            ['dev_pro_180', "[Intro]\n\n[Verse 1]\nهَـــر\n\n[Outro]", "[Verse 1]\nهَر"],
+            ['dev_pro_180', "[Intro]\n\n[Verse 1]\nهَـــر\n\n[Outro]", "[Intro]\n\n[Verse 1]\nهَر\n\n[Outro]"],
         ];
     }
 

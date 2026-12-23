@@ -618,7 +618,7 @@ final class InterfaceLanguagesTest extends TestCase
         $this->assertSame('2027年3月7日', \App\Services\InterfaceFormat::date(\Carbon\CarbonImmutable::parse('2027-03-07'), 'M j, Y'));
         $this->assertSame('2.99米ドル', \App\Services\InterfaceFormat::price(299, 'USD'));
         $this->assertSame('1,000', \App\Services\InterfaceFormat::number(1000));
-        $this->assertSame('約1曲', __('ui.pricing_live.package_songs', ['songs' => 1]));
+        $this->assertSame('3分のフル楽曲1曲', __('ui.pricing_live.package_songs', ['songs' => 1]));
         $this->assertSame('3件の記事', trans_choice('ui.help.article_count', 3));
     }
 

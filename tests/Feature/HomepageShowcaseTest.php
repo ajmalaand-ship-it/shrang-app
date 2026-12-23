@@ -30,7 +30,7 @@ final class HomepageShowcaseTest extends TestCase
     public function test_afghan_pages_include_legacy_songs_and_keep_iranian_songs_separate(): void
     {
         app(LanguageService::class)->setInterfaceEnabled('fa', true);
-        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true, 'preferred_language' => 'en']);
+        $admin = User::factory()->create(['credit_balance' => 100, 'role' => 'admin', 'is_active' => true, 'preferred_language' => 'en']);
         $afghan = $this->clip($admin, 'Afghan example', 'fa_af');
         $legacy = $this->clip($admin, 'Legacy example', 'fa');
         $iranian = $this->clip($admin, 'Iranian example', 'fa_ir');
@@ -233,7 +233,7 @@ final class HomepageShowcaseTest extends TestCase
     {
         $this->get('/create?lang=ur')->assertRedirect(route('login'))
             ->assertSessionHas('url.intended', route('create', ['lang' => 'ur']));
-        $user = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $user = User::factory()->create(['credit_balance' => 100, 'role' => 'admin', 'is_active' => true]);
         $this->actingAs($user)->get('/')->assertOk()
             ->assertSee('Create a song')->assertSee('My Clips')->assertDontSee('Hear examples')
             ->assertSee('/create?lang=ur')->assertSee('/create?mode=bed');
@@ -469,7 +469,7 @@ final class HomepageShowcaseTest extends TestCase
         $languages->setInterfaceEnabled('fa-ir', true);
         self::assertSame('fa', $languages->resolveInterface('fa_ir'));
         self::assertSame('fa-ir', $languages->resolveInterface('fa-ir'));
-        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true, 'preferred_language' => 'fa', 'song_language' => null]);
+        $admin = User::factory()->create(['credit_balance' => 100, 'role' => 'admin', 'is_active' => true, 'preferred_language' => 'fa', 'song_language' => null]);
         $iran = $this->clip($admin, 'Iran example', 'fa_ir');
         $afghan = $this->clip($admin, 'Afghan example', 'fa_af');
         $legacy = $this->clip($admin, 'Legacy example', 'fa');

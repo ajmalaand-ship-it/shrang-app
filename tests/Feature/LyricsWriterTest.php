@@ -385,7 +385,7 @@ final class LyricsWriterTest extends TestCase
 
     public function test_admin_controls_defaults_validation_audit_and_disable_ui(): void
     {
-        $admin=$this->user(['role'=>'admin']);
+        $admin=$this->user(['role'=>'admin','credit_balance'=>100]);
         $this->actingAs($admin)->get(route('admin.ai.index'))->assertOk()->assertSee(\App\Services\LyricsWriterSettings::MODEL);
         $this->fake->results[] = ['status'=>'success','text'=>'OK'];
         $values=['lyrics_timeout_30'=>30,'lyrics_timeout_60'=>45,'lyrics_timeout_180'=>56,'lyrics_topic_max_chars'=>1000,'lyrics_max_chars'=>3000,'lyrics_diacritics_languages'=>['ur','fa_af','fa_ir','ar'],'key'=>'lyrics_settings','lyrics_enabled'=>0,'lyrics_provider'=>'gemini','lyrics_model'=>'gemini-test-model','lyrics_rate_limit_per_hour'=>3,'lyrics_provider_overrides'=>['ps'=>'gemini','en'=>'']];

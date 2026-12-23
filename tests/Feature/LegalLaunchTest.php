@@ -26,7 +26,7 @@ final class LegalLaunchTest extends TestCase
 
     public function test_legal_pages_and_create_require_only_the_current_version_when_live(): void
     {
-        $user = User::factory()->create(['is_active' => true]);
+        $user = User::factory()->create(['credit_balance' => 100, 'is_active' => true]);
         $this->get('/terms')->assertOk()->assertSee('December 21, 2026')->assertSee('personal or commercial');
         $this->get('/privacy')->assertOk()->assertSee('May 2026');
         $this->actingAs($user)->get('/create')->assertOk()->assertDontSee('name="accept_legal"', false)
@@ -88,7 +88,7 @@ final class LegalLaunchTest extends TestCase
         $settings = app(AdminSettingsService::class);
         $settings->set(LegalSettings::LIVE, 1);
         \App\Models\AdminSetting::create(['key' => AdminSettingsService::CREATE_V2_KEY, 'value' => '1', 'cast' => 'bool', 'label' => 'Create V2']);
-        $user = User::factory()->create(['is_active' => true, 'role' => 'user']);
+        $user = User::factory()->create(['credit_balance' => 100, 'is_active' => true, 'role' => 'user']);
         foreach (array_keys(config('interface.locales')) as $locale) {
             if ($locale !== 'en') {
                 app(\App\Services\LanguageService::class)->setInterfaceEnabled($locale, true);
