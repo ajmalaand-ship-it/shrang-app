@@ -1,0 +1,65 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use App\Models\MusicLabSong;
+use App\Models\User;
+use App\Support\ListeningTrial as L;
+use App\Support\SpokenText;
+use Illuminate\Support\Facades\Http;
+use Tests\Support\BuildsIsolatedMediaSchema;
+use Tests\TestCase;
+
+final class ListeningTest extends TestCase
+{
+    use BuildsIsolatedMediaSchema;
+
+    private const URL = 'https://generativelanguage.googleapis.com/v1beta/interactions';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Http::preventStrayRequests();
+        config(['ai.gemini.api_key' => 'fake', 'ai.pashto.openai_key' => 'fake',
+            'ai.pashto.providers' => ['main' => 'openai', 'backup' => null]]);
+        foreach (glob(database_path('migrations/*.php')) as $path) {
+            if (!str_ends_with($path, 'add_uploaded_video_to_media_assets_type.php')) {
+                (require $path)->up();
+            }
+        }
+        $this->useIsolatedMediaDisks();
+        $this->travelTo(now()->setDate(2026, 12, 22));
+    }
+
+    public function test_only_admins_can_listen_and_save_each_word_and_answer(): void
+    {
+        $url = '/admin/music-lab/listen';
+        $member = User::factory()->create(['role'=>'user','is_active'=>true]);
+        $admin = User::factory()->create(['role'=>'admin','is_active'=>true]);
+        $this->actingAs($member)->get($url)->assertForbidden();
+        $this->postJson($url)->assertForbidden();
+        $this->actingAs($admin)->get('/admin/music-lab')->assertOk()->assertSee($url);
+        self::assertNotSame(L::ORDER[1],L::ORDER[2]);
+        foreach (L::ORDER as $q=>$items) {
+            foreach ($items as $i=>$method) {
+                MusicLabSong::create(['admin_id'=>$admin->id,'title'=>'Private listening · test','language'=>'ps',
+                    'source'=>$q<=2? SpokenText::prepare(L::TEXT,$method):($q===3?L::NEWS[$i]:'ازمایښت'),
+                    'seconds'=>30,'status'=>'ready','exposure_key'=>L::key("$q-$i")]);
+            }
+        }
+        $this->postJson($url,['question'=>1,'wrong'=>['5-1']])->assertUnprocessable();
+        $this->postJson($url,['question'=>4,'choice'=>3])->assertUnprocessable();
+        $this->get($url.'?q=5')->assertDontSee('<details>',false);
+        foreach (L::ORDER as $q=>$items) {
+            $page=$this->get($url.'?q='.$q)->assertOk()->assertDontSee('Orus')->assertDontSee('LETTERS');
+            if($dir=getenv("SHRANG_WIZARD_BROWSER_DIR")) file_put_contents("$dir/listen$q.html",$page->getContent());
+            self::assertSame(count($items),substr_count($page->getContent(),'data-audio="'));
+            $data=['question'=>$q,'choice'=>1,'wrong'=>$q<3?['0-0','1-3']:[],'note'=>$q===4?'ښه':null];
+            $this->postJson($url,$data)->assertNoContent();
+            self::assertSame($data['wrong'],$this->get($url.'?q='.$q)->viewData('answers')[$q]['wrong']);
+        }
+        if($dir=getenv("SHRANG_WIZARD_BROWSER_DIR")) file_put_contents("$dir/listen5.html",$this->get($url."?q=5")->getContent());
+        $this->get($url.'?q=5')->assertOk()->assertSee('LETTERS')->assertSee('Sulafat')->assertSee('/d͡zanˈɡla/');
+        Http::assertNothingSent();
+    }
+}

@@ -22,6 +22,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->group(function () {
 
+    Route::get("/music-lab/listen", [\App\Http\Controllers\Admin\ListeningController::class, "index"])->name("listen");
+    Route::post("/music-lab/listen", [\App\Http\Controllers\Admin\ListeningController::class, "save"])->name("listen.save");
     Route::get('/narration', [\App\Http\Controllers\Admin\NarrationController::class, 'index'])->name('narration');
     Route::post('/narration', [\App\Http\Controllers\Admin\NarrationController::class, 'save'])->name('narration.save');
 

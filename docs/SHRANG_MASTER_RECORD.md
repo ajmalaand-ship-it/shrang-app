@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 23, 2026 · Listening trial
+
+Owner approved 11 private recordings and the Pashto listening page after e4dc347. Music lab opens /admin/music-lab/listen. Four questions, independent red word marks and immediate private saves. Method details appear after answering. Yalda uses the longest saved source without marks. No public route or changes to real recordings.
+
 ## December 23, 2026 · Retire Music lab voice tests
 
 Ajmal authorized retirement of Compare voices, Pronunciation test and Poem voice test after 5b4284a. Private rollback copies preserve the Yalda sources and old tests. Only the retired speech screens, their routes and the old lab speech submission path are removed. Song library and real recordings remain separate.
