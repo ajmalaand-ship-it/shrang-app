@@ -25,6 +25,35 @@ use Tests\TestCase;
 final class LyricWaveTest extends TestCase
 {
     use BuildsIsolatedMediaSchema;
+    public function test_primary_pashto_chorus_uses_source_words_in_recorded_order(): void
+    {
+        $this->rebuildIsolatedMediaSchema();
+        \Illuminate\Support\Facades\Schema::table("generation_jobs", fn ($table) => $table->json("request_metadata")->nullable());
+        $owner = User::factory()->create();
+        $lines = ['سور ګل', 'شین باغ', 'خوږ غږ', 'سپین غر'];
+        $source = implode("\n", $lines);
+        foreach (array_keys(\App\Services\Pashto\SongShape::CHORUS) as $style) {
+            foreach ([30, 60, 180] as $seconds) {
+                $clip = Clip::create(['user_id' => $owner->id, 'title' => 'Synthetic', 'lyrics_input' => $source,
+                    'language' => 'ps', 'script_direction' => 'rtl', 'status' => 'ready', 'visibility' => 'private', 'slug' => (string) Str::uuid()]);
+                $arranged = \App\Services\Pashto\SongShape::pashto($source, str_replace('ګل', 'ګُل', $source), $style, $seconds, 50);
+                $job = GenerationJob::create(['clip_id' => $clip->id, 'user_id' => $owner->id,
+                    'job_class' => \App\Jobs\GenerateSongJob::class, 'status' => 'done', 'request_metadata' => [
+                        'style' => $seconds === 60 ? '' : $style, 'requested_duration' => $seconds, 'song_outbound_attempts' => [
+                            ['lyrics' => $arranged['lyrics'], 'social_sections' => $arranged['sections']],
+                        ],
+                    ]]);
+                $asset = \App\Models\MediaAsset::create(['clip_id' => $clip->id, 'user_id' => $owner->id,
+                    'generation_job_id' => $job->id, 'type' => 'song_audio', 'storage_disk' => 'local',
+                    'storage_key' => $job->id, 'is_primary' => true]);
+                $expected = $seconds === 30 ? $lines : [...$lines, ...array_slice($lines, 0, 2)];
+                self::assertSame($expected, array_column(LyricTiming::lines(ClipLyricTiming::lyrics($clip)), 'text'));
+                $asset->update(['is_primary' => false]);
+                self::assertSame($source, ClipLyricTiming::lyrics($clip));
+            }
+        }
+    }
+
 
     public function test_mms_fills_missing_lines_and_preserves_gemini_and_word_timing(): void
     {

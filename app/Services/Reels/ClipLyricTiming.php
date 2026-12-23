@@ -3,6 +3,8 @@
 namespace App\Services\Reels;
 
 use App\Models\Clip;
+use App\Services\LyricsFormatting;
+use App\Services\Pashto\SongShape;
 use App\Services\AccountWriteGuard;
 use App\Services\AdminSettingsService;
 use App\Services\AI\AIUsageTracker;
@@ -17,6 +19,26 @@ final class ClipLyricTiming
 
     public static function lyrics(Clip $clip): string
     {
+        // Older clips and content retries may only have the order on the actual audio job.
+        if ($clip->exists && $clip->language === 'ps' && $clip->lyrics_input) {
+            $audio = $clip->mediaAssets()->where('type', 'song_audio')->where('is_primary', true)
+                ->where('lifecycle_status', 'ready')->where('user_id', $clip->user_id)->value('generation_job_id');
+            if ($audio) {
+                $metadata = $clip->generationJobs()->whereKey($audio)->where('user_id', $clip->user_id)
+                    ->where('status', 'done')->first()?->request_metadata ?? [];
+                $last = collect($metadata['song_outbound_attempts'] ?? [])->last();
+                $sections = $last['social_sections'] ?? [];
+                if ($sections && (empty($metadata['style']) || isset(SongShape::CHORUS[$metadata['style']]))
+                    && str_contains(implode("\n", $sections), '[Chorus] ')) {
+                    $original = SongShape::withoutHeading(LyricsFormatting::forSinging($clip->lyrics_input));
+                    $text = SongShape::captions($original, $sections);
+                    if ($text !== null && count(LyricTiming::lines($text)) === count(LyricTiming::lines($last['lyrics'] ?? ''))) {
+                        return $text;
+                    }
+                }
+            }
+        }
+
         return (string) ($clip->ai_metadata['shortened_song']['lyrics'] ?? $clip->lyrics_input);
     }
 
