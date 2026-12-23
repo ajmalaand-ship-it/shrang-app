@@ -21,6 +21,7 @@ class AdminSettingsService
         return (int) $this->get('credit_cost_song_'.$seconds, self::SONG_LENGTH_COSTS[$seconds]);
     }
 
+    public const CREATE_STEPS = 'create_steps_everyone';
     public const CREATE_V2_KEY = 'create_v2_enabled';
     public const INDEX_NOW = 'indexnow_enabled';
 

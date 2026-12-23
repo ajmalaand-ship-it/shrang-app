@@ -29,6 +29,42 @@ final class CreateV2Test extends TestCase
         AdminSetting::create(['key'=>'credit_cost_bed','value'=>'5','cast'=>'int','group'=>'credits']);
         Http::preventStrayRequests();
     }
+
+    public function test_new_steps_audience_and_shared_form(): void
+    {
+        $settings = app(AdminSettingsService::class);
+        $settings->set(AdminSettingsService::CREATE_V2_KEY, 1);
+        $settings->set('credit_cost_bed', 6);
+        $settings->set('auto_cover_enabled', 1);
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            $labels = require lang_path($locale.'/steps.php');
+            self::assertSame(array_keys(__('steps', [], 'en')), array_keys($labels));
+            self::assertStringContainsString(':x', $labels['step']);
+            self::assertStringContainsString(':y', $labels['step']);
+        }
+        $settings->set(AdminSettingsService::NEW_VOICE_CHOICES, 'on');
+        $settings->set(\App\Services\LegalSettings::LIVE, 1);
+        $member = User::factory()->create(['role'=>'user','credit_balance'=>200,'is_active'=>true]);
+        $admin = User::factory()->create(['role'=>'admin','credit_balance'=>200,'is_active'=>true]);
+        foreach (['en','ps'] as $locale) {
+            foreach (['old'=>$member, 'steps'=>$admin] as $key=>$user) {
+                $user->forceFill(['preferred_language'=>$locale])->save();
+                $response = $this->actingAs($user)->get(route('create'))->assertOk();
+                if ($key === 'steps') $response->assertSee('data-new-steps', false)->assertSee(__('steps.start', [], $locale));
+                else $response->assertDontSee('data-new-steps', false);
+                if ($directory = getenv('SHRANG_WIZARD_BROWSER_DIR')) {
+                    file_put_contents("$directory/$key-$locale.html", $response->getContent());
+                    if ($key === 'steps') file_put_contents("$directory/bed-$locale.html", $this->get(route('create',['mode'=>'bed']))->assertOk()->getContent());
+                }
+            }
+        }
+        foreach (['1','0'] as $value) {
+            $this->actingAs($admin)->post(route('admin.settings.update'), ['key'=>AdminSettingsService::CREATE_STEPS,'value'=>$value])->assertSessionHasNoErrors();
+            $response = $this->actingAs($member)->get(route('create'))->assertOk();
+            self::assertSame((bool)$value, str_contains($response->getContent(), 'data-new-steps'));
+        }
+    }
+
     public function test_regular_member_has_localized_writer_actions_in_every_interface(): void
     {
         $settings = app(AdminSettingsService::class);
@@ -118,7 +154,8 @@ final class CreateV2Test extends TestCase
     }
     public function test_wizard_renders_one_form_seven_steps_and_no_unapproved_controls(): void
     {
-        $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'admin']);
+        app(AdminSettingsService::class)->set(AdminSettingsService::CREATE_V2_KEY, 1);
+        $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'user']);
         $response = $this->actingAs($user)->get(route('create', ['lang' => 'en']))->assertOk();
         $dom = new \DOMDocument(); @$dom->loadHTML($response->getContent()); $xpath = new \DOMXPath($dom);
         self::assertSame(1, $xpath->query('//*[@id="create-v2"]//form')->length);
@@ -215,7 +252,8 @@ final class CreateV2Test extends TestCase
 
     public function test_sound_description_is_in_style_only_and_keeps_the_existing_field_contract(): void
     {
-        $user = User::factory()->create(['credit_balance'=>200,'is_active'=>true,'role'=>'admin']);
+        app(AdminSettingsService::class)->set(AdminSettingsService::CREATE_V2_KEY, 1);
+        $user = User::factory()->create(['credit_balance'=>200,'is_active'=>true,'role'=>'user']);
         $response = $this->actingAs($user)->withSession(['_old_input'=>['creative_direction'=>'Soft rubab, slow and emotional']])->get(route('create', ['lang'=>'en']))->assertOk();
         $dom = new \DOMDocument(); @$dom->loadHTML($response->getContent()); $xpath = new \DOMXPath($dom);
         self::assertSame(1, $xpath->query('//*[@data-step="3"]//input[@name="creative_direction" and @maxlength="500"]')->length);
@@ -295,7 +333,8 @@ final class CreateV2Test extends TestCase
 
     public function test_server_validation_maps_fields_back_to_their_wizard_step(): void
     {
-        $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'admin']);
+        app(AdminSettingsService::class)->set(AdminSettingsService::CREATE_V2_KEY, 1);
+        $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'user']);
         foreach (['language'=>1,'lyrics'=>2,'style'=>3,'creative_direction'=>3,'voice'=>4,'song_length'=>5,'title'=>6] as $field => $step) {
             $input = ['submission_token'=>(string) Str::uuid(),'language'=>'en','lyrics'=>'Synthetic old lyrics','song_length'=>'180','title'=>'Retained title'];
             $input[$field] = match ($field) { 'lyrics' => '', 'style' => ['invalid'], 'song_length' => 31, 'title' => str_repeat('x', 201), 'creative_direction' => str_repeat('x', 501), default => 'invalid' };

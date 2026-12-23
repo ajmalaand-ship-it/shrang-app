@@ -68,6 +68,8 @@
     root.querySelector('[data-step-help]').onclick = () => {
         if (!root.querySelector('#create-v2-bed').hidden) return read('background-music');
         if (!root.querySelector('[data-choice-screen]').hidden) return read('create-your-first-song');
+        if (root.dataset.page === 'visibility') return read('song-privacy');
+        if (root.dataset.page === 'lyrics') return read('paste-your-poem');
         const step = root.querySelector('[data-step]:not([hidden])')?.dataset.step;
         const idea = root.querySelector('#create-v2-writer')?.hidden === false;
         read({

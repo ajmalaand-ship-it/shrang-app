@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'switch' => 'Novas etapas de criação',
+    'admins' => 'Só administradores',
+    'everyone' => 'Todos',
+    'start' => 'O que você quer criar?',
+    'song' => 'Música com voz',
+    'vocal' => 'Música cantada',
+    'instrumental' => 'Música sem voz',
+    'words' => 'Você já tem a letra?',
+    'automatic' => 'Shrang escolhe',
+    'describe' => 'Descreva a música que você quer',
+    'visibility' => 'Quem pode ouvir?',
+    'review' => 'Revisar e criar',
+    'purpose' => 'Para que vai usar?',
+    'mood' => 'Clima',
+    'culture' => 'Cultura musical',
+    'choose' => 'Escolha uma opção para continuar.',
+    'answer' => 'Responda primeiro a esta pergunta.',
+    'invalid' => 'Confira esta opção depois da alteração.',
+    'fit' => 'Combina com a sua letra',
+    'longer' => 'Escolher 3 minutos',
+    'step' => 'Etapa :x de :y',
+    'help' => 'Ajuda',
+];

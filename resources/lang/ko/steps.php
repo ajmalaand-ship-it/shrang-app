@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'switch' => '새 만들기 단계',
+    'admins' => '관리자만',
+    'everyone' => '모두',
+    'start' => '무엇을 만들까요?',
+    'song' => '노래',
+    'vocal' => '보컬이 있는 음악',
+    'instrumental' => '보컬이 없는 음악',
+    'words' => '가사가 있나요?',
+    'automatic' => 'Shrang이 선택',
+    'describe' => '원하는 음악을 설명해 주세요',
+    'visibility' => '누가 들을 수 있나요?',
+    'review' => '확인하고 만들기',
+    'purpose' => '어디에 쓰나요?',
+    'mood' => '분위기',
+    'culture' => '음악 문화',
+    'choose' => '계속하려면 하나를 선택하세요.',
+    'answer' => '먼저 이 질문에 답해 주세요.',
+    'invalid' => '변경 후 이 선택을 확인해 주세요.',
+    'fit' => '가사에 맞는 길이',
+    'longer' => '3분 선택',
+    'step' => ':x / :y단계',
+    'help' => '도움말',
+];

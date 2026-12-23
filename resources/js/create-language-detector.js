@@ -447,6 +447,8 @@ export function detectOccasion(text, words) {
 }
 
 function initCreateV2(root) {
+    const preview = root.hasAttribute('data-new-steps');
+    let steps;
     const config = JSON.parse(root.dataset.detector);
     const labels = JSON.parse(root.dataset.labels);
     const styles = JSON.parse(root.dataset.styles);
@@ -555,6 +557,7 @@ function initCreateV2(root) {
         const result = {step: currentStep, furthest: furthestStep, language: selectedLanguage(), style: style.value, voice: selectedVoice(), lengths, lyricsTab, keepFormatting, alternateLyrics, originalDraft, lyricsTopic: topic?.value || '', written, bedMode, bed: {}};
         fields.forEach(name => { if (field(name)) result[name] = field(name).value; });
         ['purpose', 'mood', 'description', 'language', 'title'].forEach(name => { result.bed[name] = bed.querySelector(`[name="${name}"]`).value; });
+        if (steps) result.steps = steps.snapshot();
         return result;
     }
     lyricsTab = writerEnabled && saved.lyricsTab === 'write' ? 'write' : 'have';
@@ -563,7 +566,8 @@ function initCreateV2(root) {
     const persist = () => { if (!submitting && !freshSong) write(draftKey, state()); };
     const screen = root.querySelector('[data-choice-screen]');
     // Keep form data in the draft only. History entries contain a step number, never lyrics.
-    if (location.hash === '#resume-create' && saved.step && !errorStep) {
+    const resuming = location.hash === '#resume-create';
+    if (resuming && saved.step && !errorStep) {
         history.replaceState(history.state, '', location.pathname);
     }
     document.addEventListener('shrang:save-create', event => {
@@ -607,8 +611,9 @@ function initCreateV2(root) {
         }
     }
     history.scrollRestoration = 'manual';
-    history.replaceState({createStep: 0}, '');
+    if (!preview) history.replaceState({createStep: 0}, '');
     window.addEventListener('popstate', event => {
+        if (preview) return;
         const step = event.state?.createStep;
         if (!Number.isInteger(step) || step === depth()) return;
         if (step === 1) return showChoices();
@@ -623,6 +628,7 @@ function initCreateV2(root) {
         const highlight = tab => cards.forEach(card => card.classList.toggle('preferred', card.dataset.choice === tab));
         try { highlight(localStorage.getItem(key)); } catch { /* Storage is optional. */ }
         cards.forEach(card => card.addEventListener('click', () => {
+            if (steps && !steps.applying) return steps.selectWords(card.dataset.choice);
             if (freshSong) {
                 // A refresh after the choice should resume the new draft.
                 freshSong = false;
@@ -794,7 +800,8 @@ function initCreateV2(root) {
         return Number(costs[length]) > Number(form.dataset.spendableBalance);
     }
     function go(step, focus = true) {
-        if (currentStep === 2 && Number(step) > 2 && !bedMode && (checkLyrics() || !validateLyrics())) return;
+        if (steps && Number(step) !== 6) return steps.route(Number(step));
+        if (!steps && currentStep === 2 && Number(step) > 2 && !bedMode && (checkLyrics() || !validateLyrics())) return;
         if (Number(step) === 6 && !bedMode && unaffordable(selectedLength())) {
             go(5);
             window.showCreditOffer('length');
@@ -805,7 +812,8 @@ function initCreateV2(root) {
         if (Number(step) === 6 && !bedMode && acknowledgedFit !== fitKey()) {
             const fit = omissions();
             if (fit) {
-                if (currentStep !== 5) go(5);
+                if (steps) steps.showFit(fit);
+                else if (currentStep !== 5) go(5);
                 const duration = JSON.parse(couplets.dataset.lengths)[selectedLength()];
                 const template = fit.sung === 1 ? checkCopy.fit_one : checkCopy.fit;
                 couplets.querySelector('p').textContent = template.replace(':length', duration)
@@ -813,6 +821,7 @@ function initCreateV2(root) {
                 return offerSwitch(couplets);
             }
         }
+        if (steps) return steps.route(6);
         screen.hidden = true;
         if (lyricsIdea) lyricsIdea.hidden = ideaPoem.hidden = true;
         currentStep = Math.min(6, Math.max(1, Number(step)));
@@ -832,14 +841,7 @@ function initCreateV2(root) {
         root.querySelector('#create-v2-step-count').textContent = labels.step_count.replace(':step', currentStep === 1 ? 1 : currentStep + 1);
         root.querySelector('#create-v2-step-actions').hidden = currentStep === 6;
         recordStep();
-        if (currentStep === 5 && (!lengths[selectedLanguage()] || unaffordable(selectedLength()))) {
-            const available = lengthInputs.filter(input => !input.disabled && !unaffordable(input.value));
-            const best = available.find(input => wordCount <= wordLimits[input.value]) || available.at(-1);
-            if (best) {
-                restoreRadio('song_length', best.value);
-                updateLength();
-            }
-        }
+        if (currentStep === 5) suggestLength();
         updateCost();
         updateReview();
         syncMainAction();
@@ -993,6 +995,16 @@ function initCreateV2(root) {
         if (longer) {
             chooseLonger.dataset.length = longer.value;
             chooseLonger.textContent = chooseLongerLabels[longer.value];
+        }
+    }
+    function suggestLength() {
+        if ((!lengths[selectedLanguage()] || unaffordable(selectedLength()))) {
+            const available = lengthInputs.filter(input => !input.disabled && !unaffordable(input.value));
+            const best = available.find(input => wordCount <= wordLimits[input.value]) || available.at(-1);
+            if (best) {
+                restoreRadio('song_length', best.value);
+                updateLength();
+            }
         }
     }
     function updateLength() {
@@ -1156,7 +1168,7 @@ function initCreateV2(root) {
         topic.placeholder = languages[selectedLanguage()].idea;
         const writingTab = lyricsTab === 'write';
         const heading = root.querySelector('#create-v2-heading-2');
-        heading.textContent = writingTab ? heading.dataset.idea : heading.dataset.poem;
+        heading.textContent = writingTab && root.dataset.page !== 'lyrics' ? heading.dataset.idea : heading.dataset.poem;
         startTarget.disabled = writing || (screen.hidden && furthestStep === 1);
         const help = root.querySelector('#create-v2-lyrics-language-help');
         const template = writingTab ? help.dataset.writeTemplate : help.dataset.template;
@@ -1165,7 +1177,7 @@ function initCreateV2(root) {
         if (writing && !progress.open) progress.showModal();
         if (!writing && progress.open) progress.close();
         root.querySelector('#create-v2-writer').hidden = !writingTab;
-        root.querySelector('#create-v2-lyrics-editor').hidden = writingTab && !lyrics.value.trim();
+        root.querySelector('#create-v2-lyrics-editor').hidden = writingTab && root.dataset.page !== 'lyrics' && !lyrics.value.trim();
         root.querySelector('#create-v2-written').hidden = !written;
         root.querySelector('#writer-shortened').hidden = !written || !originalDraft || lyrics.value === originalDraft;
         root.querySelectorAll('[data-writer-length]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.writerLength === selectedLength())));
@@ -1185,6 +1197,7 @@ function initCreateV2(root) {
         root.querySelector('#create-v2-keep-idea').addEventListener('click', () => {
             keptIdea = topic.value.trim();
             ideaPoem.hidden = true;
+            if (steps) return steps.advance();
             writeLyrics();
         });
         root.querySelector('#create-v2-move-idea').addEventListener('click', () => {
@@ -1266,6 +1279,7 @@ function initCreateV2(root) {
                 clearTimeout(timer); writing = false; syncWriter(); persist();
                 if (!error.hidden) error.querySelector('button')?.focus();
                 else if (written) lyrics.focus();
+                steps?.writerFinished(error.hidden && written);
             }
         };
         root.querySelector('#create-v2-write').addEventListener('click', writeLyrics);
@@ -1285,7 +1299,7 @@ function initCreateV2(root) {
         const words = cleanLyrics(lyrics.value).split('\n').some(line => !/^\s*\[[^\]]+\]\s*$/u.test(line) && /[\p{L}\p{N}]/u.test(line));
         if (!words || tooLong) {
             go(2);
-            if (needsLyrics()) { topic.focus(); return false; }
+            if (needsLyrics() && !steps) { topic.focus(); return false; }
             const error = root.querySelector('#create-v2-lyrics-error');
             error.textContent = tooLong ? labels.lyrics_too_long.replace(':maximum', maximum) : labels.lyrics_required;
             error.hidden = false; lyrics.focus(); return false;
@@ -1295,6 +1309,7 @@ function initCreateV2(root) {
     function changeLanguage() {
         restoreRadio('song_length', lengths[selectedLanguage()] || defaultLength(selectedLanguage()));
         updateStyles();
+        if (steps) return steps.languageChanged();
         advanceLanguage();
     }
     // A label click already dispatches change. Advancing on both events skips the editor on Change.
@@ -1307,7 +1322,7 @@ function initCreateV2(root) {
         const normalize = value => value.normalize('NFKD').replace(/\p{M}/gu, '').toLocaleLowerCase().trim();
         const query = normalize(search.value);
         root.querySelectorAll('.create-v2__language-row').forEach(row => {
-            row.hidden = row.querySelector('input').checked || !normalize(row.dataset.search).includes(query);
+            row.hidden = (!preview && row.querySelector('input').checked) || !normalize(row.dataset.search).includes(query);
         });
         root.querySelector('#create-v2-language-empty').hidden = [...root.querySelectorAll('.create-v2__language-row')].some(row => !row.hidden);
     }
@@ -1338,6 +1353,7 @@ function initCreateV2(root) {
         direction.dispatchEvent(new Event('input', {bubbles: true}));
     });
     wizard.querySelectorAll('[name="voice"]').forEach(input => {
+        if (preview) return;
         input.addEventListener('change', () => go(5));
         input.closest('label').addEventListener('click', () => queueMicrotask(() => { if (currentStep === 4 && input.checked) go(5); }));
     });
@@ -1353,7 +1369,7 @@ function initCreateV2(root) {
     lengthInputs.forEach(input => input.addEventListener('change', () => {
         lengths[selectedLanguage()] = input.value;
         updateLength();
-        if (written && originalDraft) {
+        if (written && originalDraft && !preview) {
             const fitted = fitWrittenLyrics(originalDraft, input.value, wordLimits[input.value], lengthRules[selectedLanguage()]);
             if (!fitted) {
                 go(2);
@@ -1409,7 +1425,7 @@ function initCreateV2(root) {
         if (!screen.hidden) return;
         if (currentStep === 1) return advanceLanguage();
         if (currentStep !== 2) return go(currentStep + 1);
-        if (needsLyrics()) {
+        if (needsLyrics() && !steps) {
             if (keptIdea !== topic.value.trim() && looksLikePoem(topic.value)) return offerSwitch(ideaPoem);
             return writeLyrics();
         }
@@ -1441,6 +1457,10 @@ function initCreateV2(root) {
     form.addEventListener('input', persist); form.addEventListener('change', persist);
     root.addEventListener('submit', event => {
         if (event.target !== form) return;
+        if (steps && !steps.final()) {
+            event.preventDefault(); event.stopImmediatePropagation();
+            return steps.advance();
+        }
         if (writing || submitting) { event.preventDefault(); event.stopImmediatePropagation(); return; }
         if (!bedMode && currentStep !== 6) { event.preventDefault(); event.stopImmediatePropagation(); nextButton.click(); return; }
         if (!bedMode && written && originalDraft && wordCount > wordLimits[selectedLength()]) {
@@ -1509,7 +1529,57 @@ function initCreateV2(root) {
         root.querySelector('#create-v2-bed-submit').disabled = false;
         root.querySelector('#create-v2-bed-submit').textContent = bedSubmitText;
     });
-    updateStyles(); updateLyrics(); setMode(bedMode); go(currentStep, false);
+    if (preview) {
+        steps = window.createSteps(root, {
+            resuming, saved, errorStep, oldFields, freshSong, selectedLanguage, selectedLength, selectedVoice,
+            setMode, persist, syncWriter, updateLength, suggestLength, unaffordable, formatNumber,
+            get tab() { return lyricsTab; },
+            get busy() { return writing || submitting || quoteRefreshing; },
+            get written() { return written; },
+            get mismatch() { return isMismatch(detectLyricsScript(lyrics.value, config, selectedLanguage()), selectedLanguage(), config); },
+            get overLimit() { return written && originalDraft && wordCount > wordLimits[selectedLength()]; },
+            fitWritten() {
+                if (!written || !originalDraft) return;
+                const fitted = fitWrittenLyrics(originalDraft, selectedLength(), wordLimits[selectedLength()], lengthRules[selectedLanguage()]);
+                if (fitted) { lyrics.value = fitted; updateLyrics(); persist(); }
+            },
+            get fitted() { return lengthInputs.find(input => !input.disabled && wordCount && wordCount <= wordLimits[input.value])?.value; },
+            setStep(number) { currentStep = number; furthestStep = Math.max(furthestStep, number); },
+            start() {
+                if (!freshSong) return;
+                freshSong = false;
+                const url = new URL(location.href);
+                url.searchParams.delete('fresh');
+                history.replaceState(history.state, '', url);
+            },
+            validateIdea() {
+                if (!topic.value.trim() || countLyricsCharacters(topic.value, config) > Number(topic.dataset.characterLimit)) {
+                    writeLyrics(); // Existing validation returns before making a request.
+                    return false;
+                }
+                if (keptIdea !== topic.value.trim() && looksLikePoem(topic.value)) {
+                    offerSwitch(ideaPoem);
+                    return false;
+                }
+                return true;
+            },
+            write: () => writeLyrics(),
+            review: () => go(6),
+            fit(seconds) {
+                return ghazalOmission(lyrics.value, selectedLanguage(), style.value, seconds,
+                    JSON.parse(root.dataset.ghazalLimits), wordLimits);
+            },
+            get balance() {
+                const cost = Number(form.dataset.actionCost);
+                const left = Math.max(0, Number(form.dataset.spendableBalance) - cost);
+                return agreeWithCounts(root.dataset.usesTemplate.replace('__CREDITS__', arabicCounts ? creditCount(cost) : cost)
+                    .replace('__BALANCE__', arabicCounts ? creditCount(left) : formatNumber(left)));
+            }
+        });
+    }
+    updateStyles(); updateLyrics(); setMode(bedMode);
+    if (steps) steps.start();
+    else go(currentStep, false);
 }
 
 if (typeof document !== 'undefined') {

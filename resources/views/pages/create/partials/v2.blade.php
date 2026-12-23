@@ -1,4 +1,5 @@
 @php
+    $newSteps = auth()->user()?->isAdmin() || app(\App\Services\AdminSettingsService::class)->get(\App\Services\AdminSettingsService::CREATE_STEPS, false);
     $lyricsWriterEnabled = app(\App\Services\AdminSettingsService::class)->lyricsEnabled();
     $v2Languages = app(\App\Services\LanguageService::class)->generationLanguages();
     $lowercaseLanguage = \App\Services\LanguageService::interfaceProfile()['lowercase_language_in_sentences'] ?? false;
@@ -66,7 +67,7 @@
     $voices = ['no_preference'=>[__('ui.create_choices.any_voice'), __('ui.create_choices.shrang_picks_the_best_fit')], 'male'=>[__('ui.voices.options.male.0'), __('ui.create_choices.a_male_singing_voice')], 'female'=>[__('ui.voices.options.female.0'), __('ui.create_choices.a_female_singing_voice')]];
     $safeOld = fn ($key, $default = '') => is_scalar(old($key, $default)) ? old($key, $default) : $default;
 @endphp
-<div class="create-v2" id="create-v2"
+<div class="create-v2" id="create-v2" @if($newSteps) data-new-steps @endif
      data-labels="{{ json_encode([
         'review' => array_replace(__('ui.create_review', [], 'en'), __('ui.create_review')),
         'sound_examples' => $soundExamples,
@@ -154,6 +155,9 @@
             #create-v2 [data-affordable] button {font-size:.8rem;padding:.4rem .55rem;margin:.15rem;min-height:38px;white-space:normal}
             #create-v2 [data-review-fit] {border-inline-start:3px solid var(--sh-orange);padding:.65rem;margin-block:.6rem}
         </style>
+    @if($newSteps)
+        @include('pages.create.partials.steps')
+    @endif
     <header class="create-v2__header">
         <button type="button" class="sh-btn sh-btn--ghost create-v2__back-arrow" id="create-v2-top-back" aria-label="{{ __('ui.common.back') }}"><svg class="sh-directional-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m14 5-7 7 7 7M7 12h14"/></svg></button>
         <h1 class="create-v2__title" id="create-v2-page-title">{{ __('ui.product.create_song') }}</h1>
@@ -290,7 +294,11 @@
                 <div class="sh-field create-v2__sound-description">
                     <label class="sh-label" for="create-v2-direction">{{ __('ui.create_v2_text_labels.describe_the_sound') }}</label>
                     <p class="create-v2__sound-hint" id="create-v2-direction-hint">{{ __('ui.create_v2_text_labels.optional_instruments_mood_tempo') }}</p>
-                    <input id="create-v2-direction" name="creative_direction" class="sh-input" maxlength="500" value="{{ $safeOld('creative_direction') }}" placeholder="{{ ($soundExamples[$lengthLanguage] ?? $soundExamples['en'])[0] }}" aria-describedby="create-v2-direction-hint create-v2-direction-example create-v2-direction-status" data-ph-sensitive>
+                    @if($newSteps)
+                        <textarea id="create-v2-direction" name="creative_direction" class="sh-textarea" rows="6" maxlength="500" aria-describedby="create-v2-direction-hint create-v2-direction-example create-v2-direction-status" data-ph-sensitive>{{ $safeOld('creative_direction') }}</textarea>
+                    @else
+                        <input id="create-v2-direction" name="creative_direction" class="sh-input" maxlength="500" value="{{ $safeOld('creative_direction') }}" placeholder="{{ ($soundExamples[$lengthLanguage] ?? $soundExamples['en'])[0] }}" aria-describedby="create-v2-direction-hint create-v2-direction-example create-v2-direction-status" data-ph-sensitive>
+                    @endif
                     <small id="create-v2-direction-example" class="sh-text-muted">{{ ($soundExamples[$lengthLanguage] ?? $soundExamples['en'])[1] }}</small>
                     <div class="create-v2__sound-chips" id="create-v2-direction-chips" role="group" aria-label="{{ __('ui.create_v2_text_labels.sound_suggestions') }}"></div>
                     <p class="create-v2__inline-error" id="create-v2-direction-status" role="status" hidden>{{ __('ui.create_v2_text_labels.keep_the_sound_description_within_500_characters') }}</p>
@@ -360,7 +368,7 @@
                 </div></details>
                 <input type="hidden" name="quoted_cost" value="{{ $initialSongCost }}"><div class="create-v2__create-action"><p id="create-v2-uses-balance">{{ \App\Services\ArabicCount::label('ui.create_v2.uses_balance', ['credits'=>$initialSongCost, 'balance'=>max(0,$songSpendable-$initialSongCost)]) }}</p>
                     @include('components.song-choice')
-                    <x-legal-acceptance />
+                    <x-legal-acceptance :action="$newSteps ? __('ui.nav.create') : null" />
                     <button type="submit" id="create-v2-song-submit" class="sh-btn sh-btn--primary sh-btn--full"><svg data-spinner hidden width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".3" stroke-width="2"/><path d="M12 3a9 9 0 0 1 9 9" stroke="currentColor" stroke-width="2"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="1s" repeatCount="indefinite"/></path></svg><span data-submit-text>{{ __('ui.product.create_song') }}</span></button>
                     <x-legal-creation-note />
                 </div>
@@ -372,7 +380,7 @@
             <div class="sh-field"><label class="sh-label" for="create-v2-bed-mood">{{ __('ui.create.mood_label') }}</label><select id="create-v2-bed-mood" name="mood" class="sh-input">@foreach(['calm'=>'mood_calm','hopeful'=>'mood_hopeful','cinematic'=>'mood_cinematic','sad'=>'mood_sad','motivational'=>'mood_motivational','dramatic'=>'mood_dramatic'] as $value=>$key)<option value="{{ $value }}" @selected($safeOld('mood', 'calm') === $value)>{{ __('ui.create.'.$key) }}</option>@endforeach</select></div>
             <div class="sh-field"><label class="sh-label" for="create-v2-bed-language">{{ __('ui.create.cultural_label') }}</label><select id="create-v2-bed-language" name="language" class="sh-input">@foreach(['ps'=>__('ui.create_bed_languages.pashto'),'fa_af'=>__('ui.create_bed_languages.dari'),'fa_ir'=>__('ui.create_bed_languages.farsi'),'ur'=>__('ui.create_bed_languages.urdu'),'ar'=>__('ui.create_bed_languages.arabic'),'hi'=>__('ui.create_bed_languages.hindi'),'en'=>__('ui.create_bed_languages.english_international')] as $value=>$label)<option value="{{ $value }}" @selected($safeOld('language', 'en') === $value)>{{ $label }}</option>@endforeach</select></div>
             <div class="sh-field"><label class="sh-label" for="create-v2-bed-description">{{ __('ui.create.creative_dir_label') }}</label><textarea id="create-v2-bed-description" name="description" class="sh-textarea" rows="4">{{ $safeOld('description') }}</textarea></div><div class="sh-field"><label class="sh-label" for="create-v2-bed-title">{{ __('ui.create.music_name_label') }}</label><input id="create-v2-bed-title" name="title" class="sh-input" maxlength="200" value="{{ $safeOld('title') }}"></div>
-            <x-legal-acceptance :action="__('ui.create.generate_music_btn')" />
+            <x-legal-acceptance :action="$newSteps ? __('ui.nav.create') : __('ui.create.generate_music_btn')" />
             <button type="submit" class="sh-btn sh-btn--primary sh-btn--full" id="create-v2-bed-submit">{{ \App\Services\ArabicCount::label('ui.create_v2.create_bed_for_credits', ['credits'=>$bedCost]) }}</button>
             <x-legal-creation-note />
         </fieldset>

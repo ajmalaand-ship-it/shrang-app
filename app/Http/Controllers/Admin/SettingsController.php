@@ -125,18 +125,19 @@ class SettingsController extends Controller
             $this->settings->setPricing((string)$request->input('key'),(int)$value,(string)$request->user()->id);
             return redirect()->route('admin.settings.index')->with('success',__('ui.pricing_live.saved'));
         }
-        if ($request->input('key') === AdminSettingsService::CREATE_V2_KEY) {
+        if (in_array($request->input('key'), [AdminSettingsService::CREATE_V2_KEY, AdminSettingsService::CREATE_STEPS], true)) {
+            $steps = $request->input('key') === AdminSettingsService::CREATE_STEPS;
             $value = $request->validate(['value' => ['required', 'boolean']])['value'];
             $key = (string) $request->input('key');
             AdminSetting::updateOrCreate(['key' => $key], [
                 'value' => $value ? '1' : '0', 'cast' => 'bool', 'group' => 'generation',
-                'label' => 'Create Song v2',
-                'description' => 'OFF keeps the existing Create page for normal users. Admins always preview v2.',
+                'label' => $steps ? __('steps.switch', [], 'en') : 'Create Song v2',
+                'description' => $steps ? null : 'OFF keeps the existing Create page for normal users. Admins always preview v2.',
                 'is_public' => false, 'updated_by' => $request->user()->id,
             ]);
             $this->settings->flush($key);
 
-            return redirect()->route('admin.settings.index')->with('success', 'Create Song v2 setting updated.');
+            return redirect()->route('admin.settings.index')->with('success', $steps ? __('ui.pricing_live.saved') : 'Create Song v2 setting updated.');
         }
         if ($request->input('key') === OwnerAlertRecipient::KEY) {
             $value = $request->validate(['value' => ['required', 'string', 'email:rfc', 'max:254']])['value'];

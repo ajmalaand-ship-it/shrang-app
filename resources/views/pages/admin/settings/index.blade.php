@@ -29,6 +29,7 @@
             $help[$key], $service->get($key, $default), 'number', 'grants/24 h'];
     }
     $rows['songs'][AdminSettingsService::INDEX_NOW] = [__('admin_settings.indexnow'), __('admin_settings.indexnow_help'), $service->get(AdminSettingsService::INDEX_NOW, true), 'switch'];
+    $rows['songs'][AdminSettingsService::CREATE_STEPS] = [__('steps.switch'), __('steps.admins').' / '.__('steps.everyone'), $service->get(AdminSettingsService::CREATE_STEPS, false), 'audience'];
     $rows['songs'][AdminSettingsService::CREATE_V2_KEY] = ['Create Song v2', $help['create'], $createV2Enabled, 'switch'];
     $rows['gifts'][CreditGift::EVERYONE] = [__('admin_payments.gift_everyone'), $help['gift'], $service->get(CreditGift::EVERYONE, false), 'switch'];
     $rows['legal'][LegalSettings::LIVE] = ['New legal pages live', $help['legal'], app(LegalSettings::class)->enabled(), 'switch'];
@@ -97,7 +98,12 @@
                                 <input type="hidden" name="key" value="{{ $key }}">
                                 <div class="setting">
                                     <div><label for="{{ $id }}">{{ $label }}</label><small id="hint-{{ $id }}">{{ $hint }}</small></div>
-                                    @if($type === 'switch')
+                                    @if($type === 'audience')
+                                        <select id="{{ $id }}" name="value" class="sh-input">
+                                            <option value="0" @selected(!$value)>{{ __('steps.admins') }}</option>
+                                            <option value="1" @selected($value)>{{ __('steps.everyone') }}</option>
+                                        </select>
+                                    @elseif($type === 'switch')
                                         <input type="hidden" name="value" value="0">
                                         <input id="{{ $id }}" type="checkbox" role="switch" name="value" value="1" aria-describedby="hint-{{ $id }}" @checked(filter_var($value, FILTER_VALIDATE_BOOLEAN))>
                                     @elseif($type === 'formats')

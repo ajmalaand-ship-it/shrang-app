@@ -1,5 +1,11 @@
 # SHRANG MASTER RECORD
 
+## December 23, 2026 · New Create steps
+
+Ajmal authorized a phone-first preview, focused tests, commit and deployment from 9e29073. Admin → Settings → Songs → New Create steps defaults to Admins only. Everyone extends the preview to other Create v2 users. The existing member flow remains available. No Narration card is shown.
+
+The Song and Background music paths share existing form fields, pricing and generation requests. The preview separates selection from navigation, supports draft and browser history, and exposes direct editing on Review. Lyrics questions require a visible answer. Ghazal offers 3 minutes when available and more couplets would fit. The existing publication and verification rules still apply. No provider, pronunciation or arrangement change. Isolated browser coverage compares the original and preview request bodies for both song paths and background music in English and Pashto at 360 and 390 px.
+
 ## December 23, 2026 · Lyrics formatting and grouped line checks
 
 Ajmal authorized focused tests, commit and deployment after c8a87cd. Create and Help now say “Type or paste your poem or lyrics” in all 13 interfaces. The Lyrics step normalizes line separators and removes pasted decorations and social tokens, preserving vowel marks, U+200C and section labels. Undo keeps the original paste through Continue and draft reload. The generation job independently filters social tokens from singing and retry copies while retaining the member’s source. Multiple confident breaks share one approval. Unclear lines are highlighted for manual editing, including long lines left after a split.

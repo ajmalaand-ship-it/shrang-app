@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'switch' => 'New Create steps',
+    'admins' => 'Admins only',
+    'everyone' => 'Everyone',
+    'start' => 'What do you want to make?',
+    'song' => 'Song',
+    'vocal' => 'Music with singing',
+    'instrumental' => 'Music without singing',
+    'words' => 'Do you have the words?',
+    'automatic' => 'Shrang chooses',
+    'describe' => 'Describe the music you want',
+    'visibility' => 'Who can listen?',
+    'review' => 'Check and create',
+    'purpose' => 'What is it for?',
+    'mood' => 'Mood',
+    'culture' => 'Musical culture',
+    'choose' => 'Choose an option to continue.',
+    'answer' => 'Please answer this question first.',
+    'invalid' => 'Check this choice after your edit.',
+    'fit' => 'Fits your words',
+    'longer' => 'Choose 3 minutes',
+    'step' => 'Step :x of :y',
+    'help' => 'Help',
+];

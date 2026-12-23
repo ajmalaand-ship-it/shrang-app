@@ -1,0 +1,250 @@
+"""New Create journey, including the actual old and new native submission bodies. No network."""
+import json
+import os
+import mimetypes
+import sys
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[2]
+fixtures = Path(sys.argv[1])
+poem = 'د سهار رڼا په غرونو کې ده\nد باران سندره په باغ کې ده\nد سپرلي وږمه په کلي راغله\nد سپوږمۍ رڼا په سیند کې ده'
+idea = 'زما د مور د زوکړې ورځ'
+requests, submissions, errors = [], [], []
+
+def intercept(route):
+    req = route.request
+    path = urlsplit(req.url).path
+    if req.method == 'POST':
+        if path == '/create/lyrics':
+            requests.append(json.loads(req.post_data))
+            return route.fulfill(json={'lyrics':poem, 'writer_link':'fixture-link'})
+        if path in ('/create/song','/create/bed'):
+            data = parse_qs(req.post_data, keep_blank_values=True)
+            for key in ['_token','submission_token']:
+                data.pop(key, None)
+            submissions.append((path,data))
+            return route.fulfill(content_type='text/html',body='OK')
+        if 'generateContent' in path:
+            errors.append('External generation attempt')
+        return route.fulfill(json={})
+    if path == '/create/pricing':
+        return route.fulfill(json={'prices':{'credit_cost_song_30':6,'credit_cost_song_60':8,
+            'credit_cost_song_180':10,'credit_cost_bed':6}, 'spendable':200})
+    if path == '/create':
+        return route.fulfill(content_type='text/html',body=(fixtures/f'{variant}-{lang}.html').read_text().replace('http://localhost','https://wizard.test'))
+    asset = root / 'public' / path.lstrip('/')
+    if asset.is_file():
+        return route.fulfill(content_type=mimetypes.guess_type(str(asset))[0] or 'application/octet-stream',body=asset.read_bytes())
+    return route.fulfill(content_type='text/plain',body='')
+
+def launch(version):
+    global page, variant
+    variant = version
+    page = browser.new_page(viewport={'width':width,'height':800})
+    page.set_default_timeout(3000)
+    page.route('**/*',intercept)
+    page.on('pageerror',lambda error: errors.append(str(error)))
+    page.add_init_script("""document.addEventListener('DOMContentLoaded',()=>{
+        const s=document.createElement('style');s.textContent='* {scroll-behavior:auto!important;transition:none!important;animation:none!important}'; document.head.append(s)
+    })""")
+    page.goto('https://wizard.test/create'+('?mode=bed' if version=='bed' else ''))
+    assert not errors,errors
+
+def check(name, capture=False):
+    assert not errors, errors
+    page.wait_for_selector(f'#create-v2[data-page="{name}"]')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),name
+    if capture:
+        page.evaluate('window.scrollTo(0,0)')
+        page.screenshot(path=str(fixtures/f'{lang}-{width}-{track}-{name}.png'))
+
+def tap(selector):
+    page.locator(selector).first.click()
+    assert not errors, errors
+
+def pick(name,value):
+    tap(f'label:has([name="{name}"][value="{value}"])')
+
+def advance():
+    tap('[data-advance]')
+
+def journey(mode, exercise):
+    global track
+    track = mode
+    launch('steps')
+    names = ['start','language','words']
+    if mode=='bed':
+        names = ['start','purpose','mood','culture','describe','review']
+    else:
+        names += (['idea','length'] if mode=='write' else []) + ['lyrics','style','describe','voice']
+        names += ([] if mode=='write' else ['length']) + ['visibility','review']
+    for i,name in enumerate(names):
+        check(name)
+        if name=='start':
+            tap('[data-kind="bed"]' if mode=='bed' else '[data-kind="song"]')
+        elif name=='language':
+            pick('language','ps')
+        elif name=='words':
+            tap(f'[data-choice="{mode}"]')
+        elif name=='idea':
+            page.fill('#create-v2-topic',idea)
+        elif name=='lyrics':
+            if mode=='have':
+                page.fill('#create-v2-lyrics',poem)
+            assert page.input_value('#create-v2-lyrics')==poem
+        elif name=='style':
+            tap('[data-style-choice="slow_ghazal"]')
+        elif name=='describe':
+            page.fill('#create-v2-bed-description' if mode=='bed' else '#create-v2-direction','Warm piano')
+        elif name=='voice':
+            pick('voice','duet')
+        elif name=='length':
+            pick('song_length','180')
+        elif name=='visibility':
+            assert not page.locator('[name=visibility]:checked').count()
+            advance()
+            assert page.is_visible('#steps-alert')
+            pick('visibility','private')
+        elif name in ['purpose','mood','culture']:
+            page.locator('[data-option]:visible').nth(1).click()
+        check(name,True)
+        if name=='review':
+            if mode != 'bed':
+                assert page.is_visible('[data-cover-included]')
+            page.evaluate('window.scrollTo(0,document.body.scrollHeight)')
+            page.screenshot(path=str(fixtures/f'{lang}-{width}-{mode}-bottom.png'))
+            break
+        if exercise and name=='describe':
+            page.reload()
+            check(name)
+            assert page.input_value('#create-v2-bed-description' if mode=='bed' else '#create-v2-direction')=='Warm piano'
+        advance()
+        if exercise:
+            check(names[i+1])
+            if i % 2:
+                page.go_back()
+            else:
+                tap('[data-back]')
+            check(name)
+            advance()
+    for key in names[1:-1] if exercise else ['describe']:
+        tap(f'[data-edit="{key}"]')
+        check(key)
+        assert not page.is_visible('[data-back]')
+        if key == 'describe':
+            page.screenshot(path=str(fixtures/f'{lang}-{width}-{mode}-edit.png'))
+        advance()
+        check('review')
+    advance()
+    page.wait_for_url('**/create/'+('bed' if mode=='bed' else 'song'))
+    page.close()
+    return submissions[-1]
+
+def old(mode):
+    launch('old')
+    if page.locator('[name=language][value=ps]').first.is_checked():
+        tap('#create-v2-next')
+    else:
+        pick('language','ps')
+    tap(f'[data-choice="{mode}"]')
+    if mode=='bed':
+        for field in ['purpose','mood','language']:
+            page.select_option('#create-v2-bed-'+field,index=1)
+        page.fill('#create-v2-bed-description','Warm piano')
+        tap('#create-v2-bed-submit')
+    else:
+        if mode=='write':
+            page.fill('#create-v2-topic',idea)
+            tap('[data-writer-length="180"]')
+            tap('#create-v2-next')
+            page.wait_for_function('document.querySelector("#create-v2-lyrics").value.length>0')
+        else:
+            page.fill('#create-v2-lyrics',poem)
+        tap('#create-v2-next')
+        tap('[data-style-choice="slow_ghazal"]')
+        page.fill('#create-v2-direction','Warm piano')
+        tap('#create-v2-next')
+        pick('voice','duet')
+        pick('song_length','180')
+        tap('#create-v2-next')
+        pick('visibility','private')
+        tap('#create-v2-song-submit')
+    page.wait_for_url('**/create/'+('bed' if mode=='bed' else 'song'))
+    page.close()
+    return submissions[-1]
+
+
+def questions():
+    launch('steps')
+    tap('[data-kind=song]')
+    advance()
+    pick('language','ps')
+    advance()
+    tap('[data-choice=have]')
+    advance()
+    page.fill('#create-v2-lyrics','په غرونو کې راځي رڼا؟ په سیند کې ځلېږي رڼا؟')
+    advance()
+    advance()
+    assert page.is_visible('#steps-alert')
+    for key in ['accept','keep']:
+        assert page.locator(f'#create-v2-check [data-{key}]').bounding_box()['height'] >= 40
+    page.screenshot(path=str(fixtures/f'{lang}-{width}-joined.png'))
+    tap('#create-v2-check [data-keep]')
+    check("style")
+    tap("[data-back]")
+    check("lyrics")
+    page.fill('#create-v2-lyrics',(poem+'\n'+poem))
+    advance()
+    check('style')
+    tap('[data-style-choice=slow_ghazal]')
+    advance()
+    advance()
+    advance()
+    check('length')
+    page.evaluate("document.querySelector('#create-v2-song-form').dataset.spendableBalance=7; window.showCreditOffer=source=>window.short=source")
+    pick('song_length','180')
+    assert page.evaluate('window.short')=='length'
+    page.evaluate("document.querySelector('#create-v2-song-form').dataset.spendableBalance=200")
+    pick('song_length','30')
+    advance()
+    pick('visibility','private')
+    advance()
+    check('length')
+    page.screenshot(path=str(fixtures/f'{lang}-{width}-ghazal.png'))
+    tap('#create-v2-couplets button')
+    assert page.is_checked('[name=song_length][value="180"]')
+    advance()
+    tap('[data-proceed]')
+    check('review')
+    tap('[data-edit=language]')
+    pick('language','en')
+    advance()
+    check('style')
+    assert page.is_visible('#steps-alert')
+    tap('[data-style-choice=""]')
+    advance()
+    check('review')
+    page.close()
+    print('PASS questions',width,lang)
+
+
+with sync_playwright() as playwright:
+    browser=playwright.chromium.launch(executable_path=os.environ.get('SHRANG_BROWSER_EXECUTABLE','/root/.cache/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-linux64/chrome-headless-shell'),args=['--no-sandbox','--disable-gpu'])
+    for width in [360,390]:
+        for lang in ['en','ps']:
+            questions()
+            for mode in ['have','write','bed']:
+                requests.clear()
+                modern = journey(mode,True)
+                assert len(requests)==int(mode=='write'), (mode,len(requests))
+                original = old(mode)
+                assert original == modern, (mode, [key for key in set(original[1])|set(modern[1]) if original[1].get(key)!=modern[1].get(key)])
+                if mode=='write':
+                    assert requests[0]==requests[1]
+                print('PASS',width,lang,mode)
+            launch('bed')
+            check('purpose')
+            page.close()
+    browser.close()

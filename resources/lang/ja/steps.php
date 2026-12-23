@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'switch' => '新しい作成手順',
+    'admins' => '管理者のみ',
+    'everyone' => '全員',
+    'start' => '何を作りますか？',
+    'song' => '歌',
+    'vocal' => '歌声のある音楽',
+    'instrumental' => '歌声のない音楽',
+    'words' => '歌詞はありますか？',
+    'automatic' => 'Shrangにおまかせ',
+    'describe' => '希望の音楽を説明してください',
+    'visibility' => '誰が聴けますか？',
+    'review' => '確認して作成',
+    'purpose' => '用途は何ですか？',
+    'mood' => '雰囲気',
+    'culture' => '音楽文化',
+    'choose' => '選択して次へ進んでください。',
+    'answer' => '先にこの質問に答えてください。',
+    'invalid' => '変更後の選択を確認してください。',
+    'fit' => '歌詞に合う長さ',
+    'longer' => '3分を選ぶ',
+    'step' => 'ステップ :x / :y',
+    'help' => 'ヘルプ',
+];
