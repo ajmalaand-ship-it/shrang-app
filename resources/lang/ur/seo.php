@@ -5,7 +5,7 @@ $brand = config('interface.locales.ur.brand');
 return [
     'titles' => [
         'studio_title' => ':title — اسٹوڈیو',
-        'create_title' => 'گانا بنائیں',
+        'create_title' => 'بنائیں',
     ],
     'home' => [
         'meta_title' => "اپنی نظم سے اردو گانا بنائیں | {$brand} (Shrang)",

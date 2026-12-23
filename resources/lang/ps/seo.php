@@ -5,7 +5,7 @@ $brand = config('interface.locales.ps.brand');
 return [
     'titles' => [
         'studio_title' => ':title — سټوډیو',
-        'create_title' => 'سندره جوړه کړئ',
+        'create_title' => 'جوړ کړئ',
     ],
     'home' => [
         'meta_title' => "له خپل شعره پښتو سندره جوړه کړئ | {$brand} (Shrang)",

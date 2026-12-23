@@ -5,7 +5,7 @@ $brand = config('interface.locales.ko.brand');
 return [
     'titles' => [
         'studio_title' => ':title | Studio',
-        'create_title' => '노래 만들기',
+        'create_title' => '만들기',
     ],
     'home' => [
         'meta_title' => "내 시로 한국어 노래 만들기 | {$brand}",

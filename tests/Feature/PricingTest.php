@@ -798,7 +798,7 @@ class PricingTest extends TestCase
         }
 
         $this->actingAs($user)->get(route('create'))->assertOk()
-            ->assertSee('<title>Create a song — Shrang</title>', false);
+            ->assertSee('<title>Create — Shrang</title>', false);
 
         $this->get(route('credits'))->assertOk()
             ->assertSeeText('Debit')

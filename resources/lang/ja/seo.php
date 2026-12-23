@@ -5,7 +5,7 @@ $brand = config('interface.locales.ja.brand');
 return [
     'titles' => [
         'studio_title' => ':title｜Studio',
-        'create_title' => '曲を作る',
+        'create_title' => '作成',
     ],
     'home' => [
         'meta_title' => "自分の詩から日本語の曲を作る | {$brand}",

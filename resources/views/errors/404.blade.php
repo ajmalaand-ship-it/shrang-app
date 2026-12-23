@@ -10,7 +10,7 @@
         <h1 class="sh-heading">{{ __('ui.http_errors.not_found') }}</h1>
     </header>
     <nav class="sh-stack">
-        <a class="sh-btn sh-btn--primary" href="{{ \App\Services\InterfaceLinks::route('create') }}">{{ __('seo.titles.create_title') }}</a>
+        <a class="sh-btn sh-btn--primary" href="{{ \App\Services\InterfaceLinks::route('create') }}">{{ __('ui.product.create_song') }}</a>
         <div style="display:flex; flex-wrap:wrap; gap:.75rem; justify-content:center">
             @foreach(['styles.index' => 'ui.http_errors.styles', 'discover' => 'ui.http_errors.examples',
                       'pricing' => 'ui.footer.pricing', 'help.index' => 'ui.help.title', 'home' => 'Home'] as $destination => $label)

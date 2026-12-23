@@ -57,6 +57,10 @@ final class CreateV2Test extends TestCase
                 else $response->assertDontSee('data-new-steps', false);
                 $dom = new \DOMDocument();
                 @$dom->loadHTML($response->getContent());
+                $createLabel = __('seo.titles.create_title', [], $locale);
+                if ($locale === 'ps') self::assertSame('جوړ کړئ', $createLabel);
+                self::assertStringContainsString($createLabel, $dom->getElementsByTagName('title')->item(0)->textContent);
+                self::assertSame($createLabel, trim($dom->getElementById('create-v2-page-title')->textContent));
                 $wizard = $dom->getElementById('create-v2');
                 $labels = json_decode($wizard->getAttribute('data-labels'), true);
                 foreach ($labels['style_descriptions'] as $language => $cards) {

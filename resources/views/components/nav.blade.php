@@ -11,7 +11,7 @@
         </a>
         <ul class="sh-nav__links">
             @auth
-                <li><a href="{{ \App\Services\InterfaceLinks::route('create') }}" class="{{ request()->routeIs('create*', 'interface.*.create*') ? 'active' : '' }}">{{ __('ui.nav.create') }}</a></li>
+                <li><a href="{{ \App\Services\InterfaceLinks::route('create') }}" class="{{ request()->routeIs('create*', 'interface.*.create*') ? 'active' : '' }}">{{ __('seo.titles.create_title') }}</a></li>
                 <li><a href="{{ \App\Services\InterfaceLinks::route('discover') }}" class="{{ request()->routeIs('discover*', 'interface.*.discover*') ? 'active' : '' }}">{{ __('ui.nav.discover') }}</a></li>
                 <li><a href="{{ \App\Services\InterfaceLinks::route('dashboard') }}" class="{{ request()->routeIs('dashboard', 'interface.*.dashboard') ? 'active' : '' }}">{{ __('ui.nav.my_clips') }}</a></li>
             @else
@@ -122,7 +122,7 @@
             <div class="sh-nav__drop-divider"></div>
             <a href="{{ \App\Services\InterfaceLinks::route('create') }}" class="sh-nav__drawer-link {{ request()->routeIs('create*', 'interface.*.create*') ? 'active' : '' }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-                {{ __('ui.nav.create') }}
+                {{ __('seo.titles.create_title') }}
             </a>
             <a href="{{ \App\Services\InterfaceLinks::route('discover') }}" class="sh-nav__drawer-link {{ request()->routeIs('discover*', 'interface.*.discover*') ? 'active' : '' }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>

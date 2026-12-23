@@ -5,7 +5,7 @@ $brand = config('interface.locales.pt.brand');
 return [
     'titles' => [
         'studio_title' => ':title — Estúdio',
-        'create_title' => 'Criar música',
+        'create_title' => 'Criar',
     ],
     'home' => [
         'meta_title' => "Transforme seu poema em uma música em português | {$brand}",

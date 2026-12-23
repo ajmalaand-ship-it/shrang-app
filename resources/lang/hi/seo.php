@@ -5,7 +5,7 @@ $brand = config('interface.locales.hi.brand');
 return [
     'titles' => [
         'studio_title' => ':title — स्टूडियो',
-        'create_title' => 'गाना बनाएँ',
+        'create_title' => 'बनाएँ',
     ],
     'home' => [
         'meta_title' => "अपनी कविता से हिंदी गाना बनाएँ | {$brand} (Shrang)",

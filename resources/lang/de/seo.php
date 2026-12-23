@@ -5,7 +5,7 @@ $brand = config('interface.locales.de.brand');
 return [
     'titles' => [
         'studio_title' => ':title – Studio',
-        'create_title' => 'Song erstellen',
+        'create_title' => 'Erstellen',
     ],
     'home' => [
         'meta_title' => "Mach aus deinem Gedicht einen deutschen Song | {$brand}",

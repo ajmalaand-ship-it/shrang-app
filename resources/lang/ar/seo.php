@@ -5,7 +5,7 @@ $brand = config('interface.locales.ar.brand');
 return [
     'titles' => [
         'studio_title' => ':title — الاستوديو',
-        'create_title' => 'أنشئ أغنية',
+        'create_title' => 'إنشاء',
     ],
     'home' => [
         'meta_title' => "حوّل قصيدتك إلى أغنية عربية | {$brand} (Shrang)",

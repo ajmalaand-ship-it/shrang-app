@@ -1,4 +1,8 @@
 # SHRANG MASTER RECORD
+## December 23, 2026 · Create navigation
+
+The menu and page title use Create in all interfaces, including جوړ کړئ in Pashto. Song submission retains the song-specific action.
+
 ## December 23, 2026 · Whole lines and saved readings
 
 Use the source poem to fit new material before repeats. Both Create flows show the omitted line count. Completed jobs retain owner-scoped line readings keyed to the text, applicable approved readings and rules. Admin Jobs can compare stored and current arrangements offline. Never edit the original poem.

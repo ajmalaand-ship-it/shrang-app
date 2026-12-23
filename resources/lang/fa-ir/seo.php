@@ -5,7 +5,7 @@ $brand = config('interface.locales.fa-ir.brand');
 return [
     'titles' => [
         'studio_title' => ':title — استودیو',
-        'create_title' => 'آهنگ بسازید',
+        'create_title' => 'ساختن',
     ],
     'home' => [
         'meta_title' => "از شعرتان آهنگ فارسی بسازید | {$brand}",

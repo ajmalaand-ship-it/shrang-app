@@ -5,7 +5,7 @@ $brand = config('interface.locales.fa.brand');
 return [
     'titles' => [
         'studio_title' => ':title — استودیو',
-        'create_title' => 'آهنگ بسازید',
+        'create_title' => 'بسازید',
     ],
     'home' => [
         'meta_title' => "از شعر تان آهنگ دری بسازید | {$brand} (Shrang)",

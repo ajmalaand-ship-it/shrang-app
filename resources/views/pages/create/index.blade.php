@@ -40,7 +40,7 @@
 <div class="sh-page-wrap create-flow-page">
 
     <div class="create-page__header">
-        <h1 class="sh-heading">{{ __('ui.create.heading') }}</h1>
+        <h1 class="sh-heading">{{ __('seo.titles.create_title') }}</h1>
         <p class="sh-text-muted">{{ __('ui.create.page_sub') }}</p>
     </div>
 

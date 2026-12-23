@@ -936,7 +936,7 @@ function initCreateV2(root) {
         bed.disabled = !isBed; bed.hidden = !isBed;
         form.action = isBed ? form.dataset.bedAction : form.dataset.songAction;
         root.querySelector('#create-v2-progress').hidden = isBed;
-        root.querySelector('#create-v2-page-title').textContent = isBed ? root.dataset.backgroundMusic : root.dataset.createSong;
+        root.querySelector('#create-v2-page-title').textContent = isBed ? root.dataset.backgroundMusic : root.dataset.createTitle;
         updateCost(); persist();
     }
     const formatNumber = root.dataset.numberLocale
