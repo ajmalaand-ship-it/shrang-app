@@ -97,7 +97,7 @@ def check_word_guidance(page, output, width, direction):
     expect(warning).to_be_hidden()
     page.locator('.create-v2__option-card:has([value="60"])').click()
     expect(warning).to_be_visible()
-    expect(warning.locator('[role="status"]')).to_contain_text('Your poem is long for a 60-second song.')
+    expect(warning.locator('[role="status"]')).to_contain_text('Lines left out: 1.')
     expect(choose_longer).to_have_text('Choose 3 minutes')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     page.screenshot(path=str(output / f'create-word-guidance-{width}-{direction}.png'), full_page=True)
@@ -112,7 +112,7 @@ def check_word_guidance(page, output, width, direction):
 
     page.locator('[data-step-target="5"]').click()
     page.locator('.create-v2__option-card:has([value="30"])').click()
-    expect(warning.locator('[role="status"]')).to_have_text('30 seconds will use the first 3 lines of your lyrics. Choose 60 seconds to use more.')
+    expect(warning.locator('[role="status"]')).to_have_text('Lines left out: 3.')
     expect(choose_longer).to_have_text('Choose 60 seconds')
     choose_longer.click()
     expect(page.locator('input[name="song_length"][value="60"]')).to_be_checked()

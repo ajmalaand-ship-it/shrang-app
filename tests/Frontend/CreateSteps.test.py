@@ -109,7 +109,7 @@ def journey(mode, exercise):
         elif name=='style':
             assert page.locator('[data-style-choice]').first.bounding_box()['width'] > width*.8
             assert page.locator('[data-style-choice="fast_ghazal"] small').count() == 2
-            tap('[data-style-choice="slow_ghazal"]')
+            tap('[data-style-choice="modern_ghazal"]')
         elif name=='describe':
             if mode=='bed':
                 assert page.locator('#create-v2-bed-description').get_attribute('placeholder')
@@ -183,7 +183,7 @@ def old(mode):
         else:
             page.fill('#create-v2-lyrics',poem)
         tap('#create-v2-next')
-        tap('[data-style-choice="slow_ghazal"]')
+        tap('[data-style-choice="modern_ghazal"]')
         page.fill('#create-v2-direction','Warm piano')
         tap('#create-v2-next')
         pick('voice','duet')
@@ -244,7 +244,7 @@ def questions():
     page.fill('#create-v2-lyrics',(poem+'\n'+poem))
     advance()
     check('style')
-    tap('[data-style-choice=slow_ghazal]')
+    tap('[data-style-choice=modern_ghazal]')
     advance()
     advance()
     advance()
@@ -262,13 +262,9 @@ def questions():
     advance()
     pick('visibility','private')
     advance()
-    check('length')
-    page.screenshot(path=str(fixtures/f'{lang}-{width}-ghazal.png'))
-    tap('#create-v2-couplets button')
-    assert page.is_checked('[name=song_length][value="180"]')
-    advance()
-    tap('[data-proceed]')
     check('review')
+    assert page.is_visible('[data-review-fit]')
+    page.screenshot(path=str(fixtures/f'{lang}-{width}-ghazal.png'))
     tap('[data-edit=language]')
     pick('language','en')
     advance()

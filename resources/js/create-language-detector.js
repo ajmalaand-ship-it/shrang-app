@@ -297,6 +297,55 @@ export function tappaFit(text, language, style, duration, limits) {
     return lines > 2 * Math.min(pairs, limit) ? Math.min(pairs, limit) : 0;
 }
 
+// Use the entered lines, without section labels or pronunciation marks added later.
+export function omittedLines(text, language, style, seconds, guides, rule, limits, tappa, stanzas) {
+    const groups = [[]];
+    for (const raw of withoutHeading(text).split(lyricLineBreak)) {
+        const line = stripSocial(raw).trim();
+        if (!line || /^\[.*\]$/.test(line)) groups.push([]);
+        else groups.at(-1).push(line);
+    }
+    const blocks = groups.filter(g => g.length);
+    const lines = blocks.flat();
+    if (!lines.length) return 0;
+    if (chaharparehFit(text, language, style, seconds, stanzas) !== null) {
+        const count = blocks.reduce((n, group) => n + Math.floor(group.length / 4), 0);
+        return lines.length - 4 * Math.min(count, stanzas['chaharpareh_' + seconds] - Number(+seconds === 180));
+    }
+    const ps = language === 'ps';
+    const ghazal = ghazalFit(text, language, style, limits);
+    const automaticGhazal = ps && !style && ghazalFit(text, 'ps', 'slow_ghazal', limits) !== null
+        && ghazalFit(text, 'fa', '', limits) !== null;
+    const longAuto = ps && !style && +seconds === 60 && lines.length > 6;
+    const pairs = automaticGhazal || longAuto ? null : tappaFit(text, language, style, String(seconds), tappa);
+    if (pairs !== null) return pairs ? lines.length - 2 * pairs : 0;
+    if (+seconds === 180) return ghazal ? lines.length - ghazal * 2 : 0;
+    const chorus = ps && !longAuto && (['modern_emotional','modern_chaharpareh','modern_ghazal'].includes(style)
+        || (!style && (automaticGhazal || blocks.every(b => b.length === 2)
+            || !/وطن|هېواد|هیواد|افغانستان|بیرغ|غم|اوښکې|بېلتون|جدایي|پردیسي|مسافر|مینه|مينه|عشق|جانان|زړګیه/u.test(text))));
+    const weight = group => group.reduce((n, line) => n + lyricLineWords(line, rule), 0);
+    const limit = guides[seconds] * (rule?.word_weight || 1);
+    let reserve = 0;
+    if (ps && !chorus && +seconds === 60 && !/^\s*\[.*\]/mu.test(text)) {
+        reserve = weight(lines.slice(0, 2));
+    }
+    let used = 0, count = 0;
+    for (const block of blocks) {
+        const size = ps && !chorus && blocks.length > 1 ? block.length : (block.length % 2 ? (blocks.length > 1 ? block.length : 1) : 2);
+        for (let i = 0; i < block.length; i += size) {
+            const part = block.slice(i, i + size);
+            const next = used + weight(part);
+            const strict = (chorus && +seconds === 60) || (!ps && (ghazal !== null || (blocks.length > 1 && block.length === 2)));
+            const fresh = chorus && +seconds === 60 && count + part.length === 6 && weight(part) <= weight(lines.slice(0, 2));
+            if (!fresh && count && ((chorus && +seconds === 60 && count + part.length > 6)
+                || (next > limit && (strict || used + weight([part[0]]) > limit - reserve)))) return lines.length - count;
+            used = next;
+            count += part.length;
+        }
+    }
+    return 0;
+}
+
 export function countLyricsWords(text) {
     return text.split(lyricLineBreak).reduce((total, line) => total + lyricLineWords(line), 0);
 }
@@ -985,44 +1034,15 @@ function initCreateV2(root) {
         const chosen = selectedLength();
         const reviewFit = root.querySelector('[data-review-fit]');
         couplets.hidden = true;
-        if (omissions()) {
-            reviewFit.hidden = wordWarning.hidden = true;
-            return;
-        }
-        const stanzaFit = root.dataset.chaharparehLimits
-            ? chaharparehFit(lyrics.value, selectedLanguage(), style.value, chosen, JSON.parse(root.dataset.chaharparehLimits)) : null;
-        if (stanzaFit !== null) {
-            for (const extra of wordWarning.querySelectorAll('.create-v2__mismatch-actions, small')) extra.hidden = true;
-            reviewFit.hidden = wordWarning.hidden = stanzaFit === 'all';
-            reviewFit.textContent = wordWarningText.textContent = stanzaFit === 'required' ? root.dataset.chaharparehRequired : root.dataset.chaharparehFit;
-            return;
-        }
-        const tappas = root.dataset.tappaLimits
-            ? tappaFit(lyrics.value, selectedLanguage(), style.value, chosen, JSON.parse(root.dataset.tappaLimits)) : null;
-        if (tappas !== null) {
-            for (const extra of wordWarning.querySelectorAll('.create-v2__mismatch-actions, small')) extra.hidden = true;
-            reviewFit.hidden = wordWarning.hidden = !tappas;
-            reviewFit.textContent = wordWarningText.textContent = root.dataset.tappaFit.replace(':count', formatNumber(tappas));
-            return;
-        }
-        const fit = (chosen === '180' || style.value === 'modern_ghazal') && root.dataset.ghazalLimits
-            ? ghazalFit(lyrics.value, selectedLanguage(), style.value, JSON.parse(root.dataset.ghazalLimits)) : null;
-        for (const extra of wordWarning.querySelectorAll('.create-v2__mismatch-actions, small')) extra.hidden = fit !== null;
-        if (fit !== null) {
-            reviewFit.hidden = wordWarning.hidden = !fit;
-            chooseLonger.hidden = true;
-            const message = style.value === 'modern_ghazal' ? root.dataset.modernGhazalFit : root.dataset.ghazalFit;
-            reviewFit.textContent = wordWarningText.textContent = message.replace(':count', formatNumber(fit));
-            return;
-        }
-        reviewFit.hidden = wordWarning.hidden = wordCount <= wordLimits[chosen];
-        if (wordWarning.hidden) return;
-        wordWarningText.textContent = chosen === '30'
-            ? (arabicCounts
-                ? wordWarningText.dataset.arabicShort.replace('__LINES__', arabicCount(arabicCounts.lines, fittingLyricLines(lyrics.value, wordLimits[30], lengthRules[selectedLanguage()])))
-                : root.dataset.shortLyricsWarning.replace(':count', formatNumber(fittingLyricLines(lyrics.value, wordLimits[30], lengthRules[selectedLanguage()]))))
-            : wordWarningText.dataset.template.replace('__LENGTH__', wordLengths[chosen]);
-        reviewFit.textContent = wordWarningText.textContent;
+        const omitted = omittedLines(lyrics.value, selectedLanguage(), style.value, chosen, wordLimits,
+            lengthRules[selectedLanguage()], JSON.parse(root.dataset.ghazalLimits),
+            JSON.parse(root.dataset.tappaLimits), JSON.parse(root.dataset.chaharparehLimits));
+        const invalid = chaharparehFit(lyrics.value, selectedLanguage(), style.value, chosen,
+            JSON.parse(root.dataset.chaharparehLimits)) === 'required';
+        reviewFit.hidden = wordWarning.hidden = !omitted;
+        reviewFit.textContent = wordWarningText.textContent = invalid ? root.dataset.chaharparehRequired
+            : root.dataset.leftOut.replace(':count', formatNumber(omitted));
+        if (!omitted) return;
         const longer = lengthInputs.find(input => Number(input.value) > Number(chosen) && !input.disabled);
         chooseLonger.hidden = !longer;
         if (longer) {

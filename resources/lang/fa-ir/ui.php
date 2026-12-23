@@ -1062,6 +1062,7 @@ return [
     'music_style_labels' => [
         'ps_automatic' => 'انتخاب خودکار',
         'ps_fast_ghazal' => 'غزل تند',
+        'omitted_lines' => ':count سطر خوانده نمی‌شود.',
         'ps_soft_pop' => 'پاپ ملایم',
         'ps_modern_ghazal' => 'غزل',
         'ghazal_fit' => 'در ۳ دقیقه :count بیت از غزل شما جا می‌شود.',

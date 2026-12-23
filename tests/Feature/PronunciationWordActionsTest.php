@@ -350,4 +350,21 @@ final class PronunciationWordActionsTest extends TestCase
         self::assertSame('کَړے، کُړې بلې', $dictionary->apply($selected, $dictionary->lookup($selected)));
         Http::assertNothingSent();
     }
+
+    public function test_saved_lines_follow_the_owner_and_yield_to_dictionary_and_rule_edits(): void
+    {
+        $user = $this->admin->id;
+        $read = static fn ($user, $rules = [], $entries = []) => new \App\Services\Pashto\LineReadings(
+            "غر\nکور", 'ps', ['user_id'=>$user,'generation_job_id'=>'next'], $rules, new WordDictionary, $entries, []);
+        $original = $read($user);
+        $original->finish("غَر\nکُور");
+        DB::table('generation_jobs')->insert(['id'=>(string) \Illuminate\Support\Str::uuid(),
+            'job_class'=>\App\Jobs\GenerateSongJob::class,'status'=>'done','user_id'=>$user,
+            'request_metadata'=>json_encode(['pashto_singing'=>['line_readings'=>$original->snapshot]])]);
+        self::assertSame("غَر\nکُور", $read($user)->finish("غُر\nکور"));
+        self::assertSame("غُر\nکُور", $read($user, [], ['غر'=>['marked'=>'غُر']])->finish("غُر\nکور"));
+        self::assertSame("غُر\nکور", $read($user, ['changed'])->finish("غُر\nکور"));
+        self::assertSame("غُر\nکور", $read(User::factory()->create()->id)->finish("غُر\nکور"));
+        Http::assertNothingSent();
+    }
 }

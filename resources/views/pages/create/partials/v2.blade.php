@@ -115,7 +115,7 @@
      @if(isset($v2Styles['ps']['recitation']))
      data-poem-reading
      @endif
-     data-word-limits='@json(app(\App\Services\AdminSettingsService::class)->lyricWordLimits())'
+     data-left-out="{{ __('ui.music_style_labels.omitted_lines') }}" data-word-limits='@json(app(\App\Services\AdminSettingsService::class)->lyricWordLimits())'
      data-word-length-labels="{{ json_encode(array_replace_recursive(__('ui.create_v2.lyrics_word_fit_lengths', [], 'en'), __('ui.create_v2.lyrics_word_fit_lengths')), JSON_THROW_ON_ERROR) }}"
      data-choose-longer-labels="{{ json_encode(array_replace_recursive(__('ui.create_v2.lyrics_choose_longer', [], 'en'), __('ui.create_v2.lyrics_choose_longer')), JSON_THROW_ON_ERROR) }}"
      data-writer-text="{{ json_encode(array_replace_recursive(__('ui.lyrics_writer', [], 'en'), __('ui.lyrics_writer'), ['retry' => __('ui.progress.retry')]), JSON_THROW_ON_ERROR) }}"

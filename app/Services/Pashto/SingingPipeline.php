@@ -71,10 +71,14 @@ final class SingingPipeline
             }
         }
         unset($entry);
+        $readings = new LineReadings($tappa['input'] ?? $original, $language, $preview || $offline ? [] : $context,
+            $controls, $dictionary, $entries, $choices);
         $deadline = hrtime(true) + Harakat::BUDGET_NS;
         $providers = $offline ? [] : $this->settings->harakatProviders($language, true);
         try {
-            $marking = $this->harakat->apply($clean, $context, $entries, $preview, $controls['rules'], $controls['sound_rows'] ?? $controls['sounds'], $language, $providers, ($extra['base']['enabled'] ?? false) ? $extra['base']['text'] : '', $safety, $offline,
+            $pending = $readings->missing($clean);
+            $marking = trim($pending) === '' ? ['text'=>$clean, 'chunks'=>[], 'completeness'=>null, 'ai_harakat'=>[],
+                'rules_sent'=>[], 'letter_notes_sent'=>[], 'issues'=>[]] : $this->harakat->apply($pending, $context, $entries, $preview, $controls['rules'], $controls['sound_rows'] ?? $controls['sounds'], $language, $providers, ($extra['base']['enabled'] ?? false) ? $extra['base']['text'] : '', $safety, $offline,
                 $enforceMinimum ? $controls['harakat_minimum'] : null, $choices);
         } catch (\Throwable $error) {
             $issues[] = 'Harakat failed: '.class_basename($error);
@@ -83,6 +87,16 @@ final class SingingPipeline
             $providers = [];
         }
         $harakat = $marking['text'];
+        if (isset($pending) && $pending !== $clean) {
+            $parts = preg_split('/\R/u', $harakat);
+            $originals = preg_split('/\R/u', $clean);
+            foreach (preg_split('/\R/u', $pending) as $i => $line) {
+                if ($line === '') {
+                    $parts[$i] = $originals[$i];
+                }
+            }
+            $harakat = count($parts) === count($originals) ? implode("\n", $parts) : $clean;
+        }
         if ($choices) {
             $marking['two_meanings'] = [];
             $harakat = $meanings->apply($harakat, $choices, $marking['two_meanings']);
@@ -113,7 +127,7 @@ final class SingingPipeline
                 $letterText = SingingLetters::apply($protected, $controls['letters']);
             }
             $swapCount += max(0, substr_count($protected, 'ع') - substr_count($letterText, 'ع'));
-            $letterText = $final->restore($letterText);
+            $letterText = $readings->finish($final->restore($letterText));
             if ($spoken && ! $marking['rules_sent']) {
                 $marking['local_rules'] = array_diff_key($extra, ['base' => true]);
             }
@@ -147,7 +161,7 @@ final class SingingPipeline
             $initial = collect($marking['chunks'])->pluck('attempts')->collapse();
             // A backup that already took over should also finish the song.
             // Do not replay the whole input if both providers failed.
-            if ($used || $initial->isEmpty()) {
+            if (($used || $initial->isEmpty()) && trim($pending ?? $clean) !== '') {
                 if ($used && ! in_array($providers['main'] ?? null, $used, true)) {
                     unset($providers['main']);
                 }
@@ -170,14 +184,14 @@ final class SingingPipeline
                 $issues[] = 'Dari letter rules failed: '.class_basename($error);
                 $lyrics = strtr($lyrics, DariSungSpelling::LETTERS);
             }
-            $lyrics = $final->restore($lyrics);
+            $lyrics = $readings->finish($final->restore($lyrics));
         }
         $marking['issues'] = [...$marking['issues'], ...$issues];
         $ai = $marking['ai_harakat'];
         unset($marking['text'], $marking['ai_harakat']);
 
         return [
-            'original' => $original, 'lyrics' => $lyrics,
+            'original' => $original, 'lyrics' => $lyrics, 'line_readings' => $readings->snapshot,
             ...(isset($social) ? ['social_sections' => $social['sections']] : []),
             'prompt' => $dari ? $this->prompts->buildSongPrompt([
                 'language' => $language, 'lyrics' => $lyrics, 'style' => $style, 'voice' => $voice,

@@ -39,14 +39,18 @@ final class SingingPipelineTest extends TestCase
 
     public function test_pashto_automatic_selection_and_authored_structure(): void
     {
-        foreach (['slow_ghazal'=>"a x\nb x\nc\nd x", 'tappa'=>str_repeat("دل ", 9)."\n".str_repeat("ګل ", 13), 'charbeta'=>"a\nb\nc\nd",
-            'pashto_folk'=>"a\nb\nc", 'sad_migration'=>'بېلتون', 'romantic'=>'مینه', 'patriotic'=>'وطن'] as $key=>$text) {
+        foreach (['modern_ghazal'=>"a x\nb x\nc\nd x", 'modern_tappa'=>str_repeat("دل ", 9)."\n".str_repeat("ګل ", 13), 'modern_chaharpareh'=>"a\nb\nc\nd",
+            'modern_emotional'=>"a\nb\nc", 'sad_migration'=>'بېلتون', 'romantic'=>'مینه', 'patriotic'=>'وطن'] as $key=>$text) {
             self::assertSame($key, SongShape::pashtoStyle('', $text, 180));
         }
         $text = "[Verse]\na\nb\n[Chorus]\nc\nd";
         foreach ([30,60,180] as $seconds) {
             foreach (array_keys(app(PromptService::class)->pashtoOptions()) as $key) {
-                if ($key === 'modern_ghazal' || $seconds === 180 && in_array($key, ['slow_ghazal', 'fast_ghazal'], true)) {
+                if (isset(SongShape::CHORUS[SongShape::pashtoStyle($key, $text, $seconds)])) {
+                    self::assertStringStartsWith("[Chorus]\na\nb\n\n[Verse]\nc\nd", SongShape::pashto($text, $text, $key, $seconds, 80)['lyrics']);
+                    continue;
+                }
+                if ($seconds === 180 && in_array($key, ['slow_ghazal', 'fast_ghazal'], true)) {
                     self::assertSame(SongShape::ghazal($text, style: $key), SongShape::pashto($text, $text, $key, $seconds, 80)['lyrics']);
                     continue;
                 }
@@ -81,7 +85,7 @@ final class SingingPipelineTest extends TestCase
     public function test_ghazal_detection_uses_whole_radif_words_and_respects_an_explicit_other_style(): void
     {
         $source = "[Chorus]\nالف دل کې!\nب دل کِې،\n\n[Verse 1]\nدرې\nڅلور دل کې\nپنځه\nشپږ کې";
-        foreach (['ps' => 'slow_ghazal', 'fa_af' => 'dari_ghazal', 'fa_ir' => 'persian_ghazal', 'ur' => 'ghazal'] as $language => $style) {
+        foreach (['ps' => 'modern_ghazal', 'fa_af' => 'dari_ghazal', 'fa_ir' => 'persian_ghazal', 'ur' => 'ghazal'] as $language => $style) {
             foreach ([30, 60, 180] as $seconds) {
                 self::assertSame($style, SongShape::ghazalStyle($language, '', $seconds, $source));
                 self::assertSame($style, SongShape::ghazalStyle($language, $style, $seconds, "one\ntwo\nthree\nfour"));
@@ -472,5 +476,20 @@ final class SingingPipelineTest extends TestCase
             self::assertSame(['openai', 'gemini'], array_column($chunk['attempts'], 'provider'));
             self::assertSame('timeout', $chunk['attempts'][0]['code']);
         }
+    }
+
+    public function test_repeated_chorus_captions_and_final_marks(): void
+    {
+        $source = "a\nb\nc\nd\ne\nf";
+        foreach (array_keys(SongShape::CHORUS) as $style) {
+            $plan = SongShape::pashto($source, $source, $style, 60, 50);
+            self::assertSame(['[Chorus] 1, 2','[Verse] 3, 4','[Verse] 5, 6'], $plan['sections']);
+            $plan = SongShape::pashto($source, $source, $style, 180, 150);
+            $lines = \App\Services\Reels\LyricTiming::lines(SongShape::captions($source, $plan['sections']));
+            self::assertSame(['a','b','c','d','e','f','a','b'], array_column($lines,'text'));
+        }
+        $controls = ['sound_rows'=>[['letter'=>'ه','position'=>'end','action'=>'silent','enabled'=>true,
+            'after'=>'','except'=>'','order'=>1]]];
+        self::assertSame('دَنَنَ شَرْ', \App\Services\Pashto\SingingLetters::spoken('دَنَنَّه شَرّْ', [], [], $controls));
     }
 }

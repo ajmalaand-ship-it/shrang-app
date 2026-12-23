@@ -245,6 +245,14 @@
                                     <pre lang="ps" dir="rtl" style="white-space:pre-wrap">{{ $singing['original'] }}</pre>
                                     <p>Lyrics sent to Lyria</p>
                                     <pre lang="ps" dir="auto" style="white-space:pre-wrap">{{ $sentLyrics ?? $singing['lyrics'] }}</pre>
+                                    @if($preview = app(\App\Services\Pashto\ArrangementPreview::class)->forJob($job->request_metadata))
+                                        <details>
+                                            <summary>Compare with the current arrangement</summary>
+                                            <p>Sent order · {{ implode(' · ', $singing['social_sections'] ?? []) }}</p>
+                                            <p>Current order · {{ implode(' · ', $preview['sections']) }}</p>
+                                            <pre lang="ps" dir="rtl" style="white-space:pre-wrap">{{ $preview['lyrics'] }}</pre>
+                                        </details>
+                                    @endif
                                     @if(array_key_exists('dictionary_words', $singing))
                                         @include('pages.admin.partials.pashto-dictionary-words', ['entries' => $singing['dictionary_words']])
                                     @endif

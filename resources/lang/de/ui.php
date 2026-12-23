@@ -1060,6 +1060,7 @@ return [
     'music_style_labels' => [
         'ps_automatic' => 'Automatisch',
         'ps_fast_ghazal' => 'Schnelles Ghasel',
+        'omitted_lines' => 'Ausgelassene Zeilen: :count.',
         'ps_soft_pop' => 'Sanfter Pop',
         'ps_modern_ghazal' => 'Ghasel',
         'ghazal_fit' => 'In 3 Minuten passen :count deiner Verspaare.',

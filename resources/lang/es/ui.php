@@ -1060,6 +1060,7 @@ return [
     'music_style_labels' => [
         'ps_automatic' => 'Automático',
         'ps_fast_ghazal' => 'Ghazal rápido',
+        'omitted_lines' => 'Versos omitidos: :count.',
         'ps_soft_pop' => 'Pop suave',
         'ps_modern_ghazal' => 'Ghazal',
         'ghazal_fit' => 'En 3 minutos caben :count de tus pareados.',

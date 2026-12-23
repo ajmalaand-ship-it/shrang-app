@@ -242,6 +242,7 @@ class GenerateSongJob implements ShouldQueue
                                 'completeness' => $prepared['marking']['completeness'],
                                 'two_meanings' => $prepared['marking']['two_meanings'] ?? [],
                                 'letter_rule_words' => $prepared['letters_swapped'],
+                                'line_readings' => $prepared['line_readings'],
                                 'lyrics' => $prepared['lyrics'],
                             ];
                         } catch (\Throwable $exception) {

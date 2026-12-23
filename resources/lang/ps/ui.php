@@ -1075,6 +1075,7 @@ return [
     'music_style_labels' => [
         'ps_automatic' => 'شرنګ یې ټاکي',
         'ps_fast_ghazal' => 'چټک غزل',
+        'omitted_lines' => 'د پاتې مسرو شمېر: :count.',
         'ps_soft_pop' => 'نرم پاپ',
         'ps_modern_ghazal' => 'غزل',
         'ghazal_fit' => 'په ۳ دقیقو کې ستاسو :count بیتونه ځایېږي.',

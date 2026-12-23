@@ -1060,6 +1060,7 @@ return [
     'music_style_labels' => [
         'ps_automatic' => 'स्वचालित चयन',
         'ps_fast_ghazal' => 'तेज़ ग़ज़ल',
+        'omitted_lines' => 'छूटने वाली पंक्तियाँ: :count।',
         'ps_soft_pop' => 'सॉफ्ट पॉप',
         'ps_modern_ghazal' => 'ग़ज़ल',
         'ghazal_fit' => '3 मिनट में आपके :count शेर समा सकते हैं।',

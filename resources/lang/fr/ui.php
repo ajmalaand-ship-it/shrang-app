@@ -1060,6 +1060,7 @@ return [
     'music_style_labels' => [
         'ps_automatic' => 'Automatique',
         'ps_fast_ghazal' => 'Ghazal rapide',
+        'omitted_lines' => 'Nombre de vers omis : :count.',
         'ps_soft_pop' => 'Pop douce',
         'ps_modern_ghazal' => 'Ghazal',
         'ghazal_fit' => 'En 3 minutes, on peut chanter :count de vos distiques.',

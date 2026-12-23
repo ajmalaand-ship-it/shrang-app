@@ -159,7 +159,16 @@ final class SingingLetters
                 }
             }
 
-            return self::transform($word, $key, $rows, $trace, $count, $preset, $keep, $spoken, $safety);
+            $before = $word;
+            $word = self::transform($word, $key, $rows, $trace, $count, $preset, $keep, $spoken, $safety);
+            if (($dictionary[$key]['source'] ?? null) === 'admin') {
+                return $word;
+            }
+            $dropped = preg_match('/ه\p{M}*$/u', $before) && !preg_match('/ه\p{M}*$/u', $word);
+
+            return preg_replace_callback('/\p{M}+$/u', static function ($match) use ($dropped) {
+                return $dropped || str_contains($match[0], 'ْ') ? str_replace('ّ', '', $match[0]) : $match[0];
+            }, $word);
         }, ($safety['zwarakai-form'] ?? true) ? Marks::normaliseZwarakai($text) : $text);
     }
 

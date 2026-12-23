@@ -451,7 +451,7 @@ class ClipSongPolicyTest extends TestCase
     {
         $original = "  مِينه\u{200B}\r\nزړه\u{200C}  ";
         $lines = str_replace("\r\n", "\n", $original);
-        $sent = "[Intro]\n\n[Verse]\n{$lines}";
+        $sent = "[Chorus]\n".\App\Services\LyricsFormatting::forSinging($lines);
         $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true]);
         $this->actingAs($user)->post(route('create.song'), ['visibility' => 'private', 'submission_token' => (string) Str::uuid(), 'lyrics' => $original, 'language' => 'ps', 'legal' => '1'])->assertRedirect()->assertSessionHasNoErrors();
         Http::fake(['*' => Http::response(['modelVersion' => 'lyria-3-clip-preview', 'candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode($this->syntheticAudio()), 'mimeType' => 'audio/mpeg']]]]]]])]);

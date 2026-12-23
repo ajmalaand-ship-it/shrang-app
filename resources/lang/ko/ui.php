@@ -1060,6 +1060,7 @@ return [
     'music_style_labels' => [
         'ps_automatic' => '자동 선택',
         'ps_fast_ghazal' => '빠른 가잘',
+        'omitted_lines' => ':count행은 생략됩니다.',
         'ps_soft_pop' => '소프트 팝',
         'ps_modern_ghazal' => '가잘',
         'ghazal_fit' => '3분에 시의 :count개 연이 들어가요.',

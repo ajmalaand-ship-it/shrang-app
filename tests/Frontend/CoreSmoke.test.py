@@ -402,7 +402,7 @@ with sync_playwright() as p:
             page.locator('.create-v2__voice-card:has([value="no_preference"])').click()
             expect(page.locator('input[name="song_length"][value="60"]')).to_be_checked()
             page.locator('.create-v2__option-card:has([value="30"])').click()
-            expect(page.locator('#create-v2-word-warning-text')).to_have_text('30 seconds will use the first 4 lines of your lyrics. Choose 60 seconds to use more.')
+            expect(page.locator('#create-v2-word-warning-text')).to_have_text('Lines left out: 2.')
             page.get_by_role('button', name='Choose 60 seconds', exact=True).click()
             expect(page.locator('input[name="song_length"][value="60"]')).to_be_checked()
             page.locator('.create-v2__option-card:has([value="30"])').click()

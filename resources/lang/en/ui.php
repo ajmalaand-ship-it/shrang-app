@@ -958,6 +958,7 @@ return [
     'music_style_labels' => [
         'ps_automatic' => 'Automatic',
         'ps_fast_ghazal' => 'Fast Ghazal',
+        'omitted_lines' => 'Lines left out: :count.',
         'ps_soft_pop' => 'Soft Pop',
         'ps_modern_ghazal' => 'Ghazal',
         'ghazal_fit' => '3 minutes fits :count of your couplets.',

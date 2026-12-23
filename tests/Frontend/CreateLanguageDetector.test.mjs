@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
-import {cleanLyrics, lyricChecks, ghazalOmission, fitWrittenLyrics, chaharparehFit, tappaFit, ghazalFit, countLyricsWords, fittingLyricLines, measureLyrics, detectLyricsScript, isMismatch} from '../../resources/js/create-language-detector.js';
+import {omittedLines, cleanLyrics, lyricChecks, ghazalOmission, fitWrittenLyrics, chaharparehFit, tappaFit, ghazalFit, countLyricsWords, fittingLyricLines, measureLyrics, detectLyricsScript, isMismatch} from '../../resources/js/create-language-detector.js';
 
 // PHP owns the configuration; both implementations exercise the same cases.
 const root = new URL('../../', import.meta.url);
@@ -41,8 +41,8 @@ assert.deepEqual(measureLyrics('사랑사랑, blue sky', lengthRules.ko
 
 const limits = {slow: 3, fast: 4};
 const ghazalPoem = 'زما دل\nستا دل\n'.repeat(5);
-assert.equal(ghazalFit(ghazalPoem, 'ps', '', limits), 3);
-assert.equal(ghazalFit('غزل\n'+ghazalPoem, 'ps', 'modern_ghazal', limits), 4);
+assert.equal(ghazalFit(ghazalPoem, 'ps', '', limits), null);
+assert.equal(ghazalFit('غزل\n'+ghazalPoem, 'ps', 'modern_ghazal', limits), null);
 assert.equal(ghazalFit(ghazalPoem, 'fa', 'modern_ghazal', limits), null);
 assert.equal(ghazalFit(ghazalPoem, 'fa', 'fast_ghazal', limits), 4);
 assert.equal(ghazalFit(ghazalPoem, 'fa_ir', 'persian_ghazal', limits), null);
@@ -101,7 +101,7 @@ for (const [lang, style] of [['ps','slow_ghazal'],['fa_af','dari_ghazal'],['ur',
     assert.equal(ghazalOmission(ghazalPoem, lang, style, 60, limits, {60:20}), null);
 }
 assert.equal(ghazalOmission(ghazalPoem, 'ps', 'tappa', 180, limits), null);
-assert.deepEqual(ghazalOmission(ghazalPoem, 'ps', 'modern_ghazal', 60, limits), {sung:4,left:1});
+assert.equal(ghazalOmission(ghazalPoem, 'ps', 'modern_ghazal', 60, limits), null);
 
 const marked = 'مِی\u200cرَوَم';
 const fromChat = '“**First, line!**  \r\n__Second__\r## Third\u2028> Fourth\u2029• Fifth\u0085۶. Sixth\v' +
@@ -129,4 +129,12 @@ for (const [lang, verse] of Object.entries({
 })) {
     assert.equal(cleanLyrics(verse), verse, lang);
     assert.deepEqual(lyricChecks(verse), [], lang);
+}
+
+const omitted = (text, style, seconds) => omittedLines(text, 'ps', style, seconds, {30:30,60:50}, null, limits, tappaLimits, stanzaLimits);
+const sample = [10,10,8,10,8,10].map(n=>'دل '.repeat(n)).join('\n');
+for (const key of ['modern_ghazal','modern_emotional','modern_chaharpareh']) {
+    assert.equal(omitted(sample,key,60),0);
+    assert.equal(omitted(sample+'\nدل\nدل',key,60),2);
+    assert.equal(omitted(sample,key,180),0);
 }

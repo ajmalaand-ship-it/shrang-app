@@ -1374,21 +1374,21 @@ final class StableMusicPromptBaselineTest extends TestCase
             self::assertSame([30 => '12', 60 => '123456', 180 => '12345678'][$seconds], $order);
         } elseif ($seconds < 180) {
             $hook = match ($style) {
-                'wedding_song', 'lullaby' => '1', 'charbeta', 'badala' => '1234', default => '12',
+                'lullaby' => '1', 'charbeta', 'badala' => '1234', default => '12',
             };
             self::assertSame('12345678'.($seconds === 60 ? $hook : ''), $order);
             self::assertSame($seconds === 30 ? ['[Intro]', '[Verse]'] : ['[Intro]', '[Verse]', '[Refrain]', '[Outro]'], $tags);
         } else {
             self::assertSame(match ($style) {
                 'charbeta' => '12345678412341234', 'badala' => '1234567841234',
-                'attan_wedding' => '1212341256127812', 'wedding_song' => '1121314151617181',
-                'sufi_kalam' => '1122334455667788', 'modern_emotional' => '12341256781212',
+                'attan_wedding' => '123412567812', 'wedding_song' => '1212341256127812',
+                'sufi_kalam' => '1212343456567878', 'modern_emotional' => '12341256781212',
                 'lullaby' => '1234156781', default => '123412567812',
             }, $order);
             $middle = match ($style) {
                 'charbeta' => 'RIVRRR', 'badala' => 'RIVRR',
-                'attan_wedding' => 'VRVRIVRVR', 'wedding_song' => str_repeat('VR', 8),
-                'sufi_kalam' => str_repeat('V', 16), 'modern_emotional' => 'VRVRIR',
+                'attan_wedding' => 'VRIVR', 'wedding_song' => str_repeat('VR', 4),
+                'sufi_kalam' => str_repeat('V', 8), 'modern_emotional' => 'VRVRIR',
                 'pashto_folk', 'rubab_tabla' => 'VRIVR', default => 'VRVR',
             };
             $labels = ['V'=>'[Verse]', 'R'=>'[Refrain]', 'I'=>'[Instrumental]'];

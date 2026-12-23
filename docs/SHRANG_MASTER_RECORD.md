@@ -1,4 +1,8 @@
 # SHRANG MASTER RECORD
+## December 23, 2026 · Whole lines and saved readings
+
+Use the source poem to fit new material before repeats. Both Create flows show the omitted line count. Completed jobs retain owner-scoped line readings keyed to the text, applicable approved readings and rules. Admin Jobs can compare stored and current arrangements offline. Never edit the original poem.
+
 ## December 23, 2026 · Pashto chorus arrangements
 
 Pashto Pop, Soft Pop and Ghazal use the opening couplet as a chorus. The reel caption order follows the sung sections. Keep Tappas on the existing Modern Tappa payload and lock.

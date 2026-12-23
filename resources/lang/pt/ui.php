@@ -1060,6 +1060,7 @@ return [
     'music_style_labels' => [
         'ps_automatic' => 'Automático',
         'ps_fast_ghazal' => 'Ghazal rápido',
+        'omitted_lines' => 'Versos de fora: :count.',
         'ps_soft_pop' => 'Pop suave',
         'ps_modern_ghazal' => 'Ghazal',
         'ghazal_fit' => 'Em 3 minutos cabem :count dos seus dísticos.',

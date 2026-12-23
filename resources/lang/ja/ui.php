@@ -1060,6 +1060,7 @@ return [
     'music_style_labels' => [
         'ps_automatic' => '自動選択',
         'ps_fast_ghazal' => '速めのガザル',
+        'omitted_lines' => ':count行は歌われません。',
         'ps_soft_pop' => 'ソフトポップ',
         'ps_modern_ghazal' => 'ガザル',
         'ghazal_fit' => '3分間に収まるのは、あなたの詩のうち:count連です。',

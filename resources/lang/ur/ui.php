@@ -1060,6 +1060,7 @@ return [
     'music_style_labels' => [
         'ps_automatic' => 'خودکار انتخاب',
         'ps_fast_ghazal' => 'تیز غزل',
+        'omitted_lines' => 'چھوٹنے والے مصرعوں کی تعداد: :count۔',
         'ps_soft_pop' => 'نرم پاپ',
         'ps_modern_ghazal' => 'غزل',
         'ghazal_fit' => '۳ منٹ میں آپ کے :count اشعار سما سکتے ہیں۔',

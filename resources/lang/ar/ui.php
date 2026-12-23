@@ -1060,6 +1060,7 @@ return [
     'music_style_labels' => [
         'ps_automatic' => 'اختيار تلقائي',
         'ps_fast_ghazal' => 'غزل سريع',
+        'omitted_lines' => 'سيُحذف من الغناء :count من الأسطر.',
         'ps_soft_pop' => 'بوب هادئ',
         'ps_modern_ghazal' => 'غزل',
         'ghazal_fit' => 'تتسع ٣ دقائق لـ :count من أبياتك.',
