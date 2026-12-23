@@ -87,7 +87,7 @@ return [
         'credits' => ':credits crédits',
         'free' => 'Gratuit',
         'included' => 'Pochette incluse',
-        'package_songs' => 'Environ :songs chansons',
+        'package_songs' => ':songs chansons complètes de 3 minutes',
         'songs_free' => 'Les chansons sont gratuites en ce moment',
         'daily' => ':limit reels par jour',
         'reels_unlimited' => 'Aucune limite quotidienne de reels',

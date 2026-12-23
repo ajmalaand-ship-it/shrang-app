@@ -3,7 +3,11 @@
     <input type="hidden" name="checkout_attempt" value="{{ \Illuminate\Support\Str::uuid() }}">
     <input type="hidden" name="package_id" value="{{ $package->id }}">
     <button type="submit" class="sh-btn sh-btn--primary sh-btn--full">
-        {{ $offerButton ?? __('ui.credits.buy_package', ['name' => $package->displayName()]) }}
+        @isset($offerPrice)
+            <span dir="ltr"><bdi>{{ $offerPrice }}</bdi> · <bdi>{{ __('offer.buy') }}</bdi></span>
+        @else
+            {{ __('ui.credits.buy_package', ['name' => $package->displayName()]) }}
+        @endisset
     </button>
 </form>
 @once

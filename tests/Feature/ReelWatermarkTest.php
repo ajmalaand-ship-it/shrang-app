@@ -157,7 +157,7 @@ final class ReelWatermarkTest extends TestCase
         $url = route('studio.show', $clip);
         CreditTransaction::create(['user_id'=>$owner->id, 'type'=>'manual_adjust', 'amount'=>10, 'reason'=>'support']);
         $this->actingAs($owner)->get($url)->assertOk()->assertDontSeeText(__('offer.free'))
-            ->assertSeeText('You need credits for your next song. $5.00 gets you 10 full songs. No subscription.');
+            ->assertSeeText('You need credits for your next song. $5.00 gets you 10 full 3-minute songs. No subscription.');
         CreditTransaction::create(['user_id'=>$owner->id, 'type'=>'credit', 'amount'=>10, 'reason'=>'signup_bonus']);
         $this->get($url)->assertOk()->assertSeeText(__('offer.free'))
             ->assertSeeText('Make another song');

@@ -87,7 +87,7 @@ return [
         'credits' => ':credits کریڈٹس',
         'free' => 'مفت',
         'included' => 'کور شامل ہے',
-        'package_songs' => 'لگ بھگ :songs گانے',
+        'package_songs' => ':songs مکمل ۳ منٹ کے گانے',
         'songs_free' => 'ابھی گانے مفت ہیں',
         'daily' => 'روزانہ :limit ریلیں',
         'reels_unlimited' => 'ریلیں بنانے کی کوئی روزانہ حد نہیں',

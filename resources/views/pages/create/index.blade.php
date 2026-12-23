@@ -491,7 +491,7 @@ function setCreateStep(step) {
 
 function selectCreateModeFromCard(card) {
     if (card.getAttribute('data-credit-eligible') !== 'true') {
-        window.showCreditOffer('create');
+        window.showCreditOffer('create', undefined, card.dataset.mode, Number(card.dataset.actionCost));
         return;
     }
 
@@ -622,7 +622,7 @@ function formatFileSize(bytes) {
             var spendable = Number(form.dataset.spendableBalance || 0);
             if (spendable < cost) {
                 event.preventDefault();
-                window.showCreditOffer('create');
+                window.showCreditOffer('create', undefined, form.dataset.actionType, cost);
             }
         });
     });

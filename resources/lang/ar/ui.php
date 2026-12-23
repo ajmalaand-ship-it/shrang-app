@@ -87,7 +87,7 @@ return [
         'credits' => ':credits',
         'free' => 'مجاني',
         'included' => 'الغلاف مشمول',
-        'package_songs' => 'تكفي لنحو :songs',
+        'package_songs' => ':songs كاملة مدة كل منها 3 دقائق',
         'songs_free' => 'إنشاء الأغاني مجاني حاليًا',
         'daily' => ':limit في اليوم',
         'reels_unlimited' => 'لا حد يومي لإنشاء الريلز',

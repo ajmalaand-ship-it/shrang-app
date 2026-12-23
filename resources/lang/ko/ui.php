@@ -87,7 +87,7 @@ return [
         'credits' => ':credits크레딧',
         'free' => '무료',
         'included' => '커버 이미지 포함',
-        'package_songs' => '약 :songs곡',
+        'package_songs' => '3분 길이의 완곡 :songs곡',
         'songs_free' => '지금은 노래를 무료로 만들 수 있어요',
         'daily' => '하루 :limit개까지',
         'reels_unlimited' => '하루 릴스 제작 개수에 제한이 없어요',

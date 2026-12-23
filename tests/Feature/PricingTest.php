@@ -143,6 +143,79 @@ class PricingTest extends TestCase
         self::assertStringContainsString('Sample 73 9 1 ⚠️', $read());
     }
 
+    public function test_three_pack_offer_creates_matching_checkout_without_payment(): void
+    {
+        $this->app->instance(\App\Services\GeoLiteCountry::class, $this->fakeCheckoutCountry());
+        $this->withServerVariables(['REMOTE_ADDR' => '202.86.16.1']);
+        $packs = [];
+        foreach (['Mini'=>[30,149], 'Starter'=>[70,299], 'Creator'=>[200,799], 'Pro'=>[450,1699]] as $name => [$credits,$price]) {
+            $packs[] = CreditPackage::create(['name'=>$name,'credits'=>$credits,'price_cents'=>$price,'currency'=>'USD','is_active'=>true]);
+        }
+        $buyer = $this->owner(0);
+        $this->actingAs($buyer);
+        $clip = $this->ready($buyer);
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            if ($locale !== 'en') app(\App\Services\LanguageService::class)->setInterfaceEnabled($locale, true);
+            $buyer->update(['preferred_language'=>$locale]);
+            foreach ([0,2] as $balance) {
+                $buyer->update(['credit_balance'=>$balance]);
+                if (($directory = getenv('SHRANG_OFFER_BROWSER_DIR')) && in_array($locale, ['en','ps'], true)) {
+                    $studio = $this->get(route('studio.show', $clip))->assertOk();
+                    file_put_contents("$directory/$locale-$balance-studio.html", $studio->getContent());
+                }
+                foreach (['song'=>'/create', 'bed'=>'/create?mode=bed', 'dialog'=>'/credits'] as $kind => $path) {
+                    $response = $this->get($path)->assertOk();
+                    $response->assertSee('data-action-line', false);
+                    if ($kind !== 'dialog') {
+                        $title = !$balance ? __('offer.title') : __('offer.'.$kind.'_need', ['needed'=>6,'balance'=>$balance]);
+                        $response->assertSeeTextInOrder([$title, __('offer.'.$kind.'_line'), $packs[0]->displayName(), $packs[1]->displayName(), $packs[2]->displayName()])
+                            ->assertDontSee($packs[3]->id);
+                    }
+                    if ($directory = getenv('SHRANG_OFFER_BROWSER_DIR')) {
+                        file_put_contents("$directory/$locale-$balance-$kind.html", $response->getContent());
+                    }
+                }
+            }
+        }
+        $buyer->update(['credit_balance'=>0,'preferred_language'=>'en']);
+        $response = $this->get('/create')->assertOk();
+        $doc = new \DOMDocument();
+        @$doc->loadHTML($response->getContent());
+        $forms = $doc->getElementById('song-offer')->getElementsByTagName('form');
+        self::assertSame(3, $forms->length);
+        $fake = new class extends \App\Services\PaymentService {
+            public array $sessions = [];
+            protected function createCheckoutSessionAtProvider(array $parameters): object
+            {
+                $this->sessions[] = $parameters;
+                return (object) ['id'=>'cs_test_offer_'.count($this->sessions),'payment_intent'=>null,'url'=>'https://checkout.example.test/session'];
+            }
+        };
+        $this->app->instance(\App\Services\PaymentService::class, $fake);
+        foreach ($forms as $i => $form) {
+            $fields = [];
+            foreach ($form->getElementsByTagName('input') as $input) {
+                $fields[$input->getAttribute('name')] = $input->getAttribute('value');
+            }
+            self::assertSame($packs[$i]->id, $fields['package_id']);
+            self::assertSame(route('credits.buy'), $form->getAttribute('action'));
+            $this->post($form->getAttribute('action'), $fields)->assertRedirect('https://checkout.example.test/session');
+            $checkout = $fake->sessions[$i];
+            self::assertSame($packs[$i]->id, $checkout['metadata']['credit_package_id']);
+            self::assertSame($packs[$i]->price_cents, $checkout['line_items'][0]['price_data']['unit_amount']);
+            self::assertSame('usd', $checkout['line_items'][0]['price_data']['currency']);
+            $this->assertDatabaseHas('payment_orders', ['credit_package_id'=>$packs[$i]->id, 'purchased_credits'=>$packs[$i]->credits]);
+        }
+        foreach (['/pricing','/credits','/'] as $url) {
+            $prices = $this->get($url)->assertOk();
+            foreach ([3,7,20,45] as $number) {
+                $prices->assertSeeText("$number full 3-minute songs");
+            }
+        }
+        self::assertSame(0, (int)$buyer->fresh()->credit_balance);
+        Http::assertNothingSent();
+    }
+
     public function test_full_song_offer_in_all_interfaces(): void
     {
         foreach (array_keys(config('interface.locales')) as $locale) {
@@ -323,8 +396,8 @@ class PricingTest extends TestCase
         app(\App\Services\AdminSettingsService::class)->set('create_v2_enabled', 1);
         foreach (['/create', '/create?lang=ps&style=ghazal', '/create?mode=bed'] as $path) {
             $this->get($path)->assertOk()->assertSee($pack->id)->assertDontSee('id="create-v2"', false)
-                ->assertSeeText('Your next song is one step away')->assertSeeText('about 9 full songs')
-                ->assertSeeText('Buy for $4.25')->assertDontSee('<dialog id="song-offer"', false);
+                ->assertSeeText(__('offer.title'))->assertSeeText('9 full 3-minute songs')
+                ->assertSeeText('$4.25')->assertSeeText('Buy')->assertDontSee('<dialog id="song-offer"', false);
         }
         foreach (['create.song','create.bed'] as $action) {
             $this->post(route($action))->assertRedirect(route('create'));
@@ -332,13 +405,13 @@ class PricingTest extends TestCase
         $this->assertDatabaseCount('generation_jobs', 0);
         $member->forceFill(['email_verified_at'=>null, 'signup_bonus_status'=>'pending'])->save();
         $this->get('/create')->assertOk()->assertSeeText('Verify your email')->assertDontSee($pack->id)
-            ->assertDontSeeText('Your next song is one step away');
+            ->assertDontSeeText(__('offer.title'));
         $member->forceFill(['email_verified_at'=>now(), 'credit_balance'=>app(\App\Services\CreditService::class)->minimumSongCost()])->save();
         $this->get('/create')->assertOk()->assertSee('id="create-v2"', false)
             ->assertSee('<dialog id="song-offer"', false)->assertDontSee('class="create-v2__buy"', false);
     }
 
-    public function test_low_balance_recommends_starter_then_last_paid_active_pack(): void
+    public function test_low_balance_ties_keep_starter_then_last_paid_first(): void
     {
         $this->app->instance(\App\Services\GeoLiteCountry::class, $this->fakeCheckoutCountry());
         $member = $this->owner(0);
@@ -346,12 +419,12 @@ class PricingTest extends TestCase
         $creator = CreditPackage::create(['name' => 'Creator', 'sort_order' => 1] + $pack);
         $starter = CreditPackage::create(['name' => 'Starter', 'sort_order' => 2] + $pack);
         $this->actingAs($member)->get('/create')->assertOk()->assertSee('data-credit-offer', false)
-            ->assertSee($starter->id)->assertDontSee($creator->id)->assertSee(__('offer.packs'));
+            ->assertSeeInOrder([$starter->id, $creator->id])->assertSee(__('offer.packs'));
         $order = ['user_id' => $member->id, 'credit_package_id' => $creator->id, 'amount_cents' => 500,
             'currency' => 'USD', 'purchased_credits' => 100, 'package_name_snapshot' => 'Creator'];
         $paid = \App\Models\PaymentOrder::create(['status' => 'paid', 'paid_at' => now()] + $order);
         $pending = \App\Models\PaymentOrder::create(['status' => 'pending', 'credit_package_id' => $starter->id] + $order);
-        $this->get('/create')->assertOk()->assertSee($creator->id)->assertDontSee($starter->id);
+        $this->get('/create')->assertOk()->assertSeeInOrder([$creator->id, $starter->id]);
         $this->get(route('credits', ['success' => 1, 'order' => $pending->id]))->assertOk()->assertDontSee('location.replace(target.href)', false);
         $this->get(route('credits', ['success' => 1, 'order' => $paid->id]))->assertOk()->assertSee('location.replace(target.href)', false);
         $creator->update(['is_active' => false]);
@@ -886,18 +959,18 @@ class PricingTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
         $this->actingAs($admin);
         $this->get(route('admin.settings.index'))->assertOk()->assertSee('Song — 30 seconds')->assertSee('name="key" value="credit_cost_cover_new"', false)->assertDontSee('name="key" value="credit_cost_song"', false);
-        foreach ([6, 18, 50, 125] as $n) {
-            $this->get(route('credits'))->assertOk()->assertSee('≈ '.$n.' songs');
-            $this->get(route('pricing'))->assertOk()->assertSee('≈ '.$n.' songs');
-            $this->get('/')->assertOk()->assertSee('≈ '.$n.' songs');
+        foreach ([5, 15, 40, 100] as $n) {
+            $this->get(route('credits'))->assertOk()->assertSee($n.' full 3-minute songs');
+            $this->get(route('pricing'))->assertOk()->assertSee($n.' full 3-minute songs');
+            $this->get('/')->assertOk()->assertSee($n.' full 3-minute songs');
         }
-        $this->post(route('admin.settings.update'), ['key' => 'credit_cost_song_60', 'value' => 9])->assertSessionHasNoErrors()->assertRedirect();
+        $this->post(route('admin.settings.update'), ['key' => 'credit_cost_song_180', 'value' => 9])->assertSessionHasNoErrors()->assertRedirect();
         $audit = DB::table('audit_logs')->where('action', 'pricing.setting.updated')->latest('id')->first();
-        $this->assertSame(['credit_cost_song_60' => 8], json_decode($audit->before, true));
-        $this->assertSame(['credit_cost_song_60' => 9], json_decode($audit->after, true));
+        $this->assertSame(['credit_cost_song_180' => 10], json_decode($audit->before, true));
+        $this->assertSame(['credit_cost_song_180' => 9], json_decode($audit->after, true));
         $this->assertSame($admin->id, $audit->actor_id);
-        $this->get(route('pricing'))->assertSee('≈ 44 songs')->assertDontSee('1 song = 60 seconds with cover');
-        $this->post(route('admin.settings.update'), ['key' => 'credit_cost_song_60', 'value' => 0])->assertRedirect();
+        $this->get(route('pricing'))->assertSee('44 full 3-minute songs')->assertDontSee('1 song = 60 seconds with cover');
+        $this->post(route('admin.settings.update'), ['key' => 'credit_cost_song_180', 'value' => 0])->assertRedirect();
         $this->get(route('pricing'))->assertOk()->assertSee('Songs are currently free');
         $this->post(route('admin.settings.update'), ['key' => 'credit_cost_song', 'value' => 17])->assertSessionHasErrors('key');
         $user = $this->owner();

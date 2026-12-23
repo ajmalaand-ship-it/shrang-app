@@ -87,7 +87,7 @@ return [
         'credits' => ':credits क्रेडिट',
         'free' => 'मुफ़्त',
         'included' => 'कवर शामिल है',
-        'package_songs' => 'करीब :songs गाने',
+        'package_songs' => '3 मिनट के :songs पूरे गाने',
         'songs_free' => 'अभी गाने मुफ़्त हैं',
         'daily' => 'रोज़ :limit रील',
         'reels_unlimited' => 'रील बनाने की कोई रोज़ की सीमा नहीं है',

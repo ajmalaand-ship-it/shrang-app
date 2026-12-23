@@ -1,5 +1,11 @@
 # SHRANG MASTER RECORD
 
+## December 23, 2026 · Three-pack credit offer
+
+Ajmal authorized a shared offer for all accounts from cb90daf with focused tests, commit and deployment. The Create card and shortage dialog show one balance-aware title and a line for the requested action, then the three lowest priced active packs in the existing offer currency. Each uses the existing checkout form and return tracking. The single-pack offer, separate shortage line and payment note have been removed. Verification and checkout restrictions still take priority.
+
+Package counts on the homepage, Pricing, Credits, Studio and the offer use the current 180-second song cost, rounded down. The four active packs currently provide 3, 7, 20 and 45 full 3-minute songs. Prices, balances, package records, checkout provider and the Create audience switch are unchanged. Isolated tests cover all three checkout selections with simulated transport, return storage and 360 × 640 layouts in all 13 interfaces.
+
 ## December 23, 2026 · Create phone review
 
 Ajmal authorized deployment from c8a5690 with focused tests and a quick live check. New Create steps remains Admins only. Preview style cards are full width with a separate duration note. The shared catalog replaces the generic arrangement text in all interfaces. Existing specific Iranian descriptions remain available to the previous flow. Names and generation options are unchanged.

@@ -52,7 +52,7 @@ final class ArabicInterfaceTest extends TestCase
         $this->assertSame('133 مقطعًا', ArabicCount::choice('ui.dashboard_text_labels.clip_count', 133));
         $this->assertSame('1,000 مقطع', ArabicCount::choice('ui.dashboard_text_labels.clip_count', 1000));
         $this->assertSame('أغنيتان مدة كل منهما 60 ثانية (8 نقاط لكل أغنية)', ArabicCount::label('pages.pricing.free_songs', ['songs' => 2, 'credits' => 8]));
-        $this->assertSame('تكفي لنحو 6 أغانٍ', ArabicCount::label('ui.pricing_live.package_songs', ['songs' => 6]));
+        $this->assertSame('6 أغانٍ كاملة مدة كل منها 3 دقائق', ArabicCount::label('ui.pricing_live.package_songs', ['songs' => 6]));
 
         app()->setLocale('en');
         $this->assertSame('2 credits', ArabicCount::label('ui.pricing_live.credits', ['credits' => 2]));

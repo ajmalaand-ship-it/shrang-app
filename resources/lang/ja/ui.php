@@ -87,7 +87,7 @@ return [
         'credits' => ':creditsクレジット',
         'free' => '無料',
         'included' => 'カバー画像付き',
-        'package_songs' => '約:songs曲',
+        'package_songs' => '3分のフル楽曲:songs曲',
         'songs_free' => '現在、曲は無料で作れます',
         'daily' => '1日:limit本まで',
         'reels_unlimited' => 'リール作成数に1日の上限はありません',

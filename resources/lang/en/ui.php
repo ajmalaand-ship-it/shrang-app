@@ -75,7 +75,7 @@ return [
     'pricing_live'=>[
         'heading'=>'Pricing','saved'=>'Pricing updated. Existing reservations keep their original price.',
         'credits'=>':credits credits','free'=>'Free','included'=>'Cover included',
-        'package_songs'=>'≈ :songs songs','songs_free'=>'Songs are currently free',
+        'package_songs'=>':songs full 3-minute songs','songs_free'=>'Songs are currently free',
         'daily'=>':limit reels per day',
         'reels_unlimited' => 'No daily reel limit',
         'reel_limit'=>"You've made :limit reels today. You can make more tomorrow.",

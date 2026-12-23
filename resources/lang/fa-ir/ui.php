@@ -89,7 +89,7 @@ return [
         'credits' => ':credits کریدیت',
         'free' => 'رایگان',
         'included' => 'با کاور',
-        'package_songs' => 'حدود :songs آهنگ',
+        'package_songs' => ':songs آهنگ کامل ۳ دقیقه‌ای',
         'songs_free' => 'ساخت آهنگ فعلاً رایگان است',
         'daily' => ':limit ریل در روز',
         'reels_unlimited' => 'برای ساخت ریل محدودیت روزانه ندارید',

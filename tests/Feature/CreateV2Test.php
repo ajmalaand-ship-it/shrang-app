@@ -66,7 +66,7 @@ final class CreateV2Test extends TestCase
                     }
                 }
                 self::assertNotSame($labels['style_descriptions']['ar']['pop'], $labels['style_descriptions']['fa_af']['modern_pop']);
-                self::assertSame($key === 'steps', str_contains($response->getContent(), 'data-reason>'));
+                $response->assertSee('data-action-line', false);
                 if (in_array($locale, ['en','ps','fa','fa-ir','ur'], true) && ($directory = getenv('SHRANG_WIZARD_BROWSER_DIR'))) {
                     file_put_contents("$directory/$key-$locale.html", $response->getContent());
                     if ($key === 'steps') file_put_contents("$directory/bed-$locale.html", $this->get(route('create',['mode'=>'bed']))->assertOk()->getContent());

@@ -4,60 +4,87 @@
     $billing = app(\App\Services\CreditService::class);
     $minimum = $billing->minimumSongCost();
     $available = $songSpendable ?? $regenerationSpendable ?? $billing->spendableBalance($member);
-    $previewOffer = $member->isAdmin() || app(\App\Services\AdminSettingsService::class)->get(\App\Services\AdminSettingsService::CREATE_STEPS, false);
-    $minimumLength = $previewOffer ? collect(array_keys(\App\Services\AdminSettingsService::SONG_LENGTH_COSTS))
-        ->first(fn ($seconds) => app(\App\Services\AdminSettingsService::class)->songCreditCost($seconds) === $minimum) : null;
+    $bedCost = app(\App\Services\AdminSettingsService::class)->creditCost('bed');
+    $action = request()->query('mode') === 'bed' ? 'bed' : 'song';
+    $needed = $action === 'bed' ? $bedCost : $minimum;
+    $headings = $lines = [];
+    foreach (['song', 'cover', 'bed'] as $kind) {
+        $headings[$kind] = __('offer.'.$kind.'_need');
+        $lines[$kind] = __('offer.'.$kind.'_line');
+    }
     $verify = !$member->hasVerifiedEmail();
     $studio = request()->routeIs('studio.show', 'interface.*.studio.show');
     $creating = request()->routeIs('create', 'interface.*.create');
 @endphp
-@if($page || $studio || $creating || $available < $minimum || $available < app(\App\Services\AdminSettingsService::class)->creditCost('bed'))
-    @php($deal = $verify ? null : \App\Models\CreditPackage::songOffer($member))
+@if($page || $studio || $creating || $available < $minimum || $available < $bedCost)
     <style>
-        #song-offer {box-sizing:border-box;width:min(92vw,28rem);padding:clamp(1.15rem,5vw,2rem);text-align:center;border:1px solid var(--sh-border);border-radius:1.2rem;background:var(--sh-card,#19191e);color:var(--sh-text,#fff);margin:auto;line-height:1.6}
-        #song-offer::backdrop {background:rgba(0,0,0,.7)}
-        #song-offer h2 {font-size:1.45rem;line-height:1.35;margin:0 0 1rem}
-        #song-offer small {display:block;margin:.65rem auto 1.4rem}
-        #song-offer .sh-btn {white-space:normal;height:auto;min-height:46px}
-        #song-offer a {display:block;margin-top:.7rem;padding:.45rem;color:var(--sh-orange)}
-        #song-offer.steps-offer {background:#171411;color:#fff;border-color:#675d54}
-        #song-offer.steps-offer small {color:#ddd5cc}
-        #song-offer.steps-offer a {color:#ffb574}
-        #song-offer.steps-offer .sh-btn {background:#ff892d;color:#211408;font-weight:700;min-height:50px;width:100%}
-        #song-offer.steps-offer .sh-btn--ghost {background:#302b27;color:#fff;border:1px solid #918477}
-        #song-offer [data-reason] {color:#ffe2c5;font-size:1.1rem;line-height:1.5;margin-bottom:1rem}
+        #song-offer {box-sizing:border-box;width:min(94vw,29rem);max-width:100%;padding:1rem;text-align:center;
+            color:#fff;background:#171411;border:1px solid #675d54;border-radius:1.2rem;line-height:1.45;overflow-wrap:anywhere}
+        dialog#song-offer {margin:auto;max-height:96dvh;overflow:auto}
+        section#song-offer {margin-inline:auto}
+        #song-offer::backdrop {background:rgba(0,0,0,.74)}
+        #song-offer h2 {font-size:1.25rem;line-height:1.4;margin:0 0 .35rem;letter-spacing:normal}
+        #song-offer [data-action-line] {color:#e6ded6;margin:0 0 .8rem;font-size:.94rem;line-height:1.45}
+        #song-offer .offer-packs {display:grid;gap:.5rem}
+        #song-offer .offer-pack {display:grid;grid-template-columns:minmax(0,1fr) 42%;align-items:center;
+            text-align:start;gap:.45rem;padding:.65rem;background:#26211e;border:1px solid #594c43;border-radius:.85rem}
+        #song-offer .offer-pack strong {display:block;font-size:1.22rem;line-height:1.35}
+        #song-offer .offer-pack p,#song-offer .offer-pack small {display:block;color:#e1d8ce;font-size:.83rem;line-height:1.4;margin:0!important}
+        #song-offer form {margin:0;min-width:0}
+        #song-offer .sh-btn {width:100%;min-height:48px;height:auto;white-space:normal;line-height:1.3;padding:.45rem .25rem;
+            background:#ff892d;color:#211408;border:0;font-size:.94rem;font-weight:750;letter-spacing:normal;transform:none}
+        #song-offer .offer-links {display:flex;gap:.65rem;justify-content:space-around;margin-top:.5rem}
+        #song-offer :is(a,.offer-later) {display:inline-flex;align-items:center;justify-content:center;font:inherit;
+            font-size:.94rem;min-height:44px;background:none;border:0;color:#ffb574;cursor:pointer}
+        #song-offer .offer-later {color:#eee6df}
+        @media(max-width:600px) {
+            .sh-page-wrap:has(>section#song-offer) {padding:.65rem}
+            #song-offer {padding:.75rem}
+            #song-offer .offer-pack {padding:.5rem}
+        }
     </style>
     @if($page)
-        <section id="song-offer" @if($previewOffer) class="steps-offer" @endif data-source="create">
+        <section id="song-offer" data-source="create">
     @else
-        <dialog id="song-offer" @if($previewOffer) class="steps-offer" @endif aria-labelledby="offer-title">
+        <dialog id="song-offer" aria-labelledby="offer-title">
     @endif
+        @php($restricted = !$verify && app(\App\Services\CheckoutLocation::class)->blocked(request()))
         @if($verify)
             <p>{{ app(\App\Services\SignupBonusService::class)->message('pending', $member) }}</p>
             <a href="{{ route('verification.notice') }}">{{ __('ui.auth_labels.verify_your_email') }}</a>
-        @elseif(app(\App\Services\CheckoutLocation::class)->blocked(request()))
+        @elseif($restricted)
             <p>{{ __('checkout.restricted') }}</p>
         @else
-            @if($previewOffer)
-                <p data-reason>{{ __('steps.need', ['length'=>__('ui.create_v2.lyrics_word_fit_lengths.'.$minimumLength), 'cost'=>$minimum, 'balance'=>$available]) }}</p>
-            @endif
-            <h2 id="offer-title">{{ __('offer.title') }}</h2>
-            @if($deal)
-                <div data-credit-offer>
-                    <strong>{{ $deal['credits'] }} · <bdi>{{ $deal['price'] }}</bdi> · {{ __('offer.count', $deal) }}</strong>
-                    <small class="sh-text-muted">{{ __('offer.note') }}</small>
-                    @include('partials.buy-credit-package', ['package'=>$deal['package'], 'offerButton'=>__('offer.buy', $deal)])
-                </div>
-            @endif
-            <a data-other-packs href="{{ route('credits', ['from'=>$studio ? 'result' : 'create']) }}">{{ __('offer.packs') }}</a>
+            <h2 id="offer-title">{{ $available > 0 ? __('offer.'.$action.'_need', ['needed'=>$needed, 'balance'=>$available]) : __('offer.title') }}</h2>
+            <p data-action-line>{{ $lines[$action] }}</p>
+            <div class="offer-packs" data-credit-offer>
+                @foreach(\App\Models\CreditPackage::offerPackages($member) as $offerPack)
+                    <div class="offer-pack">
+                        <div>
+                            <strong>{{ \App\Services\ArabicCount::points($offerPack->credits, 'ui.home.credits_word', group: true) }}</strong>
+                            @include('partials.package-song-count', ['packageCredits'=>$offerPack->credits])
+                            <small>{{ $offerPack->displayName() }}</small>
+                        </div>
+                        @include('partials.buy-credit-package', ['package'=>$offerPack, 'offerPrice'=>\App\Services\InterfaceFormat::price($offerPack->price_cents, $offerPack->currency), 'autoSubmit'=>false])
+                    </div>
+                @endforeach
+            </div>
         @endif
-        @if($page)
-            <a href="{{ \App\Services\InterfaceLinks::route('dashboard') }}">{{ __('offer.later') }}</a>
+        <div class="offer-links">
+            @if(!$verify && !$restricted)
+                <a data-other-packs href="{{ route('credits', ['from'=>$studio ? 'result' : 'create']) }}">{{ __('offer.packs') }}</a>
+            @endif
+            @if($page)
+                <a class="offer-later" href="{{ \App\Services\InterfaceLinks::route('dashboard') }}">{{ __('offer.later') }}</a>
+            @else
+                <button type="button" class="offer-later" onclick="this.closest('dialog').close()">{{ __('offer.later') }}</button>
+            @endif
+        </div>
+    @if($page)
         </section>
-        @else
-            <button type="button" class="sh-btn sh-btn--ghost" onclick="this.closest('dialog').close()">{{ __('offer.later') }}</button>
+    @else
         </dialog>
-        @endif
+    @endif
     <script>
     (() => {
         const offer = document.getElementById('song-offer');
@@ -67,17 +94,18 @@
         }
         const here = location.pathname + location.search;
         let destination = here;
-        const reason = offer.querySelector('[data-reason]');
+        const title = offer.querySelector('#offer-title');
+        const headings = @js($headings);
+        const lines = @js($lines);
         window.showCreditOffer = (source, url = here, duration = null, cost = @js($minimum)) => {
-            if (reason) {
-                const balance = (duration === null && document.querySelector('[data-available]')?.dataset.available)
-                    || document.querySelector('#create-v2-song-form')?.dataset.spendableBalance
-                    || document.querySelector('[data-available]')?.dataset.available || @js($available);
-                if (duration === null && ['create','studio'].includes(source)) duration = @js($minimumLength);
-                const lengths = @js(__('ui.create_v2.lyrics_word_fit_lengths'));
-                const message = duration === 'bed' ? @js(__('steps.bed_need'))
-                    : lengths[duration] ? @js(__('steps.need')) : @js(__('steps.shortage'));
-                reason.textContent = message.replace(':length',lengths[duration]).replace(':cost',cost).replace(':balance',balance);
+            if (title) {
+                const balance = Number(document.querySelector('#create-v2-song-form')?.dataset.spendableBalance
+                    ?? document.querySelector('[data-available]')?.dataset.available ?? @js($available));
+                const action = source === 'cover' ? 'cover' : duration === 'bed' ? 'bed' : 'song';
+                title.textContent = balance > 0
+                    ? headings[action].replace(':needed', cost).replace(':balance', balance)
+                    : @js(__('offer.title'));
+                offer.querySelector('[data-action-line]').textContent = lines[action];
             }
             destination = url;
             offer.dataset.source = source;
@@ -101,7 +129,7 @@
             } else if (el.name === 'full_song' && balance < @js(app(\App\Services\AdminSettingsService::class)->songCreditCost(180))) source = 'version';
             else if (balance < Number(el.dataset.charge)) source = (el.dataset.changeCard || el.dataset.changeKind) === 'studio-cover' ? 'cover' : 'version';
             else if (((entering || el.form?.id === 'studio-reuse-lyrics') && balance < @js($minimum))
-                || (bed && balance < @js(app(\App\Services\AdminSettingsService::class)->creditCost('bed')))) {
+                || (bed && balance < @js($bedCost))) {
                 source = @js($studio) ? 'studio' : 'create';
             }
             if (!source || !offer.showModal) return;
@@ -109,7 +137,7 @@
             event.stopImmediatePropagation();
             const full = el.name === 'full_song';
             const amount = full ? @js(app(\App\Services\AdminSettingsService::class)->songCreditCost(180))
-                : bed ? @js(app(\App\Services\AdminSettingsService::class)->creditCost('bed')) : el.dataset.charge;
+                : bed ? @js($bedCost) : el.dataset.charge;
             window.showCreditOffer(source, entering && !@js($studio) ? url.pathname + url.search : here,
                 full ? 180 : bed ? 'bed' : null, amount);
         }, true);
@@ -140,7 +168,7 @@
         if (@js($creating || $studio)) {
             document.querySelector('.sh-nav__credits-pill')?.addEventListener('click', remember);
         }
-        offer.querySelector('form')?.addEventListener('submit', remember);
+        offer.querySelectorAll('form').forEach(form => form.addEventListener('submit', remember));
         offer.querySelector('[data-other-packs]')?.addEventListener('click', remember);
     })();
     </script>

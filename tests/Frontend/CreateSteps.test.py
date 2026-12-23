@@ -247,10 +247,10 @@ def questions():
     check('length')
     page.evaluate("document.querySelector('#create-v2-song-form').dataset.spendableBalance=8")
     pick('song_length','180')
-    reason = page.locator('#song-offer[open] [data-reason]')
+    reason = page.locator('#song-offer[open] #offer-title')
     assert '10' in reason.inner_text() and '8' in reason.inner_text()
     if lang == 'en':
-        assert reason.inner_text() == 'A 3-minute song needs 10 credits. You have 8.'
+        assert reason.inner_text() == 'This song needs 10 credits. You have 8.'
     page.screenshot(path=str(fixtures/f'{lang}-{width}-credits.png'))
     page.keyboard.press('Escape')
     page.evaluate("document.querySelector('#create-v2-song-form').dataset.spendableBalance=200")

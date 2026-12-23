@@ -87,7 +87,7 @@ return [
         'credits' => ':credits Credits',
         'free' => 'Kostenlos',
         'included' => 'Cover inklusive',
-        'package_songs' => 'Etwa :songs Songs',
+        'package_songs' => ':songs ganze Songs à 3 Minuten',
         'songs_free' => 'Songs sind gerade kostenlos',
         'daily' => ':limit Reels pro Tag',
         'reels_unlimited' => 'Kein Tageslimit für Reels',

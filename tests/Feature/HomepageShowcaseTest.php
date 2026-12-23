@@ -55,7 +55,7 @@ final class HomepageShowcaseTest extends TestCase
     {
         DB::table('admin_settings')->upsert([
             ['key' => 'free_tier_bonus', 'value' => '36', 'cast' => 'int', 'label' => 'Bonus'],
-            ['key' => 'credit_cost_song_60', 'value' => '11', 'cast' => 'int', 'label' => 'Song cost'],
+            ['key' => 'credit_cost_song_180', 'value' => '11', 'cast' => 'int', 'label' => 'Song cost'],
         ], ['key'], ['value']);
         CreditPackage::create(['name' => 'Example pack', 'credits' => 57, 'price_cents' => 625, 'currency' => 'USD', 'is_active' => true]);
 
@@ -76,7 +76,7 @@ final class HomepageShowcaseTest extends TestCase
             ->assertSee('New accounts can get 36 free credits. Top up only when you need more — no subscription, no commitment.')
             ->assertSeeInOrder(['Every story deserves a song.', 'Your first full song is free.', 'Create a song', 'Turn your words into songs, in your language.'])
             ->assertDontSee('One 60-second song with cover = 11 credits')
-            ->assertSee('Example pack')->assertSeeInOrder(['57 credits', '≈ 5 songs'])->assertSee('$6.25')
+            ->assertSee('Example pack')->assertSeeInOrder(['57 credits', '5 full 3-minute songs'])->assertSee('$6.25')
             ->assertSee('/register?lang=ur')->assertSee('/register?lang=ja')
             ->assertDontSee('شرنګ')->assertDontSee('data-home-suggestion');
 

@@ -1534,8 +1534,10 @@ with sync_playwright() as p:
             stale.locator('#create-v2-song-submit').click()
             expect(stale.locator('#song-offer')).to_be_visible()
             offer = stale.locator('#song-offer')
-            expect(offer.locator('form[action$="/credits/buy"] button')).to_be_visible()
-            expect(offer.locator('a')).to_have_text('See other packs')
+            for button in offer.locator('form[action$="/credits/buy"] button').all():
+                expect(button).to_be_visible()
+            expect(offer.locator('form[action$="/credits/buy"] button').first).to_be_visible()
+            expect(offer.locator('a')).to_have_text('See all packs')
             offer.locator('a').click()
             expect(stale.locator('.credits-package').first).to_be_visible()
             stale.goto(args.origin+'/create')

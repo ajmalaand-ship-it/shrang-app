@@ -36,7 +36,7 @@ final class PricingService
 
     public function packageSongs(int $credits): ?int
     {
-        $cost = $this->settings->songCreditCost(60);
+        $cost = $this->settings->songCreditCost(180);
 
         return $cost > 0 ? intdiv($credits, $cost) : null;
     }

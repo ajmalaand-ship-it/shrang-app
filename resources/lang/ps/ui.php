@@ -1003,7 +1003,7 @@ return [
         'credits' => ':credits کریډیټ',
         'free' => 'وړیا',
         'included' => 'د سندرې انځور هم پکې شامل دی',
-        'package_songs' => 'نږدې :songs سندرې',
+        'package_songs' => ':songs بشپړې ۳ دقیقې سندرې',
         'songs_free' => 'سندرې اوس وړیا دي',
         'daily' => 'په ورځ کې :limit ریلونه',
         'reels_unlimited' => 'د ریلونو ورځنی حد نشته',
