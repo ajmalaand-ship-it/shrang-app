@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 23, 2026 · Private IPA comparison
+
+Ajmal authorized D (nine IPA substitutions) and E (original text) after be1939c. Both use only a 37-character short style in speech metadata. Music lab → Compare voices → Pronunciation test lists them first with Before playback. All six succeeded without retries, at $0.027396 in metered speech usage. No Shrang speech transcription service was found. Known-lyrics alignment cannot identify word changes, so no transcription calls were made. Listening remains with the owner. No public, song, dictionary or Create changes.
+
 ## December 23, 2026 · Private Pashto pronunciation comparison
 
 After 843ef1e Ajmal authorized nine Music lab recordings and isolated marking for one passage. Compare voices → Pronunciation test pairs Orus, Algieba and Sulafat with their original readings. A keeps spelling, B applies singing letters on hard words, and C uses the full song reading without section tags. The two owner readings and the retry for ویې are local to this passage. Ratings are independent of Narration approvals. The dictionary checksum matched before and after. No user, song preparation or Create changes. Marking cost $0.019976 and speech cost $0.044319. Owner listening is pending.

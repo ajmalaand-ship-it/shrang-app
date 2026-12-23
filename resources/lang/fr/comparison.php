@@ -14,4 +14,7 @@ return [
     'A' => 'Voyelles indiquées sur les mots difficiles',
     'B' => 'Voyelles et règles de lecture des chansons pour les mots difficiles',
     'C' => 'Prononciation de tout le texte comme dans les chansons',
+    'D' => 'Mots sélectionnés en API',
+    'E' => 'Texte original',
+    'style' => 'Style de lecture',
 ];

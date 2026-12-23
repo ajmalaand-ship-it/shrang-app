@@ -14,4 +14,7 @@ return [
     'A' => 'Vocales marcadas en palabras difíciles',
     'B' => 'Marcas vocálicas y reglas de letras de las canciones en palabras difíciles',
     'C' => 'Pronunciación de todo el texto como en las canciones',
+    'D' => 'Palabras seleccionadas en AFI',
+    'E' => 'Texto original',
+    'style' => 'Estilo de lectura',
 ];

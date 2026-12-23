@@ -20,6 +20,7 @@
  #compare .ratings,#compare .memo {grid-column:1/-1}
 }
 #compare mark {color:#ffca80;background:#47311c;border-radius:.2rem}
+#compare mark[dir="ltr"] {display:inline-block;white-space:nowrap;font-family:Arial,sans-serif}
 #compare .reading {line-height:2.35;font-size:1.35rem}
 #compare .players {display:flex;gap:.35rem;flex-wrap:wrap}
 #compare [data-play][aria-pressed=true] {color:#211204}
@@ -48,6 +49,9 @@
         <section>
             @if($test)
                 <h3><bdi>{{ $gender }}</bdi> · {{ __('comparison.'.$gender) }}</h3>
+                @if(in_array($gender, ['D', 'E'], true))
+                    <div>{{ __('comparison.style') }} · <bdi lang="en" dir="ltr">{{ \App\Http\Controllers\Admin\PronunciationComparison::SHORT_STYLE }}</bdi></div>
+                @endif
                 <p class="reading" lang="ps" dir="rtl">{!! $passages[$gender] !!}</p>
             @else
                 <h2>{{ __('narration.'.$gender) }}</h2>

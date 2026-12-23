@@ -13,7 +13,25 @@ use LogicException;
 final class PronunciationComparison
 {
     public const VOICES = ['Orus', 'Algieba', 'Sulafat'];
-    public const VERSIONS = ['A', 'B', 'C'];
+    public const VERSIONS = ['D', 'E', 'A', 'B', 'C'];
+    public const SHORT_STYLE = 'warm and natural, clear, medium speed';
+
+    public static function shortReadings(): array
+    {
+        $original = VoiceComparisonController::TEXT;
+
+        return ['D' => strtr($original, [
+            'سپوږمۍ' => '/spoɡˈməi/',
+            'ځنګله' => '/zanˈɡla/',
+            'وږمه' => '/waɡˈma/',
+            'ښورېدې' => '/xoreˈde/',
+            'ژوند' => '/ʒwand/',
+            'څومره' => '/ˈsomra/',
+            'ښکلی' => '/xkuˈlai/',
+            'کېښود' => '/keˈxod/',
+            'ویې ویل' => '/wə je waˈjəl/',
+        ]), 'E' => $original];
+    }
 
     // Consonant groups in this passage, including consonantal waw and ye in the quoted speech.
     private const CLUSTERS = ['پرون', 'کړکۍ', 'ناسته', 'راختلې', 'ورته', 'وویل', 'هغې',
@@ -40,6 +58,11 @@ final class PronunciationComparison
 
     public static function highlight(string $text): string
     {
+        // The IPA phrase spans two original words, so positional matching is unsuitable.
+        if (str_contains($text, '/')) {
+            return preg_replace('~/[^/]+/~u', '<mark dir="ltr"><bdi dir="ltr">$0</bdi></mark>', e($text));
+        }
+
         return self::map(e($text), fn ($word, $sent) => self::hard($word) ? "<mark>$sent</mark>" : $sent);
     }
 

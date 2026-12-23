@@ -30,7 +30,7 @@ final class VoiceComparisonTest extends TestCase
     {
         foreach (glob(resource_path("lang/*/comparison.php")) as $file) {
             $language = basename(dirname($file));
-            foreach (["comparison.test", "comparison.before", "comparison.A", "comparison.B", "comparison.C", "comparison.title", "comparison.filter", "comparison.good", "comparison.maybe", "comparison.no", "comparison.note", "comparison.retry", "comparison.unavailable", "narration.male", "narration.female", "narration.saved", "ui.common.play", "ui.common.pause"] as $key) {
+            foreach (["comparison.test", "comparison.before", "comparison.A", "comparison.B", "comparison.C", "comparison.D", "comparison.E", "comparison.style", "comparison.title", "comparison.filter", "comparison.good", "comparison.maybe", "comparison.no", "comparison.note", "comparison.retry", "comparison.unavailable", "narration.male", "narration.female", "narration.saved", "ui.common.play", "ui.common.pause"] as $key) {
                 self::assertTrue(app("translator")->hasForLocale($key, $language), "$language $key");
             }
         }
@@ -88,6 +88,12 @@ final class VoiceComparisonTest extends TestCase
                 });
             }
         }
+        $texts = Trial::shortReadings() + $texts;
+        self::assertSame(Voices::TEXT, $texts['E']);
+        self::assertSame('پرون ماښام مې مور د کوټې په کړکۍ کې ناسته وه. /spoɡˈməi/ راختلې وه او د /zanˈɡla/ پاڼې په /waɡˈma/ کې /xoreˈde/. ما ورته وویل: مورې، /ʒwand/ /ˈsomra/ /xkuˈlai/ دی! هغې په موسکا زما پر ټنډه لاس /keˈxod/ او /wə je waˈjəl/: زویه، خپله ژبه مه هېروه؛ په همدې ژبه مې درته لومړۍ سندره ویلې ده.', $texts['D']);
+        self::assertSame($texts['D'], strip_tags(Trial::highlight($texts['D'])));
+        self::assertSame(9, substr_count(Trial::highlight($texts['D']), '<mark'));
+        self::assertSame('warm and natural, clear, medium speed', Trial::SHORT_STYLE);
         foreach (Trial::VOICES as $voice) {
             foreach (['' => Voices::TEXT] + $texts as $version => $text) {
                 $id = $version ? $version.'-'.$voice : $voice;
@@ -96,16 +102,18 @@ final class VoiceComparisonTest extends TestCase
             }
         }
         $page = $this->get($url)->assertOk()->assertSee('Pronunciation test');
-        self::assertSame(9, substr_count($page->getContent(), 'data-start="Before"'));
-        self::assertSame(21, substr_count($page->getContent(), 'data-play='));
+        $page->assertSeeInOrder(['D-Orus', 'E-Orus', 'A-Orus', 'B-Orus', 'C-Orus']);
+        self::assertSame(2, substr_count($page->getContent(), Trial::SHORT_STYLE));
+        self::assertSame(15, substr_count($page->getContent(), 'data-start="Before"'));
+        self::assertSame(33, substr_count($page->getContent(), 'data-play='));
         foreach ($texts as $text) {
             $page->assertSee(Trial::highlight($text), false);
         }
-        foreach (['Orus','A-Orus','B-Orus','C-Orus'] as $id) {
+        foreach (['Orus','A-Orus','B-Orus','C-Orus','D-Orus','E-Orus'] as $id) {
             $this->postJson($url, ['voice'=>$id,'note'=>'Note '.$id,'rating'=>'good'])->assertNoContent();
         }
         $this->postJson($url, ['voice'=>'A-Puck','note'=>null,'rating'=>'no'])->assertUnprocessable();
-        $this->get($url)->assertSee(['Note Orus','Note A-Orus','Note B-Orus','Note C-Orus']);
+        $this->get($url)->assertSee(['Note Orus','Note A-Orus','Note B-Orus','Note C-Orus','Note D-Orus','Note E-Orus']);
         Http::assertNothingSent();
     }
 }

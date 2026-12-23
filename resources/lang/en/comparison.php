@@ -14,4 +14,7 @@ return [
     'A' => 'Marks on hard words',
     'B' => 'Marks and song letter rules on hard words',
     'C' => 'Full song pronunciation',
+    'D' => 'IPA on selected words',
+    'E' => 'Original text',
+    'style' => 'Reading style',
 ];
