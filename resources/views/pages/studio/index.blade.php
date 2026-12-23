@@ -465,7 +465,7 @@ $coverDefaults = session('progress_cover', []);
                     'en' => ['pop'=>__('ui.music_style_labels.pop'),'folk'=>__('ui.music_style_labels.folk'),'rnb'=>__('ui.music_style_labels.r_b_soul'),'cinematic'=>__('ui.create.mood_cinematic'),'acoustic'=>__('ui.music_style_labels.acoustic'),'sad'=>__('ui.music_style_labels.sad_and_emotional')],
                 ];
                 $currentStyleOptions = $styleOptions[$clip->language] ?? $styleOptions['en'];
-                if ($audioAsset->type === 'song_audio' && \App\Services\PromptService::canRecite(auth()->user(), $clip->language)) {
+                if ($clip->language !== 'ps' && $audioAsset->type === 'song_audio' && \App\Services\PromptService::canRecite(auth()->user(), $clip->language)) {
                     $currentStyleOptions['recitation'] = __('ui.music_style_labels.ps_recitation');
                 } else {
                     unset($currentStyleOptions['recitation']);

@@ -1060,7 +1060,8 @@ return [
     'music_style_labels' => [
         'ps_automatic' => 'خودکار انتخاب',
         'ps_fast_ghazal' => 'تیز غزل',
-        'ps_modern_ghazal' => 'جدید غزل',
+        'ps_soft_pop' => 'نرم پاپ',
+        'ps_modern_ghazal' => 'غزل',
         'ghazal_fit' => '۳ منٹ میں آپ کے :count اشعار سما سکتے ہیں۔',
         'modern_ghazal_fit' => 'آپ کے گانے میں مطلع اور مقطع سمیت :count اشعار شامل ہوں گے۔',
         'ps_chaharpareh' => 'نظم (چہار پارہ)',
@@ -1075,7 +1076,7 @@ return [
         'ps_slow_ghazal' => 'آہستہ غزل',
         'ps_recitation' => 'تحت اللفظ',
         'ps_tappa' => 'Folk Tappa',
-        'ps_modern_tappa' => 'جدید ٹپہ',
+        'ps_modern_tappa' => 'ٹپے',
         'tappa_limits' => 'ٹپوں کی حد',
         'tappa_call' => 'ٹپوں کے درمیان صدا',
         'tappa_fit' => 'شامل مکمل ٹپوں کی تعداد: :count۔',

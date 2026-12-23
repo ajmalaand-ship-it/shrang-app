@@ -1060,7 +1060,8 @@ return [
     'music_style_labels' => [
         'ps_automatic' => '자동 선택',
         'ps_fast_ghazal' => '빠른 가잘',
-        'ps_modern_ghazal' => '모던 가잘',
+        'ps_soft_pop' => '소프트 팝',
+        'ps_modern_ghazal' => '가잘',
         'ghazal_fit' => '3분에 시의 :count개 연이 들어가요.',
         'modern_ghazal_fit' => '첫 연과 마지막 연을 포함해 총 :count개의 두 줄 연이 노래에 들어갑니다.',
         'ps_chaharpareh' => 'Chaharpareh',
@@ -1075,7 +1076,7 @@ return [
         'ps_slow_ghazal' => '느린 가잘',
         'ps_recitation' => '시 낭송',
         'ps_tappa' => 'Folk Tappa',
-        'ps_modern_tappa' => '현대 타파',
+        'ps_modern_tappa' => '타파',
         'tappa_limits' => '타파 수 제한',
         'tappa_call' => '타파 중간 추임새',
         'tappa_fit' => '두 줄이 모두 포함된 타파는 :count편입니다.',

@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'ps_soft_pop' => 'Ein langsamer, sanfter Popsong.',
     'ps_recitation' => 'Dein Gedicht, mit natürlicher Stimme vorgetragen und von sanfter Musik begleitet.',
     'pop' => 'Helle Synthesizer und eine eingängige Popmelodie.',
     'rock' => 'Gitarrenriffs, Live-Schlagzeug und kraftvoller Gesang.',
@@ -62,9 +63,9 @@ return [
     'automatic' => 'Shrang wählt den Stil, der zu deinem Text passt.',
     'slow' => 'Ruhig und gefühlvoll mit Harmonium und Tabla.',
     'fast' => 'Das gleiche Ghaselgefühl mit lebhafterem Takt.',
-    'modern_ghazal' => 'Ein Ghasel mit sanfter, moderner Musik.',
+    'modern_ghazal' => 'Ein Ghasel mit sanfter Musik und eingängigem Refrain.',
     'tappa' => 'Kurze traditionelle Tappas mit Rubab, wie früher gesungen.',
-    'modern_tappa' => 'Tappas in neuem, modernem Klang.',
+    'modern_tappa' => 'Tappas mit frischem Klang.',
     'chaharpareh' => 'Ruhig gesungene Strophen mit je vier Zeilen.',
     'modern_chaharpareh' => 'Vierzeilige Strophen mit sanfter, moderner Musik.',
     'badala' => 'Ein traditionelles Volkslied erzählt eine Geschichte.',

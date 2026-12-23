@@ -1060,7 +1060,8 @@ return [
     'music_style_labels' => [
         'ps_automatic' => '自動選択',
         'ps_fast_ghazal' => '速めのガザル',
-        'ps_modern_ghazal' => 'モダンガザル',
+        'ps_soft_pop' => 'ソフトポップ',
+        'ps_modern_ghazal' => 'ガザル',
         'ghazal_fit' => '3分間に収まるのは、あなたの詩のうち:count連です。',
         'modern_ghazal_fit' => '最初と最後を含む:count組の対句が歌われます。',
         'ps_chaharpareh' => 'Chaharpareh',
@@ -1075,7 +1076,7 @@ return [
         'ps_slow_ghazal' => 'ゆっくりしたガザル',
         'ps_recitation' => '朗読',
         'ps_tappa' => 'Folk Tappa',
-        'ps_modern_tappa' => '現代風のタッパ',
+        'ps_modern_tappa' => 'タッパ',
         'tappa_limits' => 'タッパの上限',
         'tappa_call' => '中盤の掛け声',
         'tappa_fit' => '収録される完全なタッパは:count編です。',

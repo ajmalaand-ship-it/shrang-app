@@ -23,6 +23,9 @@ class PromptService
 
     public static function styleForReuse(?string $style, ?User $user, ?string $language): string
     {
+        if ($language === 'ps' && !in_array($style, self::PASHTO_CHOICES, true)) {
+            return '';
+        }
         return self::restrictedStyle($style, $user, $language) ? '' : ($style ?? '');
     }
 
@@ -252,22 +255,24 @@ class PromptService
     {
         $styles = $this->getStylesForLanguage($language);
         if ($language === 'ps' && isset($styles[$style])) {
-            return 'ui.music_style_labels.ps_'.$style;
+            return 'ui.music_style_labels.ps_'.($style === 'modern_chaharpareh' ? 'soft_pop' : $style);
         }
 
         return config('song-style-labels')[$styles[$style] ?? $style] ?? null;
     }
 
+    public const PASHTO_CHOICES = [
+        'modern_emotional', 'modern_chaharpareh', 'modern_ghazal', 'modern_tappa',
+        'romantic', 'sad_migration', 'wedding_song', 'attan_wedding', 'fast_ghazal',
+        'rubab_tabla', 'patriotic', 'sufi_kalam',
+    ];
+
     public function pashtoOptions(bool $forCreate = false): array
     {
         $options = ['' => __('ui.music_style_labels.ps_automatic')];
-        $keys = $forCreate ? [
-            'slow_ghazal', 'fast_ghazal', 'modern_ghazal', 'tappa', 'modern_tappa', 'chaharpareh', 'modern_chaharpareh',
-            'badala', 'wedding_song', 'attan_wedding', 'pashto_folk', 'rubab_tabla', 'modern_emotional',
-            'sufi_kalam', 'sad_migration', 'romantic', 'patriotic', 'charbeta',
-        ] : array_keys($this->getStylesForLanguage('ps'));
+        $keys = self::PASHTO_CHOICES;
         foreach ($keys as $key) {
-            $options[$key] = __('ui.music_style_labels.ps_'.$key);
+            $options[$key] = __($this->styleTranslation('ps', $key));
         }
 
         return $options;

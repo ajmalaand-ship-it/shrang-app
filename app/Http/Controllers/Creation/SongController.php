@@ -95,7 +95,7 @@ class SongController extends Controller
         if ($songLength === null) $songLength = LyriaModeResolver::song($settings->get('lyria_song_mode'), $validated['language'], $validated['pashto_mode'] ?? null)['duration_seconds'];
         if ($songLength !== 180 && ($validated['style'] ?? '') === 'fast_ghazal') {
             $validated['style'] = match ($validated['language']) {
-                'ps' => 'slow_ghazal', 'fa_af', 'fa' => 'dari_ghazal', 'ur' => 'ghazal', default => '',
+                'ps' => 'modern_ghazal', 'fa_af', 'fa' => 'dari_ghazal', 'ur' => 'ghazal', default => '',
             };
         }
         if ($songLength === 180 && ! $settings->threeMinuteAllowed($validated['language'])) {

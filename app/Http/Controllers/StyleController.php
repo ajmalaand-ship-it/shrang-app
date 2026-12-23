@@ -18,6 +18,17 @@ final class StyleController extends Controller
     public function show(string $slug, PublicSongIndex $songs)
     {
         $locale = app()->getLocale();
+        if ($locale === 'ps') {
+            $target = [
+                'modern-ghazal'=>'ghazal', 'slow-ghazal'=>'ghazal', 'modern-tappa'=>'tappa',
+                'folk-tappa'=>'tappa', 'modern-chaharpareh'=>'soft-pop', 'chaharpareh'=>'soft-pop',
+                'badala'=>'rubab-tabla', 'charbeta'=>'attan', 'pashto-folk'=>'rubab-tabla',
+                'folk'=>'rubab-tabla', 'recitation'=>'automatic', 'poem-reading'=>'automatic',
+            ][$slug] ?? null;
+            if ($target) {
+                return redirect('/ps/styles/'.$target, 301);
+            }
+        }
         $option = StyleGuide::catalog($locale)[$slug] ?? abort(404);
         $language = config("interface.locales.$locale.song_default");
         $label = $option['label'];

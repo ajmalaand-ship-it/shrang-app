@@ -1060,7 +1060,8 @@ return [
     'music_style_labels' => [
         'ps_automatic' => 'Automatique',
         'ps_fast_ghazal' => 'Ghazal rapide',
-        'ps_modern_ghazal' => 'Ghazal moderne',
+        'ps_soft_pop' => 'Pop douce',
+        'ps_modern_ghazal' => 'Ghazal',
         'ghazal_fit' => 'En 3 minutes, on peut chanter :count de vos distiques.',
         'modern_ghazal_fit' => 'Votre chanson comprendra :count distiques, dont le premier et le dernier.',
         'ps_chaharpareh' => 'Chaharpareh',
@@ -1075,7 +1076,7 @@ return [
         'ps_slow_ghazal' => 'Ghazal lent',
         'ps_recitation' => 'Récitation',
         'ps_tappa' => 'Folk Tappa',
-        'ps_modern_tappa' => 'Tappa moderne',
+        'ps_modern_tappa' => 'Tappas',
         'tappa_limits' => 'Limites de tappas',
         'tappa_call' => 'Appel au milieu des tappas',
         'tappa_fit' => 'Nombre de tappas complets inclus : :count.',

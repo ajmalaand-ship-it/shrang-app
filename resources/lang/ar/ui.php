@@ -1060,7 +1060,8 @@ return [
     'music_style_labels' => [
         'ps_automatic' => 'اختيار تلقائي',
         'ps_fast_ghazal' => 'غزل سريع',
-        'ps_modern_ghazal' => 'غزل عصري',
+        'ps_soft_pop' => 'بوب هادئ',
+        'ps_modern_ghazal' => 'غزل',
         'ghazal_fit' => 'تتسع ٣ دقائق لـ :count من أبياتك.',
         'modern_ghazal_fit' => 'ستضم أغنيتك :count أبيات، منها البيت الأول والأخير.',
         'ps_chaharpareh' => 'Chaharpareh',
@@ -1075,7 +1076,7 @@ return [
         'ps_slow_ghazal' => 'غزل بطيء',
         'ps_recitation' => 'إلقاء شعري',
         'ps_tappa' => 'Folk Tappa',
-        'ps_modern_tappa' => 'تابا عصري',
+        'ps_modern_tappa' => 'تابا',
         'tappa_limits' => 'حدود مقاطع التابا',
         'tappa_call' => 'نداء في منتصف التابا',
         'tappa_fit' => 'عدد مقاطع التابا الكاملة المضمّنة: :count.',

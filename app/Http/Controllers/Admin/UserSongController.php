@@ -280,7 +280,9 @@ final class UserSongController extends Controller
         $style = $meta['style'] ?? $input['style'] ?? null;
         if (is_string($style)) {
             $options = app(PromptService::class)->getStylesForLanguage($job->requested_language ?? $clip?->language ?? 'en');
-            $style = $options[$style] ?? str_replace('_', ' ', ucfirst($style));
+            $style = ($job->requested_language ?? $clip?->language) === 'ps'
+                ? (app(PromptService::class)->pashtoOptions()[$style] ?? __('ui.music_style_labels.ps_automatic'))
+                : ($options[$style] ?? str_replace('_', ' ', ucfirst($style)));
         }
         $voice = $meta['voice'] ?? $input['voice'] ?? null;
         if (is_string($voice)) {

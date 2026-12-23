@@ -50,8 +50,8 @@ final class SongShape
     public static function ghazalStyle(string $language, string $style, int $seconds, string $poem): ?string
     {
         $choice = self::GHAZAL_STYLES[$language] ?? null;
-        if ($language === 'ps' && $style === 'modern_ghazal') {
-            $choice = $style;
+        if ($language === 'ps' && in_array($style, ['', 'modern_ghazal'], true)) {
+            $choice = 'modern_ghazal';
         }
         if ($choice && $language !== 'fa_ir' && $style === 'fast_ghazal' && $seconds === 180) {
             $choice = $style;
@@ -98,12 +98,12 @@ final class SongShape
             return $key;
         }
         if (self::ghazalStyle('ps', '', $seconds, $source)) {
-            return 'slow_ghazal';
+            return 'modern_ghazal';
         }
         [, , $stanzas] = self::socialLines($source);
         $sizes = array_unique(array_map('count', $stanzas));
         if (count($sizes) === 1 && reset($sizes) === 2) {
-            return ! self::authored($source) && self::tappaPairs($source) ? 'tappa' : 'pashto_folk';
+            return ! self::authored($source) && self::tappaPairs($source) ? 'modern_tappa' : 'modern_emotional';
         }
         $plain = preg_replace('/[\p{M}ـ]/u', '', $source);
         foreach (['patriotic' => 'وطن|هېواد|هیواد|افغانستان|بیرغ', 'sad_migration' => 'غم|اوښکې|بېلتون|جدایي|پردیسي|مسافر', 'romantic' => 'مینه|مينه|عشق|جانان|زړګیه'] as $style => $words) {
@@ -112,7 +112,7 @@ final class SongShape
             }
         }
 
-        return count($sizes) === 1 && reset($sizes) === 4 ? 'charbeta' : 'pashto_folk';
+        return count($sizes) === 1 && reset($sizes) === 4 ? 'modern_chaharpareh' : 'modern_emotional';
     }
 
     public const CHAHARPAREH = ['chaharpareh' => 'Chaharpareh', 'modern_chaharpareh' => 'Modern Chaharpareh'];

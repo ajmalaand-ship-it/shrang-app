@@ -1060,7 +1060,8 @@ return [
     'music_style_labels' => [
         'ps_automatic' => 'Automatisch',
         'ps_fast_ghazal' => 'Schnelles Ghasel',
-        'ps_modern_ghazal' => 'Modernes Ghasel',
+        'ps_soft_pop' => 'Sanfter Pop',
+        'ps_modern_ghazal' => 'Ghasel',
         'ghazal_fit' => 'In 3 Minuten passen :count deiner Verspaare.',
         'modern_ghazal_fit' => 'Dein Song enthält :count Verspaare, darunter das erste und das letzte.',
         'ps_chaharpareh' => 'Chaharpareh',
@@ -1075,7 +1076,7 @@ return [
         'ps_slow_ghazal' => 'Langsames Ghasel',
         'ps_recitation' => 'Gedichtvortrag',
         'ps_tappa' => 'Folk Tappa',
-        'ps_modern_tappa' => 'Modernes Tappa',
+        'ps_modern_tappa' => 'Tappas',
         'tappa_limits' => 'Tappa-Grenzen',
         'tappa_call' => 'Gesangsruf in der Mitte',
         'tappa_fit' => 'Enthaltene vollständige Tappas: :count.',

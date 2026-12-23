@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'soft-pop' => ['Soft Pop pairs a gentle beat with piano and acoustic guitar.', 'It suits intimate poems and memories.', 'Choose an opening couplet that works as a chorus.'],
     'automatic' => ['Shrang lets the shape and mood of your words guide the choice of beat and melody.', 'Try it when you have a finished poem and no particular arrangement in mind.', 'Keep the line breaks that show how you hear the poem.'],
     'pop' => ['Pop builds around a tune you can hum back, with a clear pulse under a bright vocal hook.', 'It suits a birthday message or a shared summer memory.', 'Turn the most quotable part of your story into a short chorus.'],
     'folk' => ['Folk carries a story in a familiar tune, often with the soft grain of plucked strings behind the voice.', 'It works well for family histories and portraits of a place.', 'Give each verse one scene and keep the narrator consistent.'],

@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'ps_soft_pop' => 'Une chanson pop lente et douce.',
     'ps_recitation' => 'Votre poème récité d’une voix naturelle sur un fond de musique douce.',
     'pop' => 'Synthés lumineux et mélodie pop accrocheuse.',
     'rock' => 'Riffs électriques, batterie live et voix puissante.',
@@ -62,9 +63,9 @@ return [
     'automatic' => 'Shrang choisit le style qui convient à vos paroles.',
     'slow' => 'Un ghazal calme et sensible avec harmonium et tabla.',
     'fast' => 'La même émotion sur un rythme plus vif.',
-    'modern_ghazal' => 'Un ghazal sur une musique douce et moderne.',
+    'modern_ghazal' => 'Un ghazal sur une musique douce avec un refrain accrocheur.',
     'tappa' => 'De courts tappas traditionnels chantés à l’ancienne avec le rubab.',
-    'modern_tappa' => 'Des tappas aux sonorités actuelles.',
+    'modern_tappa' => 'Des tappas aux sonorités fraîches.',
     'chaharpareh' => 'Un poème en strophes de quatre vers chanté avec calme.',
     'modern_chaharpareh' => 'Des quatrains sur une musique douce et moderne.',
     'badala' => 'Un chant populaire traditionnel qui raconte une histoire.',

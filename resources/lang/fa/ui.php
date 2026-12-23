@@ -1062,7 +1062,8 @@ return [
     'music_style_labels' => [
         'ps_automatic' => 'انتخاب خودکار',
         'ps_fast_ghazal' => 'غزل تند',
-        'ps_modern_ghazal' => 'غزل مدرن',
+        'ps_soft_pop' => 'پاپ ملایم',
+        'ps_modern_ghazal' => 'غزل',
         'ghazal_fit' => 'در ۳ دقیقه :count بیت از غزل شما جا می‌شود.',
         'modern_ghazal_fit' => 'در آهنگ شما :count بیت، از جمله مطلع و مقطع، خوانده می‌شود.',
         'ps_chaharpareh' => 'چهارپاره',
@@ -1077,7 +1078,7 @@ return [
         'ps_slow_ghazal' => 'غزل آهسته',
         'ps_recitation' => 'شعرخوانی',
         'ps_tappa' => 'Folk Tappa',
-        'ps_modern_tappa' => 'تپۀ مدرن',
+        'ps_modern_tappa' => 'تپه‌ها',
         'tappa_limits' => 'محدودیت تپه‌ها',
         'tappa_call' => 'صدای میانی تپه',
         'tappa_fit' => 'تعداد تپه‌های کامل در آهنگ: :count.',

@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'ps_soft_pop' => 'A slow, gentle pop song.',
     'ps_recitation' => 'Your poem, recited in a natural voice over gentle music.',
     'iranian_pop' => 'Bright synths and a clear pop melody.',
     'card_iranian_pop' => 'Modern Iranian pop with a clear melody.',
@@ -56,9 +57,9 @@ return [
     'automatic' => 'Shrang picks the style that fits your words.',
     'slow' => 'Calm and full of feeling, with harmonium and tabla.',
     'fast' => 'The same ghazal feeling with a livelier beat.',
-    'modern_ghazal' => 'A ghazal with soft, modern music.',
+    'modern_ghazal' => 'A ghazal with soft music and a catchy chorus.',
     'tappa' => 'Short traditional tappas with rubab, sung the old way.',
-    'modern_tappa' => 'Tappas with a new, modern sound.',
+    'modern_tappa' => 'Tappas with a fresh sound.',
     'chaharpareh' => 'A poem in four-line parts, sung calmly.',
     'modern_chaharpareh' => 'Four-line poetry with soft, modern music.',
     'badala' => 'A traditional folk song that tells a story.',

@@ -958,7 +958,8 @@ return [
     'music_style_labels' => [
         'ps_automatic' => 'Automatic',
         'ps_fast_ghazal' => 'Fast Ghazal',
-        'ps_modern_ghazal' => 'Modern Ghazal',
+        'ps_soft_pop' => 'Soft Pop',
+        'ps_modern_ghazal' => 'Ghazal',
         'ghazal_fit' => '3 minutes fits :count of your couplets.',
         'modern_ghazal_fit' => 'Your song will use :count couplets, including the first and last.',
         'ps_chaharpareh' => 'Chaharpareh',
@@ -973,7 +974,7 @@ return [
         'ps_slow_ghazal' => 'Slow Ghazal',
         'ps_recitation' => 'Poem Reading',
         'ps_tappa' => 'Folk Tappa',
-        'ps_modern_tappa' => 'Modern Tappa',
+        'ps_modern_tappa' => 'Tappas',
         'tappa_limits' => 'Tappa limits',
         'tappa_call' => 'Tappa middle call',
         'tappa_fit' => 'Complete tappas included: :count.',

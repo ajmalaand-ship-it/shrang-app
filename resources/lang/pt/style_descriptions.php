@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'ps_soft_pop' => 'Uma música pop lenta e suave.',
     'ps_recitation' => 'Seu poema, recitado com voz natural e música suave ao fundo.',
     'pop' => 'Sintetizadores brilhantes e melodia pop marcante.',
     'rock' => 'Riffs de guitarra elétrica, bateria ao vivo e voz potente.',
@@ -62,9 +63,9 @@ return [
     'automatic' => 'O Shrang escolhe o estilo que combina com a sua letra.',
     'slow' => 'Um gazal calmo e emotivo com harmônio e tabla.',
     'fast' => 'A mesma emoção do gazal com uma batida mais viva.',
-    'modern_ghazal' => 'Um gazal com música suave e moderna.',
+    'modern_ghazal' => 'Um ghazal com música suave e refrão marcante.',
     'tappa' => 'Tappas curtas cantadas à moda antiga com rubab.',
-    'modern_tappa' => 'Tappas com um som novo e moderno.',
+    'modern_tappa' => 'Tappas com um som renovado.',
     'chaharpareh' => 'Um poema em estrofes de quatro versos cantado com calma.',
     'modern_chaharpareh' => 'Quadras com música suave e moderna.',
     'badala' => 'Uma canção popular tradicional que conta uma história.',

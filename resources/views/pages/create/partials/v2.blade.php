@@ -15,7 +15,7 @@
     // Key descriptions by the song language and style, even when translated names coincide.
     $sentences = __('style_descriptions');
     $cardKeys = [
-        'ps' => ['slow_ghazal'=>'slow', 'fast_ghazal'=>'fast'],
+        'ps' => ['modern_chaharpareh'=>'ps_soft_pop', 'slow_ghazal'=>'slow', 'fast_ghazal'=>'fast'],
         'fa_af' => ['fast_ghazal'=>'fast', 'afghan_classical'=>'classical', 'modern_pop'=>'afghan_pop'],
         'ur' => ['ghazal'=>'slow', 'fast_ghazal'=>'fast', 'sad'=>'ur_sad', 'pop'=>'ur_pop'],
         'hi' => ['classical'=>'indian_classical', 'folk'=>'indian_folk'],

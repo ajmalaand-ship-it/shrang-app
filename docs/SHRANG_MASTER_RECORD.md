@@ -1,4 +1,8 @@
 # SHRANG MASTER RECORD
+## December 23, 2026 · Pashto styles
+
+Owner approval covers the 13-choice Pashto list, short Ghazal and Tappa addresses, Soft Pop and direct redirects. Retain historical keys and recordings. Other song catalogs and SEO rules stay in place.
+
 
 ## December 23, 2026 · Admin pronunciation input
 

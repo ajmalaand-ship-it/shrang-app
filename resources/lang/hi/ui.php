@@ -1060,7 +1060,8 @@ return [
     'music_style_labels' => [
         'ps_automatic' => 'स्वचालित चयन',
         'ps_fast_ghazal' => 'तेज़ ग़ज़ल',
-        'ps_modern_ghazal' => 'आधुनिक ग़ज़ल',
+        'ps_soft_pop' => 'सॉफ्ट पॉप',
+        'ps_modern_ghazal' => 'ग़ज़ल',
         'ghazal_fit' => '3 मिनट में आपके :count शेर समा सकते हैं।',
         'modern_ghazal_fit' => 'आपके गाने में पहले और आखिरी शेर समेत :count शेर होंगे।',
         'ps_chaharpareh' => 'Chaharpareh',
@@ -1075,7 +1076,7 @@ return [
         'ps_slow_ghazal' => 'धीमी ग़ज़ल',
         'ps_recitation' => 'कविता पाठ',
         'ps_tappa' => 'Folk Tappa',
-        'ps_modern_tappa' => 'आधुनिक टप्पा',
+        'ps_modern_tappa' => 'टप्पे',
         'tappa_limits' => 'टप्पों की सीमा',
         'tappa_call' => 'टप्पों के बीच पुकार',
         'tappa_fit' => 'शामिल पूरे टप्पों की संख्या: :count।',

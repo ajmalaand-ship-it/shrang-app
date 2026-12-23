@@ -1060,7 +1060,8 @@ return [
     'music_style_labels' => [
         'ps_automatic' => 'Automático',
         'ps_fast_ghazal' => 'Ghazal rápido',
-        'ps_modern_ghazal' => 'Ghazal moderno',
+        'ps_soft_pop' => 'Pop suave',
+        'ps_modern_ghazal' => 'Ghazal',
         'ghazal_fit' => 'En 3 minutos caben :count de tus pareados.',
         'modern_ghazal_fit' => 'Tu canción incluirá :count pareados, entre ellos el primero y el último.',
         'ps_chaharpareh' => 'Chaharpareh',
@@ -1075,7 +1076,7 @@ return [
         'ps_slow_ghazal' => 'Ghazal lento',
         'ps_recitation' => 'Recitado',
         'ps_tappa' => 'Folk Tappa',
-        'ps_modern_tappa' => 'Tappa moderna',
+        'ps_modern_tappa' => 'Tappas',
         'tappa_limits' => 'Límites de tappas',
         'tappa_call' => 'Llamada a mitad de las tappas',
         'tappa_fit' => 'Tappas completas incluidas: :count.',

@@ -26,7 +26,9 @@ final class StyleGuide
         foreach (self::options(config("interface.locales.$locale.song_default")) as $key => $label) {
             $slug = match ($key) {
                 '' => 'automatic',
-                'slow_ghazal', 'dari_ghazal', 'persian_ghazal' => 'ghazal',
+                'modern_tappa' => 'tappa',
+                'modern_chaharpareh' => $locale === 'ps' ? 'soft-pop' : 'modern-chaharpareh',
+                'modern_ghazal', 'slow_ghazal', 'dari_ghazal', 'persian_ghazal' => 'ghazal',
                 'modern_emotional', 'modern_pop', 'iranian_pop' => 'pop',
                 'sad_migration' => 'sad',
                 'attan_wedding' => 'attan',
