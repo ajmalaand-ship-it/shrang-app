@@ -1194,6 +1194,9 @@ return [
         'can_log_in' => 'ایمیل مو تایید شو. اوس لاګ ان کېدای شئ.',
     ],
     'reel_template_labels' => [
+        'full_picture' => 'بشپړ انځور',
+        'moving_camera' => 'خوځنده کامره',
+        'switch' => 'د ریل نوي سټایلونه',
         'lyric_wave' => 'خوځېدونکی شعر',
         'vinyl_spin' => 'څرخېدونکی ریکارډ',
         'now_playing' => 'اوس غږېږي',

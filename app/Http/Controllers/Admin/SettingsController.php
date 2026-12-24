@@ -125,13 +125,14 @@ class SettingsController extends Controller
             $this->settings->setPricing((string)$request->input('key'),(int)$value,(string)$request->user()->id);
             return redirect()->route('admin.settings.index')->with('success',__('ui.pricing_live.saved'));
         }
-        if (in_array($request->input('key'), [AdminSettingsService::CREATE_V2_KEY, AdminSettingsService::CREATE_STEPS], true)) {
-            $steps = $request->input('key') === AdminSettingsService::CREATE_STEPS;
+        if (in_array($request->input('key'), [AdminSettingsService::CREATE_V2_KEY, AdminSettingsService::CREATE_STEPS, \App\Services\Reels\ReelTemplates::AUDIENCE], true)) {
+            $picture = $request->input('key') === \App\Services\Reels\ReelTemplates::AUDIENCE;
+            $steps = $picture || $request->input('key') === AdminSettingsService::CREATE_STEPS;
             $value = $request->validate(['value' => ['required', 'boolean']])['value'];
             $key = (string) $request->input('key');
             AdminSetting::updateOrCreate(['key' => $key], [
                 'value' => $value ? '1' : '0', 'cast' => 'bool', 'group' => 'generation',
-                'label' => $steps ? __('steps.switch', [], 'en') : 'Create Song v2',
+                'label' => $steps ? __($picture ? 'ui.reel_template_labels.switch' : 'steps.switch', [], 'en') : 'Create Song v2',
                 'description' => $steps ? null : 'OFF keeps the existing Create page for normal users. Admins always preview v2.',
                 'is_public' => false, 'updated_by' => $request->user()->id,
             ]);

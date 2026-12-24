@@ -123,7 +123,7 @@ class ClipController extends Controller
             }
         }
 
-        $lyricTemplates = \App\Services\Reels\ReelTemplates::available($clip, $audioAsset, $this->settings);
+        $lyricTemplates = \App\Services\Reels\ReelTemplates::available($clip, $audioAsset, $this->settings, $request->user());
 
         $watermark = app(\App\Services\Reels\ReelWatermark::class);
         $reelWatermarkPaid = $audioAsset && $request->user()->hasPaidAccess();

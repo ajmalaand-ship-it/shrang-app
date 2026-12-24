@@ -16,6 +16,9 @@ return [
         'Studio' => 'اسٹوڈیو',
     ],
     'reel_template_labels' => [
+        'full_picture' => 'مکمل تصویر',
+        'moving_camera' => 'حرکت کرتا کیمرا',
+        'switch' => 'ریل کے نئے انداز',
         'lyric_wave' => 'حرکت کرتے بول',
         'vinyl_spin' => 'گھومتا ریکارڈ',
         'now_playing' => 'اب چل رہا ہے',

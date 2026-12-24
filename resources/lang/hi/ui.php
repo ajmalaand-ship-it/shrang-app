@@ -16,6 +16,9 @@ return [
         'Studio' => 'स्टूडियो',
     ],
     'reel_template_labels' => [
+        'full_picture' => 'पूरी तस्वीर',
+        'moving_camera' => 'चलता कैमरा',
+        'switch' => 'रील के नए स्टाइल',
         'lyric_wave' => 'बोलों की लहर',
         'vinyl_spin' => 'घूमता रिकॉर्ड',
         'now_playing' => 'अभी बज रहा है',

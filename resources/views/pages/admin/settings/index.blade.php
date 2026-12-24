@@ -39,6 +39,7 @@
         'credit_cost_song_30', 'credit_cost_song_60', 'credit_cost_song_180',
         'free_tier_bonus', 'signup_bonus_ip_limit', 'lyrics_max_chars', 'owner_alert_email',
     ];
+    $rows['reels'][ReelTemplates::AUDIENCE] = [__('ui.reel_template_labels.switch'), __('steps.admins').' / '.__('steps.everyone'), $service->get(ReelTemplates::AUDIENCE, false), 'audience'];
     foreach (array_keys(ReelTemplates::LYRICS) as $i => $template) {
         $rows['reels'][ReelTemplates::setting($template)] = [ReelTemplates::LYRICS[$template], $help['template'], $lyricReelTemplates[$i], 'switch'];
     }

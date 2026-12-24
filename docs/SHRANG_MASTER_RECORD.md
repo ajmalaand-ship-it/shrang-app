@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 24, 2026 · Cover-first reels
+
+Admin Settings → Reels → New reel styles defaults to Admins only. Full picture and Moving camera share Studio eligibility, reel jobs, local or saved lyric timing, watermark policy and ending. Their jobs use the existing cover queue to leave song generation available. New reel output is checked at 1080 × 1920 square pixels and 30 fps. Existing files are unchanged.
+
 ## December 23, 2026 · Marketing email safety
 
 Owner authorized an editable shared cap of 100 per UTC day and disabling the 24-hour verification reminder while retaining its history. The main switch stays off. The owner approved enabling sender readiness for hello@shrang.com on the existing domain. First song, Unfinished purchase and We miss you keep their settings. Verified addresses (including Google signup), the existing exclusions and a postal address are required. Every bounce excludes an address from marketing. Only the dedicated sender counts toward the seven-day marketing stop, above 3% with at least three bounces or any marketing complaint. Restart is manual. Vital delivery and its existing suppression rules stay separate.

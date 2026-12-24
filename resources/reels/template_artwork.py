@@ -315,11 +315,14 @@ def lyric_layer(reel, directory, design, template):
     """Sparse overlays keyed to the approved shared word timing."""
     cues, duration = design["cues"], design["duration"]
     rtl = design["direction"] == "rtl"
-    regions = {"vinyl_spin": (950, 284), "now_playing": (1040, 196),
+    picture = template in ("full_picture", "moving_camera")
+    width = 1080 if picture else 912
+    regions = {"full_picture": (1255, 400), "moving_camera": (1200, 400),
+               "vinyl_spin": (950, 284), "now_playing": (1040, 196),
                "cinematic_poster": (860, 380), "bold_words": (380, 852)}
     y, height = regions[template]
     blank = directory / "words-blank.png"
-    reel.Art(912, height).png(blank)
+    reel.Art(width, height).png(blank)
     changes = {0., duration}
     for cue in cues:
         changes.update([max(0, cue["start"]), min(duration, cue["end"])])
@@ -340,8 +343,11 @@ def lyric_layer(reel, directory, design, template):
             index = min(available, key=lambda i: cues[i].get("source") == "mms")
             words = cues[index]["words"]
             current = next((i for i, word in enumerate(words) if word["start"] <= point < word["end"]), None)
-            art = reel.Art(912, height)
-            if template == "cinematic_poster":
+            art = reel.Art(width, height)
+            if picture:
+                from picture_artwork import caption
+                caption(reel, art, design, words, current)
+            elif template == "cinematic_poster":
                 line_id = cues[index]["line_id"]
                 partner_id = line_id + (1 if line_id % 2 else -1)
                 candidates = [i for i, cue in enumerate(cues) if cue["line_id"] == partner_id]

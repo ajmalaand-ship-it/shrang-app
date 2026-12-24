@@ -2223,3 +2223,18 @@ button[data-video-card] { background: transparent; cursor: pointer; }
 
 /* Keep Studio controls legible without an installed Korean system font. */
 html:lang(ko) .song-studio { --st-font: Inter, "Noto Sans KR", sans-serif; }
+
+[data-reel-template="full_picture"] .studio-reel-tile__cover { filter: blur(7px) brightness(.52); }
+[data-reel-template="full_picture"] .studio-reel-tile__art {
+    inset-block-start: 15.625%; inset-inline-start: 0; width: 100%;
+    border-radius: 0; box-shadow: none;
+    mask-image: linear-gradient(transparent, black 14% 86%, transparent);
+}
+[data-reel-template="full_picture"] .studio-reel-tile__text { inset-block-end: 9%; }
+[data-reel-template="moving_camera"] .studio-reel-tile__text { inset-block-end: 14%; }
+@media (prefers-reduced-motion: no-preference) {
+    @keyframes reel-camera { from { object-position: left; } to { object-position: right; } }
+    [data-reel-flow] [data-reel-template="moving_camera"]:has(:checked) .studio-reel-tile__cover {
+        animation: reel-camera 5s ease-in-out alternate 2;
+    }
+}

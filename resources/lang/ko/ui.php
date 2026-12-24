@@ -16,6 +16,9 @@ return [
         'Studio' => 'Studio',
     ],
     'reel_template_labels' => [
+        'full_picture' => '전체 사진',
+        'moving_camera' => '카메라 이동',
+        'switch' => '새 릴 스타일',
         'lyric_wave' => '가사 물결',
         'vinyl_spin' => '회전하는 레코드',
         'now_playing' => '지금 재생 중',

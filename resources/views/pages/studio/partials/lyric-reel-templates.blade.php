@@ -10,7 +10,7 @@
         <input type="radio" name="template" value="{{ $template }}" @checked(old('template', array_key_first($lyricTemplates)) === $template)>
         <span class="studio-reel-tile" aria-hidden="true">
             <img class="studio-reel-tile__cover" src="{{ $previewCover }}" alt="" width="108" height="192" loading="lazy">
-            @if(in_array($template, ['vinyl_spin', 'now_playing', 'photo_card'], true))
+            @if(in_array($template, ['full_picture', 'vinyl_spin', 'now_playing', 'photo_card'], true))
                 <img class="studio-reel-tile__art" src="{{ $previewCover }}" alt="" width="72" height="72" loading="lazy">
             @endif
             <span class="studio-reel-tile__text sh-song-text" lang="{{ $previewLang }}" dir="{{ $previewDirection }}">

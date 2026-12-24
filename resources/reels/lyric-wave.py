@@ -351,6 +351,7 @@ def equalizer(directory, audio):
 
 
 def finish(graph, design):
+    graph = graph.removesuffix("[v]") + ",scale=1080:1920,setsar=1,fps=30[v]"
     ending = design.get("ending")
     if not ending:
         return graph, []
@@ -426,6 +427,10 @@ if __name__ == "__main__":
         design = json.loads(Path(payload).read_text())
         if design.get("template", "lyric_wave") in ("lyric_wave", "uploaded_video_basic"):
             render(Path(workspace), cover, audio, output, design)
+        elif design.get("template") in ("full_picture", "moving_camera"):
+            os.environ["FONTCONFIG_FILE"] = str(Path(__file__).with_name("picture-fonts.conf").resolve())
+            from picture_artwork import render_picture
+            render_picture(sys.modules[__name__], Path(workspace), cover, audio, output, design)
         elif design.get("template") in ("light_leaks", "floating_sparks", "photo_card"):
             from photo_artwork import render_photo
             render_photo(sys.modules[__name__], Path(workspace), cover, audio, output, design)

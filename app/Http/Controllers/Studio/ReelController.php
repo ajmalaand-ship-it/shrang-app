@@ -77,7 +77,7 @@ class ReelController extends Controller
             $videoPath = $possibleVideo;
             $template = 'uploaded_video_basic';
         } else {
-            $templates = ReelTemplates::available($clip, $audioAsset, app(AdminSettingsService::class));
+            $templates = ReelTemplates::available($clip, $audioAsset, app(AdminSettingsService::class), $request->user());
             $template = $request->input('template', array_key_first($templates));
             if (! is_string($template) || ! isset($templates[$template])) {
                 return redirect()->route('studio.show', $clip)
@@ -140,7 +140,7 @@ class ReelController extends Controller
             GenerateReelJob::dispatch($clip->id, $genJob->id, [
                 'user_id' => $request->user()->id, 'audio_path' => $audioPath, 'cover_path' => $coverPath,
                 'video_path' => $videoPath, 'template' => $template, 'audio_asset_id' => $audioAsset->id,
-            ])->onQueue('default');
+            ])->onQueue(isset(ReelTemplates::PICTURE[$template]) ? 'cover-generation' : 'default');
         } catch (\Throwable) {
             app(GenerationTerminalService::class)->fail($genJob->id, 'queue_dispatch_failed');
 

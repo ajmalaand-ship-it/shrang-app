@@ -1,0 +1,75 @@
+"""Use the same Pango runtime and renderer as GenerateReelJob."""
+import json
+import os
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPTS = ROOT / "resources/reels"
+sys.path.insert(0, str(SCRIPTS))
+import picture_artwork as picture
+
+
+class PictureReels(unittest.TestCase):
+    def test_no_orphans_and_one_line_before_splitting(self):
+        measure = lambda words, size: len(words) * size * 2
+        words = list("abcdefgh")
+        self.assertEqual(picture.rows(words, measure), ([words], 58))
+        words = list("abcdefghijklmnop")
+        lines, _ = picture.rows(words, measure)
+        self.assertEqual(lines, [words[:8], words[8:]])
+        lines, _ = picture.rows(["short", "one", "two", "verylongword"],
+                               lambda row, size: len(" ".join(row))*size)
+        self.assertEqual([2, 2], list(map(len, lines)))
+
+    def test_local_bold_fonts_cover_scripts_and_diacritics(self):
+        os.environ["FONTCONFIG_FILE"] = str(SCRIPTS / "picture-fonts.conf")
+        r = type("Reel", (), runpy.run_path(str(SCRIPTS / "lyric-wave.py")))
+        art = r.Art(1080, 400)
+        layout = r.layout_create(art.context)
+        unknown = r.bind(r.pango, "pango_layout_get_unknown_glyphs_count", r.integer, r.ptr)
+        samples = {"ps": "ټ ډ ړ ښ ږ ګ ې ۍ ئ ځ څ ڼ " + "".join("ب"+chr(n) for n in [*range(0x64b, 0x656), 0x659, 0x670]),
+                   "ur": "خوشی روشنی", "en": "Été, mañana, coração, schön", "hi": "रोशनी",
+                   "ja": "新しい朝の光", "ko": "아침 햇살"}
+        for lang, text in samples.items():
+            family = picture.font(lang).split(",")[0]
+            markup = f'<span fallback="false" font_family="{family}" weight="700">{text}</span>'
+            r.set_markup(layout, markup.encode(), -1)
+            self.assertEqual(unknown(layout), 0, family)
+        r.unref(layout)
+        r.context_destroy(art.context)
+        r.surface_destroy(art.surface)
+
+    def test_render_without_lyrics_and_with_early_words(self):
+        with tempfile.TemporaryDirectory() as temp:
+            d = Path(temp)
+            audio = d / "silent.wav"
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "anullsrc", "-t", "1", str(audio)], check=True)
+            for template in ("full_picture", "moving_camera"):
+                work = d / template
+                work.mkdir()
+                output = work / "result.mp4"
+                design = dict(template=template, title="پښتو Shrang", language="ps", direction="rtl",
+                              duration=1, opening_lines=["Title 2", "Title 3"], watermark={"mode": "clean"}, cues=[])
+                if template == "moving_camera":
+                    design.update(watermark={"mode": "name", "name": "پښتو"},
+                                  cues=[dict(start=.2, end=.9, words=[dict(text="سلام", start=.2, end=.9)])])
+                payload = work / "design.json"
+                payload.write_text(json.dumps(design))
+                subprocess.run([sys.executable, SCRIPTS / "lyric-wave.py", "render", work,
+                                ROOT / "public/images/default-reel-bg.png", audio, output, payload], cwd=work, check=True)
+                video = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-of", "json",
+                                   "-show_streams", "-select_streams", "v:0", output]))["streams"][0]
+                self.assertEqual((video["width"], video["height"], video["r_frame_rate"], video["sample_aspect_ratio"]),
+                                 (1080, 1920, "30/1", "1:1"))
+                alpha = subprocess.check_output(["magick", work / "badge.png", "-alpha", "extract",
+                                                 "-format", "%[fx:maxima]", "info:"])
+                self.assertEqual(float(alpha) == 0, template == "full_picture")
+
+
+if __name__ == "__main__":
+    unittest.main()

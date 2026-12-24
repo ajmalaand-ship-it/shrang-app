@@ -322,6 +322,43 @@ final class ReelWatermarkTest extends TestCase
         $page->assertSee($clip->mediaAssets()->where('type', 'cover_image')->sole()->delivery_url);
     }
 
+    public function test_picture_styles_are_admin_first_and_use_the_same_gate_for_submissions(): void
+    {
+        $member = $this->owner();
+        $clip = $this->ready($member);
+        $this->actingAs($member)->get(route('studio.show', $clip))->assertOk()
+            ->assertDontSee('data-reel-template="full_picture"', false)
+            ->assertDontSee('data-reel-template="moving_camera"', false);
+        foreach (array_keys(ReelTemplates::PICTURE) as $template) {
+            $this->post(route('studio.reel', $clip), [
+                'template' => $template, 'submission_token' => (string) Str::uuid(),
+            ])->assertSessionHasErrors('reel');
+        }
+        Bus::assertNotDispatched(GenerateReelJob::class);
+        $admin = $this->owner();
+        $admin->forceFill(['role' => 'admin'])->save();
+        $bed = $this->ready($admin);
+        $bed->mediaAssets()->where('type', 'song_audio')->update(['type' => 'bed_audio']);
+        $this->actingAs($admin)->get(route('studio.show', $bed))->assertOk()
+            ->assertSeeInOrder(['value="full_picture" checked', 'value="moving_camera"', 'value="light_leaks"'], false);
+        $this->submit($admin, $bed);
+        $this->post(route('admin.settings.update'), ['key' => ReelTemplates::AUDIENCE, 'value' => '1'])
+            ->assertSessionHasNoErrors();
+        $clip->update(['lyrics_input' => '']);
+        $this->actingAs($member)->get(route('studio.show', $clip))->assertOk()
+            ->assertSee('value="full_picture" checked', false);
+        $this->submit($member, $clip, ['template' => 'moving_camera']);
+        Bus::assertDispatchedTimes(GenerateReelJob::class, 2);
+        foreach (Bus::dispatched(GenerateReelJob::class) as $job) {
+            self::assertSame('cover-generation', $job->queue);
+        }
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            foreach (array_keys(ReelTemplates::PICTURE) as $key) {
+                self::assertTrue(app('translator')->hasForLocale('ui.reel_template_labels.'.$key, $locale));
+            }
+        }
+    }
+
     public function test_picker_and_submission_share_template_eligibility(): void
     {
         $owner = $this->owner();

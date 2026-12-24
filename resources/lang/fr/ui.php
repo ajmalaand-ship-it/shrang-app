@@ -16,6 +16,9 @@ return [
         'Studio' => 'Studio',
     ],
     'reel_template_labels' => [
+        'full_picture' => 'Image entière',
+        'moving_camera' => 'Caméra en mouvement',
+        'switch' => 'Nouveaux styles de reel',
         'lyric_wave' => 'Paroles en mouvement',
         'vinyl_spin' => 'Disque vinyle',
         'now_playing' => 'En cours de lecture',

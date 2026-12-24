@@ -18,6 +18,9 @@ return [
         'Studio' => 'استودیو',
     ],
     'reel_template_labels' => [
+        'full_picture' => 'تصویر کامل',
+        'moving_camera' => 'دوربین متحرک',
+        'switch' => 'سبک‌های جدید ریل',
         'lyric_wave' => 'موج شعر',
         'vinyl_spin' => 'صفحه چرخان',
         'now_playing' => 'در حال پخش',

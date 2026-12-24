@@ -62,7 +62,8 @@ class GenerateReelJob implements ShouldQueue
         }
 
         $template = $this->params['template'] ?? 'cover_glow';
-        if (! in_array($template, self::LEGACY_TEMPLATES, true) && ! isset(ReelTemplates::LYRICS[$template]) && ! isset(ReelTemplates::PHOTO[$template])) {
+        $picture = isset(ReelTemplates::PICTURE[$template]);
+        if (! $picture && ! in_array($template, self::LEGACY_TEMPLATES, true) && ! isset(ReelTemplates::LYRICS[$template]) && ! isset(ReelTemplates::PHOTO[$template])) {
             $template = 'cover_glow';
         }
         Log::info('GenerateReelJob: template', ['clip_id' => $this->clipId, 'template' => $template]);
@@ -103,7 +104,7 @@ class GenerateReelJob implements ShouldQueue
             if ($uploaded && (! $videoPath || ! is_file($videoPath))) {
                 throw new \RuntimeException('Uploaded video unavailable.');
             }
-            $lyricTemplate = $uploaded || $photoTemplate || isset(ReelTemplates::LYRICS[$template]);
+            $lyricTemplate = $picture || $uploaded || $photoTemplate || isset(ReelTemplates::LYRICS[$template]);
             $input = $genJob->retry_request['input'] ?? [];
             $branding = app(ReelWatermark::class);
             $watermark = $branding->forJob($genJob);
@@ -191,7 +192,7 @@ class GenerateReelJob implements ShouldQueue
                 if ($hasLyrics && $audioAsset) {
                     try {
                         $cues = app(ClipLyricTiming::class)->resolve($clip, (string) $audioAsset->getKey(),
-                            $genJob->id, $audioPath, $overlayDir, $sourceDuration, allowProvider: ! $replacementOf && $lyricTemplate && ! $photoTemplate);
+                            $genJob->id, $audioPath, $overlayDir, $sourceDuration, allowProvider: ! $picture && ! $replacementOf && $lyricTemplate && ! $photoTemplate);
                     } catch (\RuntimeException $exception) {
                         if ($lyricTemplate) {
                             throw $exception;
@@ -320,10 +321,15 @@ class GenerateReelJob implements ShouldQueue
                 unlink($outputPath);
                 throw new \RuntimeException("Reel output file too small ({$fileSize} bytes). FFmpeg may have failed.");
             }
-            $probe = new Process(['/usr/bin/ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'json', $outputPath]);
+            $probe = new Process(['/usr/bin/ffprobe', '-v', 'error', '-show_entries', 'format=duration:stream=codec_type,width,height,r_frame_rate,sample_aspect_ratio', '-of', 'json', $outputPath]);
             $probe->setTimeout(15);
             $probe->run();
             $probeResult = $probe->isSuccessful() ? json_decode($probe->getOutput(), true) : null;
+            $video = collect($probeResult['streams'] ?? [])->firstWhere('codec_type', 'video');
+            if (($video['width'] ?? null) !== 1080 || ($video['height'] ?? null) !== 1920
+                || $video['r_frame_rate'] !== '30/1' || $video['sample_aspect_ratio'] !== '1:1') {
+                throw new \RuntimeException('Invalid reel canvas.');
+            }
             if (! is_array($probeResult) || (float) ($probeResult['format']['duration'] ?? 0) <= 0) {
                 Storage::disk($storageDisk)->delete($outputFilename);
                 throw new \RuntimeException('Reel output failed media validation.');
@@ -425,6 +431,7 @@ class GenerateReelJob implements ShouldQueue
 
     private function watermarkedFilter(string $graph, string $directory, string $endingFilter): string
     {
+        $endingFilter = substr($endingFilter, 0, -3).',scale=1080:1920,setsar=1,fps=30[v]';
         $opening = $directory.'/intro.png';
         $watermark = $directory.'/reel-watermark.png';
         // PHP's generation workspace supplies these paths, never user input.

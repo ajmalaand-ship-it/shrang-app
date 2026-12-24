@@ -8,6 +8,9 @@ use App\Services\AdminSettingsService;
 
 final class ReelTemplates
 {
+    public const AUDIENCE = 'new_reel_styles_everyone';
+    public const PICTURE = ['full_picture' => 'Full picture', 'moving_camera' => 'Moving camera'];
+
     public const LYRICS = [
         'lyric_wave' => 'Lyric Wave',
         'vinyl_spin' => 'Vinyl Spin',
@@ -29,10 +32,10 @@ final class ReelTemplates
 
     public static function supportsWithoutLyrics(string $template): bool
     {
-        return in_array($template, ['vinyl_spin', 'now_playing'], true);
+        return isset(self::PICTURE[$template]) || in_array($template, ['vinyl_spin', 'now_playing'], true);
     }
 
-    public static function available(Clip $clip, ?MediaAsset $audio, AdminSettingsService $settings): array
+    public static function available(Clip $clip, ?MediaAsset $audio, AdminSettingsService $settings, ?\App\Models\User $viewer = null): array
     {
         if (! $audio) {
             return [];
@@ -40,7 +43,9 @@ final class ReelTemplates
 
         $hasLyrics = self::hasLyrics($clip, $audio);
 
-        return array_filter(self::LYRICS, fn (string $template) =>
+        $preview = $viewer?->isAdmin() || filter_var($settings->get(self::AUDIENCE, false), FILTER_VALIDATE_BOOLEAN);
+
+        return ($preview ? self::PICTURE : []) + array_filter(self::LYRICS, fn (string $template) =>
             ($hasLyrics || self::supportsWithoutLyrics($template)) && $settings->reelTemplateEnabled($template),
             ARRAY_FILTER_USE_KEY) + self::PHOTO;
     }

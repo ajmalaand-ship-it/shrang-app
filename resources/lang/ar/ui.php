@@ -16,6 +16,9 @@ return [
         'Studio' => 'ستوديو',
     ],
     'reel_template_labels' => [
+        'full_picture' => 'الصورة كاملة',
+        'moving_camera' => 'كاميرا متحركة',
+        'switch' => 'أنماط ريلز جديدة',
         'lyric_wave' => 'موجة الكلمات',
         'vinyl_spin' => 'أسطوانة تدور',
         'now_playing' => 'قيد التشغيل',
