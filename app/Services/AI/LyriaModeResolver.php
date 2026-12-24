@@ -7,9 +7,15 @@ use InvalidArgumentException;
 
 final class LyriaModeResolver
 {
-    public static function songRoute(array $mode, string $language, bool $skipPashto): array
+    public const PASHTO_FOUR = 'pashto_lyria_four';
+
+    public static function songRoute(array $mode, string $language, bool $skipPashto, bool $four = false): array
     {
         if ($language === 'ps' && ! $skipPashto && in_array($mode['duration_seconds'], [60, 180], true)) {
+            if ($four) {
+                return [...$mode, 'provider' => 'developer', 'model' => 'lyria-4', 'hint' => ''];
+            }
+
             return [...$mode, 'provider' => 'developer_interactions', 'model' => SingingPipeline::MODEL, 'hint' => ''];
         }
 

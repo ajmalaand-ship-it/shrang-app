@@ -1,5 +1,11 @@
 # SHRANG MASTER RECORD
 
+## December 24, 2026 · Pashto model rollout
+
+Ajmal chose the third Music lab sample. Admin → AI models → Music controls Lyria 4 for 60- and 180-second Pashto songs. Start with Admins only. Off restores Lyria 3.5. The 30-second clip route, other languages, narration, background music and lab routes stay unchanged. The approved Pop description applies only on Lyria 4. Preserve content refusals, the queue’s rate-limit retries, the original prepared lyrics and the single credit reservation. A technical failure can use one separately tracked Lyria 3.5 fallback. AI usage records $0.10 per Lyria 4 dispatch.
+
+The authorized 60-second proof measured 60.168 seconds at 48 kHz stereo. The local aligner produced six timed lines and 44 timed words. Cover dispatch was simulated. No cover generation was authorized.
+
 ## December 24, 2026 · Stanzas and private pop comparison
 
 For poems with blank-separated stanzas of three or more lines, arrange whole verses before returns and keep the existing sung-line ceiling. Ajmal chose to omit an incomplete later stanza when the short plan cannot fit it and show the actual omission in both Create flows. Preserve unseparated poems, couplets, Tappa and the Slow and Fast Ghazal locks. The reel uses the planned order and the original spelling.

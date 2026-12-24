@@ -116,8 +116,13 @@ class GenerateSongJob implements ShouldQueue
 
             return;
         }
+        $eligible = $retry === null && $selected === 'ps' && $language === 'ps' && !$skipPashto
+            && in_array($mode['duration_seconds'], [60, 180], true);
+        $audience = $eligible ? $settings->pashtoFourAudience() : 'off';
+        $enabled = $audience === 'everyone' || ($audience === 'admins' && $job->user?->isAdmin());
+        $route = $retry['mode'] ?? LyriaModeResolver::songRoute($mode, $language, $skipPashto, $enabled);
         if ($retry === null) {
-            $this->recordRequestMetadata($job, LyriaModeResolver::songRoute($mode, $language, $skipPashto), $effectiveMode);
+            $this->recordRequestMetadata($job, $route, $effectiveMode);
         }
         try {
             $selection = $job->request_metadata['song_first_lyrics'] ?? null;
@@ -318,18 +323,26 @@ class GenerateSongJob implements ShouldQueue
                 if ($sections) {
                     $outbound['social_sections'] = $sections;
                 }
+                $metadata['effective_model'] = $mode['model'];
                 $metadata['song_outbound_attempts'][] = [...$outbound, 'attempt' => (int) $job->attempts];
                 $job->update(['request_metadata' => $metadata]);
             };
-            $result = $aiService->generateMusic(array_merge($providerParams, ['prompt' => $prompt, 'provider_retry_number' => $job->request_metadata['provider_retry_number'] ?? 1]));
-            $this->recordMusicTrace($job, $result['generation_trace'] ?? null, $providerParams['lyrics']);
-            if ($outbound !== null) {
-                $metadata = $job->request_metadata ?? [];
-                $index = array_key_last($metadata['song_outbound_attempts']);
-                $metadata['song_outbound_attempts'][$index]['result'] = $result['status'] === 'done'
-                    ? 'audio_returned'
-                    : GenerationFailureDiagnostics::fromResult($result, $result['error'] ?? '', (int) $job->attempts, song: true)['error_code'];
-                $job->update(['request_metadata' => $metadata]);
+            $providerParams['pashto_fallback'] = false;
+            $providerParams['pashto_four'] = $route['model'] === 'lyria-4';
+            $providerParams['provider_retry_number'] = $job->request_metadata['provider_retry_number'] ?? 1;
+            $providerParams['prompt'] = $prompt;
+            if ($providerParams['pashto_four'] && $pashtoStyle === 'modern_emotional' && !$retry) {
+                $providerParams['prompt'] = self::popDescription($prompt, true);
+            }
+            $result = $this->sendSong($aiService, $job, $providerParams);
+            $fallback = $providerParams['pashto_four'] && $this->technicalFailure($result);
+            if ($fallback) {
+                // Retry the saved performance once, in the same job and credit reservation.
+                $providerParams['pashto_four'] = false;
+                $providerParams['pashto_fallback'] = true;
+                $providerParams['prompt'] = $retry ? self::popDescription($prompt, false) : $prompt;
+                unset($providerParams['song_retry_request']);
+                $result = $this->sendSong($aiService, $job, $providerParams);
             }
             if (is_string($result['lyrics'] ?? null) && $result['lyrics'] !== '') {
                 $metadata = $job->request_metadata ?? [];
@@ -339,8 +352,12 @@ class GenerateSongJob implements ShouldQueue
             if ($result['status'] !== 'done') {
                 $error = $result['error'] ?? 'AI provider returned non-done status';
                 $diagnostics = GenerationFailureDiagnostics::fromResult($result, $error, (int) $job->attempts, song: true);
-                if ($retry === null && $outbound !== null && SongContentRetry::eligible($diagnostics)
+                if (!$fallback && $retry === null && $outbound !== null && SongContentRetry::eligible($diagnostics)
                         && $this->scheduleContentRetry($job, $outbound, $diagnostics)) {
+                    return;
+                }
+                if ($fallback) {
+                    app(GenerationTerminalService::class)->failOrDefer($job->id, 'terminal_provider_or_output_failure', null, (int) $job->attempts, $diagnostics);
                     return;
                 }
                 $this->handleFailure($job, $error, $creditService, $result);
@@ -377,6 +394,52 @@ class GenerateSongJob implements ShouldQueue
             AccountWriteGuard::progress($job->id, 'queued');
             throw $e;
         }
+    }
+
+    private static function popDescription(string $prompt, bool $four): string
+    {
+        $current = SongShape::CHORUS['modern_emotional'];
+        $from = $four ? $current : PashtoPrompt::POP_FOUR;
+        $offset = strpos($prompt, $from);
+        // Only the generated opening direction can change, never user instructions or lyrics.
+        if ($offset === false || !preg_match('/^Create a song of about (60|180) seconds\. $/', substr($prompt, 0, $offset))) {
+            return $prompt;
+        }
+
+        return substr_replace($prompt, $four ? PashtoPrompt::POP_FOUR : $current, $offset, strlen($from));
+    }
+
+    private function technicalFailure(array $result): bool
+    {
+        if ($result['status'] === 'done' || !empty($result['provider_request_blocked'])
+            || !empty($result['provider_block_reason']) || !empty($result['provider_finish_reason'])) {
+            return false;
+        }
+        $status = $result['http_status'] ?? 0;
+        // The existing queue policy only retries an explicit rate limit before switching.
+        if ($status === 429) {
+            return !$this->job || $this->attempts() >= $this->tries;
+        }
+
+        return in_array($status, [404, 408, 410], true) || $status >= 500
+            || in_array($result['diagnostic_fields']['provider_status'] ?? '', ['UNAVAILABLE', 'NOT_FOUND', 'DEADLINE_EXCEEDED'], true)
+            || in_array($result['error'] ?? '', ['timeout', 'provider_network'], true);
+    }
+
+    private function sendSong(AIService $aiService, GenerationJob $job, array $providerParams): array
+    {
+        $result = $aiService->generateMusic($providerParams);
+        $this->recordMusicTrace($job, $result['generation_trace'] ?? null, $providerParams['lyrics']);
+        if (isset($result['generation_trace']) && !empty($job->request_metadata['song_outbound_attempts'])) {
+            $metadata = $job->request_metadata ?? [];
+            $index = array_key_last($metadata['song_outbound_attempts']);
+            $metadata['song_outbound_attempts'][$index]['result'] = $result['status'] === 'done'
+                ? 'audio_returned'
+                : GenerationFailureDiagnostics::fromResult($result, $result['error'] ?? '', (int) $job->attempts, song: true)['error_code'];
+            $job->update(['request_metadata' => $metadata]);
+        }
+
+        return $result;
     }
 
     private function saveAudio(GenerationJob $job, string $audioBytes, string $original, array $result,

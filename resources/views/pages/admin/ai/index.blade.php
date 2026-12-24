@@ -189,6 +189,19 @@
     </div>
     </section>
     <section data-model-panel="music" @if($section !== 'music') hidden @endif>
+    <form method="POST" action="{{ route('admin.ai.update') }}" class="sh-card">
+        @csrf
+        <input type="hidden" name="key" value="pashto_lyria_four">
+        <div class="sh-card__body">
+            <label for="pashto-four" class="sh-label">{{ __('pop.setting') }}</label>
+            <select id="pashto-four" class="sh-input" name="value">
+                @foreach (['off'=>'pop.off', 'admins'=>'steps.admins', 'everyone'=>'steps.everyone'] as $value=>$label)
+                    <option value="{{ $value }}" @selected($pashtoFour === $value)>{{ __($label) }}</option>
+                @endforeach
+            </select>
+            <button class="sh-btn sh-btn--primary" type="submit">{{ __('pop.save') }}</button>
+        </div>
+    </form>
     <div class="sh-card" style="margin-bottom:1.5rem;">
         <div class="sh-card__body">
             <p style="margin:0;">

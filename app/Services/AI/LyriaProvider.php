@@ -24,7 +24,7 @@ class LyriaProvider implements AIProviderInterface
         // Keep the original duration hint for unprepared full songs, independently of transport.
         $omitHint = in_array($mode['duration_seconds'], [30, 60], true) || ! empty($params['ghazal']) || ! empty($params['pashto_singing']);
         $prompt = ($params['prompt'] ?? '').($omitHint ? '' : $mode['hint']);
-        $mode = LyriaModeResolver::songRoute($mode, $params['language'] ?? 'en', $params['pashto_skipped_for_language'] ?? false);
+        $mode = LyriaModeResolver::songRoute($mode, $params['language'] ?? 'en', $params['pashto_skipped_for_language'] ?? false, $params['pashto_four'] ?? false);
 
         if (isset($params['song_retry_request'])) {
             $mode = $params['song_retry_request']['mode'];
@@ -34,7 +34,8 @@ class LyriaProvider implements AIProviderInterface
             ($params['record_song_request'])($mode, $prompt);
         }
 
-        return $this->callApi($mode['provider'], $mode['model'], $prompt, $mode['duration_seconds'], (string) ($params['generation_job_id'] ?? ''), 'song', (int) ($params['provider_retry_number'] ?? 1));
+        return $this->callApi($mode['provider'], $mode['model'], $prompt, $mode['duration_seconds'], (string) ($params['generation_job_id'] ?? ''), 'song',
+            (int) ($params['provider_retry_number'] ?? 1), $params['pashto_fallback'] ?? false);
     }
 
     public function generateBed(array $params): array
@@ -75,7 +76,7 @@ class LyriaProvider implements AIProviderInterface
     /**
      * Routes to the correct provider implementation.
      */
-    private function callApi(string $provider, string $model, string $prompt, int $durationSeconds, string $jobId, string $capability, int $retryNumber): array
+    private function callApi(string $provider, string $model, string $prompt, int $durationSeconds, string $jobId, string $capability, int $retryNumber, bool $fallback = false): array
     {
         $trace = $capability === 'song' ? ['generation_trace' => [
             'requested_model_id' => $model,
@@ -96,6 +97,9 @@ class LyriaProvider implements AIProviderInterface
             }
             app(LyriaPricing::class)->quote($provider, $model, 1);
             $suffix = in_array($retryNumber, [2, 3], true) ? ':retry:'.$retryNumber : '';
+            if ($capability === 'song' && $model === SingingPipeline::MODEL && $fallback) {
+                $suffix = ':fallback:3.5';
+            }
             $key = hash('sha256', 'lyria:'.$capability.':'.$jobId.$suffix);
             $result = match ($provider) {
                 'vertex' => $this->callVertex($model, $prompt, $durationSeconds, $key),
@@ -179,9 +183,16 @@ class LyriaProvider implements AIProviderInterface
             'generationConfig' => ['responseModalities' => ['AUDIO']],
         ];
 
+        $four = $model === 'lyria-4';
+        $headers = ['Content-Type' => 'application/json'];
+        if ($four) {
+            $url = "https://generativelanguage.googleapis.com/v1beta/models/lyria-4:generateContent";
+            $headers['x-goog-api-key'] = $this->apiKey;
+            unset($payload['generationConfig']);
+        }
         $started = hrtime(true);
         $response = app(ProviderExposure::class)->invoke($key, 'developer', $model, (int) ($payload['generationConfig']['candidateCount'] ?? 1),
-            fn () => fn () => Http::withHeaders(['Content-Type' => 'application/json'])->timeout(120)->post($url, $payload));
+            fn () => fn () => Http::withHeaders($headers)->timeout($four ? 300 : 120)->post($url, $payload));
 
         if ($response->successful()) {
             $data = $response->json();

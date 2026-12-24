@@ -24,6 +24,8 @@ final class Prompt
         'patriotic' => ['Steady strong drum and rubab; measured marching tempo. Proud full singing expands to group refrains where the voice choice permits.', 'Finish firmly.'],
     ];
 
+    public const POP_FOUR = 'Polished modern Pashto pop song, about 100 BPM, in A minor. Warm, expressive lead vocal, close and clear at the front of the mix, with soft harmonies in the chorus. Tight kick and snare, round bass guitar, clean electric guitar and soft pads. Short rubab phrases only between sung lines. Sparse, intimate verses and a wide, full chorus. Modern studio production, clean and balanced radio-ready mix, crisp highs.';
+
     public static function modernDirection(string $form): string
     {
         return "Modern Pashto {$form} — a contemporary, polished production that keeps the poetry at the centre. Emotional and melodic, with a calm groove, warm instruments (piano, acoustic guitar, soft strings, light percussion) and a gentle Pashto melodic touch. Not a dance or party song. Arrange the music freely.";

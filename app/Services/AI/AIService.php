@@ -64,7 +64,12 @@ class AIService
         if ($result['provider_request_blocked'] ?? false) {
             return;
         }
+        $model = $result['generation_trace']['requested_model_id'] ?? null;
         $this->tracker->track([
+            ...($model === 'lyria-4' ? [
+                'model' => $model,
+                'provider_cost_usd' => app(LyriaPricing::class)->quote('developer', $model, 1)['micro_usd'] / 1000000,
+            ] : []),
             'user_id' => $params['user_id'] ?? null,
             'generation_job_id' => $params['generation_job_id'] ?? null,
             'provider' => $this->provider->providerName(),

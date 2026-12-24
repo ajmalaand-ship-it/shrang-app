@@ -1398,6 +1398,103 @@ final class StableMusicPromptBaselineTest extends TestCase
         self::assertSame($tags, $shape::sections($preview->json('text')));
     }
 
+    public function test_four_audience_length_and_actual_pashto_route(): void
+    {
+        $owner = $this->prepareFixtureOwner();
+        $member = User::factory()->create(['role'=>'user', 'is_active'=>true, 'email_verified_at'=>now(), 'credit_balance'=>200]);
+        Http::preventStrayRequests();
+        Http::fake(['*/v1beta/interactions'=>Http::response(['steps'=>[]]),
+            '*/v1beta/models/lyria-*'=>Http::response(['candidates'=>[['finishReason'=>'SAFETY']]])]);
+        $service = app(AdminSettingsService::class);
+        AdminSetting::create(['key'=>'create_v2_enabled','value'=>'1','cast'=>'bool','label'=>'Create v2']);
+        $resolver = \App\Services\AI\LyriaModeResolver::class;
+        foreach (['en','fa_af','fa_ir','ur','ar','hi','es','pt','de','fr','ja','ko'] as $language) {
+            $mode = $resolver::song('dev_pro_180', $language);
+            self::assertSame($mode, $resolver::songRoute($mode, $language, false, true));
+        }
+        $service->savePashtoPronunciation(array_fill_keys([30,60,180], false), 'eastern', $owner->id);
+        $url = route('admin.ai.update');
+        $payload = ['key'=>'pashto_lyria_four'];
+        $this->actingAs($member)->post($url, $payload+['value'=>'everyone'])->assertForbidden();
+        $this->actingAs($owner)->postJson($url, $payload+['value'=>'invalid'])->assertUnprocessable();
+        $this->get(route('admin.ai.index'))->assertOk()->assertSee('Pashto songs with Lyria 4');
+        $source = "په انګړ کې ګلونه خاندي\nد ونو پاڼې راته خاندي\n\nزما د کلي لارې روښانه دي\nد پسرلي شپې څومره ښکلې دي";
+        foreach ([
+            ['off',$owner,180,'lyria-3.5'], ['admins',$member,60,'lyria-3.5'],
+            ['admins',$owner,30,'lyria-3-clip-preview'], ['admins',$owner,60,'lyria-4'],
+            ['everyone',$member,180,'lyria-4'], ['off',$member,180,'lyria-3.5'],
+        ] as $index => [$audience,$user,$seconds,$expected]) {
+            $this->actingAs($owner)->post($url, $payload+['value'=>$audience])->assertRedirect();
+            $this->actingAs($user);
+            $worker = $this->queueSong('ps', $seconds, $source, $index, 'modern_emotional', 'Soft guitar', 'male');
+            app()->call([$worker,'handle']);
+            $record = GenerationJob::whereHas('clip', fn($q)=>$q->where('title','Synthetic sample '.$index))->sole();
+            $attempts = $record->request_metadata['song_outbound_attempts'];
+            self::assertCount(1, $attempts);
+            self::assertSame($expected,$record->request_metadata['effective_model']);
+            self::assertSame($expected,$attempts[0]['mode']['model']);
+            self::assertStringContainsString($expected === 'lyria-4' ? 'Polished modern Pashto pop song' : 'Modern Pashto pop, about 105 BPM', $attempts[0]['prompt']);
+            self::assertStringContainsString('Soft guitar', $attempts[0]['prompt']);
+        }
+        self::assertSame(2, \App\Models\AiUsageLog::where('model','lyria-4')->where('provider_cost_usd',0.10)->count());
+        self::assertSame(2, \Illuminate\Support\Facades\DB::table('provider_exposures')->where('model','lyria-4')->where('authorized_micro_usd',100000)->count());
+    }
+
+    public static function fourResponses(): array
+    {
+        return [[200],[503],[404],[408],[429],[0]];
+    }
+
+    #[DataProvider('fourResponses')]
+    public function test_four_delivery_and_technical_fallback(int $status): void
+    {
+        $owner = $this->prepareFixtureOwner();
+        app(AdminSettingsService::class)->setPashtoFour('admins', $owner->id);
+        $audio = base64_encode((new \Symfony\Component\Process\Process(['/usr/bin/ffmpeg','-v','error','-f','lavfi',
+            '-i','anullsrc=r=48000:cl=stereo','-t','3','-f','mp3','pipe:1']))->mustRun()->getOutput());
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://api.openai.com/*' => fn (Request $r) => Http::response(['output'=>[['content'=>[
+                ['text'=>json_encode(['marked_lyrics'=>$r['input']])],
+            ]]]]),
+            '*/models/lyria-4:generateContent' => $status===0 ? Http::failedConnection() : Http::response($status===200
+                ? ['candidates'=>[['content'=>['parts'=>[['inlineData'=>['data'=>$audio]]]]]]]
+                : ['error'=>['code'=>$status]],$status),
+            '*/v1beta/interactions'=>Http::response(['steps'=>[['content'=>[['type'=>'audio','data'=>$audio]]]]]),
+        ]);
+        $worker = $this->queueSong('ps',60,"د شنو ونو سیوری ښکلی دی\nزما د کلي نوم خوږ دی\n\nد رڼا پر لاره ځو\nپر خپلو پښو مزل کوو",1,'modern_emotional','Quiet piano','female');
+        $job = GenerationJob::where('job_class', GenerateSongJob::class)->sole();
+        $calls = $status===429 ? 3 : 1;
+        for ($n=1; $n<=$calls; $n++) {
+            $queue = \Mockery::mock(\Illuminate\Contracts\Queue\Job::class);
+            $queue->shouldReceive('attempts')->andReturn($n);
+            if ($n<$calls) $queue->shouldReceive('release')->once()->with($n===1?15:45);
+            $worker->setJob($queue);
+            app()->call([$worker,'handle']);
+        }
+        $job->refresh();
+        $meta = $job->request_metadata;
+        self::assertSame('done',$job->status);
+        self::assertSame($status===200?'lyria-4':'lyria-3.5',$meta['effective_model']);
+        self::assertCount($calls+(int)($status!==200),$meta['music_generation_attempts']);
+        $attempts = $meta['song_outbound_attempts'];
+        Http::assertSent(fn(Request $r)=>str_ends_with($r->url(),'/models/lyria-4:generateContent')
+            && $r->hasHeader('x-goog-api-key') && $r->data()===['contents'=>[['parts'=>[['text'=>$attempts[0]['prompt']]]]]]);
+        self::assertStringContainsString('Polished modern Pashto pop song',$attempts[0]['prompt']);
+        if ($status!==200) {
+            self::assertSame($attempts[0]['lyrics'],last($attempts)['lyrics']);
+            self::assertSame(str_replace(\App\Services\Pashto\Prompt::POP_FOUR,\App\Services\Pashto\SongShape::CHORUS['modern_emotional'],$attempts[0]['prompt']),last($attempts)['prompt']);
+        }
+        $this->assertDatabaseHas('credit_reservations',['generation_job_id'=>$job->id,'status'=>'committed']);
+        self::assertSame(1000-$job->credits_charged,$owner->fresh()->credit_balance);
+        Queue::assertPushed(\App\Jobs\GenerateCoverImageJob::class,1);
+        $clip=$job->clip;
+        $asset=$clip->mediaAssets()->where('type','song_audio')->sole();
+        $this->get(route('studio.show',$clip))->assertOk()->assertSee('<audio', false);
+        $this->get($asset->delivery_url)->assertOk();
+        $this->get($asset->download_url)->assertOk()->assertDownload();
+    }
+
     private function queueSong(string $language, int $seconds, string $lyrics, int $index, string $style = '', string $sound = '', ?string $voice = null): GenerateSongJob
     {
         $this->post(route('create.song'), ['visibility' => 'private',

@@ -346,6 +346,32 @@ class AdminSettingsService
         );
         Cache::forget("admin_setting:{$key}");
     }
+    public function pashtoFourAudience(): string
+    {
+        try {
+            $value = $this->get(\App\Services\AI\LyriaModeResolver::PASHTO_FOUR, 'off');
+        } catch (\Throwable) {
+            // A rollout preference must never prevent ordinary song validation.
+            return 'off';
+        }
+
+        return in_array($value, ['admins', 'everyone'], true) ? $value : 'off';
+    }
+
+    public function setPashtoFour(string $value, string $actor): void
+    {
+        if (!in_array($value, ['off', 'admins', 'everyone'], true)) {
+            throw new \InvalidArgumentException('Unknown Pashto model audience.');
+        }
+        $key = \App\Services\AI\LyriaModeResolver::PASHTO_FOUR;
+        AdminSetting::updateOrCreate(['key' => $key], [
+            'value' => $value, 'cast' => 'string', 'group' => 'ai',
+            'label' => __('pop.setting', [], 'en'), 'is_public' => false,
+            'updated_by' => $actor, 'updated_at' => now(),
+        ]);
+        Cache::forget("admin_setting:{$key}");
+    }
+
     public function setPricing(string $key,int $value,?string $actorId=null,string $actorType='admin'): void
     {
         app(PricingService::class)->save($key,$value,$actorId,$actorType);

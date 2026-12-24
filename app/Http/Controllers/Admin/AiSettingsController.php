@@ -5,6 +5,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AdminSetting;
 use App\Services\AdminSettingsService;
 use App\Services\LanguageService;
+use App\Services\AI\LyriaModeResolver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -31,11 +32,17 @@ class AiSettingsController extends Controller
             'lyrics_rate_limit_per_hour' => $this->settings->lyricsRateLimit(),
             'lyrics_provider_overrides' => $this->settings->get('lyrics_provider_overrides', []),
         ];
-        return view('pages.admin.ai.index', ['musicPreferences' => $this->settings->get(self::MUSIC, []), 'songMode'=>$songMode,'bedMode'=>$bedMode,'shortIntroLengths'=>$this->settings->shortIntroLengths(),'shortIntroSeconds'=>$this->settings->shortIntroSeconds(),'lyricsSettings'=>$lyricsSettings,'coverSettings'=>['auto_cover_enabled'=>$this->settings->autoCoverEnabled(),'credit_cost_cover_new'=>$this->settings->newCoverCost(),'cover_model'=>$this->settings->coverModel()]]);
+        return view('pages.admin.ai.index', ['pashtoFour' => $this->settings->pashtoFourAudience(), 'musicPreferences' => $this->settings->get(self::MUSIC, []), 'songMode'=>$songMode,'bedMode'=>$bedMode,'shortIntroLengths'=>$this->settings->shortIntroLengths(),'shortIntroSeconds'=>$this->settings->shortIntroSeconds(),'lyricsSettings'=>$lyricsSettings,'coverSettings'=>['auto_cover_enabled'=>$this->settings->autoCoverEnabled(),'credit_cost_cover_new'=>$this->settings->newCoverCost(),'cover_model'=>$this->settings->coverModel()]]);
     }
 
     public function update(Request $request): RedirectResponse
     {
+        if ($request->input('key') === LyriaModeResolver::PASHTO_FOUR) {
+            $value = $request->validate(['value' => ['required', 'in:off,admins,everyone']])['value'];
+            $this->settings->setPashtoFour($value, $request->user()->id);
+
+            return redirect()->route('admin.ai.index')->with('success', __('pop.setting_saved'));
+        }
         if ($request->input('key') === self::MUSIC) {
             $languages = implode(',', LanguageService::SUPPORTED);
             $preferences = $request->validate([
