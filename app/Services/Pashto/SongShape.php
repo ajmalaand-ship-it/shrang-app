@@ -301,9 +301,34 @@ final class SongShape
         return $body;
     }
 
+    private static function stanzaForm(string $source, array $groups): bool
+    {
+        return count($groups) > 1 && max(array_map('count', $groups)) >= 3
+            && preg_match('/\R\h*\R/u', trim(str_replace("\r\n", "\n", $source)));
+    }
+
+    public static function hasStanzas(string $source): bool
+    {
+        return self::stanzaForm($source, self::socialLines($source)[2]);
+    }
+
+    // Retain the existing time budget, spending it on original lines first.
+    private static function completePrefix(array $ids, array $groups): array
+    {
+        $end = 0;
+        foreach ($groups as $group) {
+            if ($end + count($group) > count($ids)) {
+                return $end ? array_slice($ids, 0, $end) : $ids;
+            }
+            $end += count($group);
+        }
+
+        return $ids;
+    }
+
     private static function chorus(string $source, string $marked, int $seconds, int $guide): array
     {
-        [$original, , $groups] = self::socialLines($source);
+        [$original, $hook, $groups] = self::socialLines($source);
         [$lines] = self::socialLines($marked);
         if (!$lines || count($original) !== count($lines)) {
             return ['lyrics'=>$marked, 'sections'=>[]];
@@ -315,7 +340,8 @@ final class SongShape
             $blocks[] = "[$tag]\n".implode("\n", array_map(fn ($i) => $lines[$i], $ids));
             $sections[] = "[$tag] ".implode(', ', array_map(fn ($i) => $i + 1, $ids));
         };
-        $add('Chorus', $opening);
+        $stanzaForm = self::stanzaForm($source, $groups);
+        if (!$stanzaForm) $add('Chorus', $opening);
         $sung = $opening;
         $words = static fn ($ids) => SongContentRetry::words(implode("\n", array_map(fn ($i) => $original[$i], $ids)), 'ps');
         $verses = 0;
@@ -328,15 +354,44 @@ final class SongShape
                 || ($seconds === 30 && $overGuide && $words([...$sung, $unit[0]]) > $guide)) {
                 break;
             }
-            if ($seconds === 180 && $verses && $verses % 2 === 0) {
+            if (!$stanzaForm && $seconds === 180 && $verses && $verses % 2 === 0) {
                 $add('Chorus', $opening);
             }
-            $add('Verse', $unit);
+            if (!$stanzaForm) $add('Verse', $unit);
             $sung = $next;
             $verses++;
         }
-        if ($seconds === 180 || ($seconds === 60 && count($sung) + count($opening) <= 6)) {
+        $closing = $seconds === 180 || ($seconds === 60 && count($sung) + count($opening) <= 6);
+        if (!$stanzaForm && $closing) {
             $add('Chorus', $opening);
+        }
+
+        if ($stanzaForm) {
+            // The old arrangement repeated after two verse units and at the end.
+            $returns = $seconds === 180 ? max(1, (int) ceil($verses / 2)) : (int) $closing;
+            $capacity = count($sung) + $returns * count($opening);
+            $body = self::completePrefix($sung, $groups);
+            $hook = $hook ?: array_slice($body, 0, 2);
+            $repeats = intdiv($capacity - count($body), count($hook));
+            $remaining = count($body);
+            $selected = [];
+            foreach ($groups as $group) {
+                if (!$remaining) break;
+                $selected[] = array_slice($group, 0, $remaining);
+                $remaining -= count(end($selected));
+            }
+            foreach ($selected as $index => $group) {
+                $add($hook === $group ? 'Chorus' : 'Verse', $group);
+                if ($seconds === 180 && $repeats >= count($selected) - $index && $hook !== $group
+                    && ($selected[$index + 1] ?? null) !== $hook) {
+                    $add('Chorus', $hook);
+                    $repeats--;
+                }
+            }
+            if ($seconds === 60 && $repeats && !array_diff($hook, $body)
+                && (!$guide || $words([...$body, ...$hook]) <= $guide)) {
+                $add('Chorus', $hook);
+            }
         }
 
         return ['lyrics'=>implode("\n\n", $blocks), 'sections'=>$sections];
@@ -467,7 +522,7 @@ final class SongShape
                 break;
             case 'wedding_song':
             case 'sufi_kalam':
-                foreach (self::units($stanzas) as $unit) {
+                foreach (self::stanzaForm($source, $stanzas) ? $stanzas : self::units($stanzas) as $unit) {
                     $add('Verse', $unit);
                     if ($style === 'wedding_song') {
                         $add('Refrain', $hook);
@@ -623,13 +678,28 @@ final class SongShape
             [, , $stanzas] = self::socialLines($marked);
         }
         $body = self::fit($sourceLines, $stanzas, $language, $guide, strict: $ghazal || count($stanzas) > 1);
+        if (!$ghazal && self::stanzaForm($source, $stanzas)) {
+            $priorBody = $body;
+            $body = self::completePrefix($body, $stanzas);
+        }
         $words = static fn ($ids) => SongContentRetry::words(implode("\n", array_map(static fn ($id) => $sourceLines[$id], $ids)), $language);
         $pairs = [];
         foreach ($stanzas as $group) {
             if (count($group) === 2) $pairs[$group[0]] = true;
         }
         $opening = array_slice($body, 0, isset($pairs[1]) ? 1 : 2);
-        $repeat = $words([...$body, ...$opening]) <= $guide ? $opening : [];
+        $fits = true;
+        if (isset($priorBody)) {
+            $capacity = count($priorBody);
+            if ($words([...$priorBody, ...$opening]) <= $guide) {
+                $capacity += count($opening);
+            }
+            if ($chorus && !array_diff($chorus, $body)) {
+                $opening = $chorus;
+            }
+            $fits = count($body) + count($opening) <= $capacity;
+        }
+        $repeat = $fits && $words([...$body, ...$opening]) <= $guide ? $opening : [];
         $sections = $blocks = [];
         foreach ([$body, $repeat] as $i => $ids) {
             if (! $ids) {

@@ -23,6 +23,11 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->group(function () {
 
+    Route::controller(\App\Http\Controllers\Admin\PopListeningController::class)->prefix("music-lab/pop")->group(function () {
+        Route::get("/", "index")->name("pop");
+        Route::post("/", "save")->name("pop.save");
+        Route::get("/{track}", "audio")->whereIn("track", [1, 2, 3])->name("pop.audio");
+    });
     Route::get("/music-lab/listen", [\App\Http\Controllers\Admin\ListeningController::class, "index"])->name("listen");
     Route::post("/music-lab/listen", [\App\Http\Controllers\Admin\ListeningController::class, "save"])->name("listen.save");
     Route::get('/narration', [\App\Http\Controllers\Admin\NarrationController::class, 'index'])->name('narration');

@@ -339,8 +339,11 @@ export function omittedLines(text, language, style, seconds, guides, rule, limit
     if (ps && !chorus && +seconds === 60 && !/^\s*\[.*\]/mu.test(text)) {
         reserve = weight(lines.slice(0, 2));
     }
+    const whole = lyricStanzaBreak.test(withoutHeading(text).trim())
+        && blocks.some(block => block.length >= 3) && (chorus || (!ps && ghazal === null));
     let used = 0, count = 0;
     for (const block of blocks) {
+        const start = count;
         const size = ps && !chorus && blocks.length > 1 ? block.length : (block.length % 2 ? (blocks.length > 1 ? block.length : 1) : 2);
         for (let i = 0; i < block.length; i += size) {
             const part = block.slice(i, i + size);
@@ -348,7 +351,7 @@ export function omittedLines(text, language, style, seconds, guides, rule, limit
             const strict = (chorus && +seconds === 60) || (!ps && (ghazal !== null || (blocks.length > 1 && block.length === 2)));
             const fresh = chorus && +seconds === 60 && count + part.length === 6 && weight(part) <= weight(lines.slice(0, 2));
             if (!fresh && count && ((chorus && +seconds === 60 && count + part.length > 6)
-                || (next > limit && (strict || used + weight([part[0]]) > limit - reserve)))) return lines.length - count;
+                || (next > limit && (strict || used + weight([part[0]]) > limit - reserve)))) return lines.length - (whole && start ? start : count);
             used = next;
             count += part.length;
         }

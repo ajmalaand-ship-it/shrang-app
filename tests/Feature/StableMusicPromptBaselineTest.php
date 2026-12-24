@@ -1060,7 +1060,7 @@ final class StableMusicPromptBaselineTest extends TestCase
                     self::assertSame($source, $record->clip->lyrics_input);
                     if ($language === 'ps' && $style === 'modern_chaharpareh') {
                         self::assertStringContainsString('Soft modern Pashto pop ballad, about 80 BPM.', $out['prompt']);
-                        self::assertStringStartsWith("[Chorus]\n", $out['lyrics']);
+                        self::assertStringStartsWith("[Verse]\n", $out['lyrics']);
                         continue;
                     }
                     self::assertSame(implode("\n\n", array_slice($verses, 0, $count)), $record->request_metadata['song_first_lyrics']['lyrics']);
@@ -1364,8 +1364,8 @@ final class StableMusicPromptBaselineTest extends TestCase
         }
         $order = implode('', $sequence);
         if (isset($shape::CHORUS[$shape::pashtoStyle($style, $source, $seconds)])) {
-            self::assertSame([30=>'12345678', 60=>'123456', 180=>'123456127812'][$seconds], $order);
-            self::assertSame('[Chorus]', $tags[0]);
+            self::assertSame([30=>'12345678', 60=>'123412', 180=>'123412567812'][$seconds], $order);
+            self::assertSame('[Verse]', $tags[0]);
             self::assertStringContainsString($shape::CHORUS[$shape::pashtoStyle($style, $source, $seconds)], $request['prompt']);
         } elseif (in_array($style, ['slow_ghazal', 'fast_ghazal'], true)) {
             $expected = $seconds === 180 ? $shape::ghazal($source, style: $style) : $shape::social($source, $source, 'ps', $seconds, app(AdminSettingsService::class)->lyricWordLimits()[$seconds], true)['lyrics'];
@@ -1381,14 +1381,14 @@ final class StableMusicPromptBaselineTest extends TestCase
         } else {
             self::assertSame(match ($style) {
                 'charbeta' => '12345678412341234', 'badala' => '1234567841234',
-                'attan_wedding' => '123412567812', 'wedding_song' => '1212341256127812',
-                'sufi_kalam' => '1212343456567878', 'modern_emotional' => '12341256781212',
+                'attan_wedding' => '123412567812', 'wedding_song' => '123412567812',
+                'sufi_kalam' => '1234123456785678', 'modern_emotional' => '12341256781212',
                 'lullaby' => '1234156781', default => '123412567812',
             }, $order);
             $middle = match ($style) {
                 'charbeta' => 'RIVRRR', 'badala' => 'RIVRR',
-                'attan_wedding' => 'VRIVR', 'wedding_song' => str_repeat('VR', 4),
-                'sufi_kalam' => str_repeat('V', 8), 'modern_emotional' => 'VRVRIR',
+                'attan_wedding' => 'VRIVR', 'wedding_song' => 'VRVR',
+                'sufi_kalam' => 'VVVV', 'modern_emotional' => 'VRVRIR',
                 'pashto_folk', 'rubab_tabla' => 'VRIVR', default => 'VRVR',
             };
             $labels = ['V'=>'[Verse]', 'R'=>'[Refrain]', 'I'=>'[Instrumental]'];

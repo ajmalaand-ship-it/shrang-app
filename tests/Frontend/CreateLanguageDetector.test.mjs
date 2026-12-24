@@ -138,3 +138,11 @@ for (const key of ['modern_ghazal','modern_emotional','modern_chaharpareh']) {
     assert.equal(omitted(sample+'\nدل\nدل',key,60),2);
     assert.equal(omitted(sample,key,180),0);
 }
+
+const planets = Array(3).fill(Array(4).fill('Paper planet number six').join('\n')).join('\n\n');
+for (const style of ['modern_emotional', 'modern_ghazal', 'modern_chaharpareh']) {
+    assert.equal(omitted(planets,style,60),8);
+    assert.equal(omitted(planets,style,180),0);
+    assert.equal(omittedLines(planets,'ps',style,30,{30:24},null,limits,tappaLimits,stanzaLimits),8);
+}
+assert.equal(omittedLines(planets,'en','',60,{60:24},null,limits,tappaLimits,stanzaLimits),8);

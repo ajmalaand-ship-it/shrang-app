@@ -62,4 +62,23 @@ final class ListeningTest extends TestCase
         $this->get($url.'?q=5')->assertOk()->assertSee('LETTERS')->assertSee('Sulafat')->assertSee('/d͡zanˈɡla/');
         Http::assertNothingSent();
     }
+
+    public function test_pop_players_and_votes_are_private_and_blind_until_saved(): void
+    {
+        $url = '/admin/music-lab/pop';
+        $member = User::factory()->create(['role'=>'user','is_active'=>true]);
+        $admin = User::factory()->create(['role'=>'admin','is_active'=>true]);
+        $this->get($url.'/2')->assertRedirect();
+        $this->actingAs($member)->get($url.'/3')->assertForbidden();
+        $this->postJson($url)->assertForbidden();
+        $this->actingAs($admin)->get('/admin/music-lab')->assertOk()->assertSee($url);
+        $this->get($url)->assertOk()->assertSee('Song 3')->assertDontSee('Lyria');
+        $this->get($url.'/4')->assertNotFound();
+        $scores = array_fill(1, 3, ['sound'=>4, 'words'=>3, 'note'=>'<script>unsafe</script>']);
+        $scores[1]['words'] = 6;
+        $this->postJson($url, compact('scores'))->assertUnprocessable();
+        $scores[1]['words'] = 5;
+        $this->post($url, compact('scores'))->assertRedirect($url);
+        $this->get($url)->assertSee('Lyria 3.5')->assertSee('Lyria 4')->assertSee($scores[1]['note']);
+    }
 }

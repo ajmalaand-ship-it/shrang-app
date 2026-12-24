@@ -1,6 +1,9 @@
 @extends('layouts.admin')
 @section('title', __('admin_nav.music_lab'))
 @section('content')
+@unless(isset($approval))
+<a class="sh-btn sh-btn--primary" href="{{ route("admin.pop") }}">{{ __("pop.title") }}</a>
+@endunless
 <a class="sh-btn sh-btn--primary" dir="rtl" lang="ps" href="{{ route("admin.listen") }}">{{ __("listening.title", [], "ps") }}</a>
 <a class="sh-btn" href="{{ route('admin.narration') }}">{{ __('narration.name') }}</a>
 @php

@@ -291,7 +291,10 @@ class GenerateSongJob implements ShouldQueue
                     $prompt = $promptService->buildSongPrompt($providerParams);
                 }
             }
-            if (isset(SongShape::CHORUS[$pashtoStyle]) && !$retry) {
+            $stanzaOrder = !$retry && SongShape::hasStanzas($sourceLyrics)
+                && (in_array($pashtoStyle ?? null, ['wedding_song', 'sufi_kalam'], true)
+                    || ($language !== 'ps' && !$ghazal && !$chaharpareh && $mode['duration_seconds'] < 180));
+            if ((isset(SongShape::CHORUS[$pashtoStyle]) || $stanzaOrder) && !$retry) {
                 $captions = SongShape::captions($sourceLyrics, $social['sections'] ?? []);
                 if ($captions !== null) {
                     $selection = ['lyrics'=>$captions];
