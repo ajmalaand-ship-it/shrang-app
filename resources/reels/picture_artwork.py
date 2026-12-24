@@ -1,6 +1,7 @@
 """Square-cover templates for the shared Pango and FFmpeg reel renderer."""
 import ctypes as c
 import os
+import subprocess
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -73,6 +74,33 @@ def rows(words, measure):
     return [words[:cut], words[cut:]], 62
 
 
+def contrast_floor(brightness):
+    # Keep the bright end of the shaded background below 40% white.
+    return max(0, 1 - .40 / max(.01, brightness))
+
+
+INTRO_START, INTRO_FADE = .25, .42
+
+
+def intro_end(design):
+    end = min([3.2, design["duration"]] + [cue["start"] for cue in design["cues"]]) - 1/30
+    return end if end >= INTRO_START + 2 * INTRO_FADE + 1.5 else 0
+
+
+def camera_x(leg, subject_x=None):
+    # Keep the central 65% of the 1940 px plate's available travel. If the
+    # artwork supplies a normalized focus, reserve space on either side of it.
+    left, right = .175 * 860, .825 * 860
+    if subject_x is not None and 0 <= subject_x <= 1:
+        center = subject_x * 1940
+        left = max(left, center - 1080 + 150)
+        right = min(right, center - 150)
+        if left > right:
+            # Near an edge, hold at the closest safe crop instead of panning away.
+            left = right = max(0, min(center - 540, 860))
+    return f"{(left+right)/2}-{(right-left)/2}*cos(PI*t/{max(.5, leg)})"
+
+
 def band(r, art, center, height, opacity):
     edge = min(.42, height / 440)
     stops = [(0, 0), (.10, .06), (.23, .35), (.5-edge/2, .90), (.5, 1),
@@ -99,7 +127,7 @@ def caption(r, art, design, words, current):
     size = min(fit(r, art, line, target, family, rtl, 230 // len(lines))[0] for line in lines)
     heights = [shape(r, art, line, size, family, rtl)[1] for line in lines]
     height = sum(heights) + 22 * (len(lines) - 1)
-    band(r, art, 200, height, .22 if design["template"] == "full_picture" else .56)
+    band(r, art, 200, height, max(design.get("contrast", 0), .22 if design["template"] == "full_picture" else .56))
     top = 200 - height / 2
     offset = 0
     for line, h in zip(lines, heights):
@@ -124,7 +152,7 @@ def opening(r, directory, design):
     height = sum(run[2] for run in runs) + 12 * max(0, len(runs)-1) + (32 if title else 0)
     top = 200 - height / 2
     if runs:
-        band(r, art, 200, height, .22 if design["template"] == "full_picture" else .6)
+        band(r, art, 200, height, max(design.get("contrast", 0), .22 if design["template"] == "full_picture" else .6))
     for text, size, h, rtl, main in runs:
         shape(r, art, [text], size, family, rtl, draw=(540, top + h / 2, WHITE if main else rgba("F3E7DA")))
         top += h + 12
@@ -155,11 +183,14 @@ def badge(r, directory, selection):
                       "(", "+clone", "-background", "black", "-shadow", "65x4+0+2", ")",
                       "+swap", "-background", "none", "-layers", "merge", "+repage", "PNG32:" + str(mark))
             image = r.surface_load(os.fsencode(mark))
-            r.source_image(art.context, image, (1080-w-78)//2-8, 18)
+            # At 62 px the visible mark spans 37 px, inset 10 px in the shadow PNG.
+            # Center the ink, not the image bounds or text advance.
+            left = round((1080 - 37 - 16 - w) / 2)
+            r.source_image(art.context, image, left - 10, 18)
             r.paint_alpha(art.context, .92)
             r.surface_destroy(image)
         shape(r, art, [label], size, family, rtl, weight=600,
-              draw=(579 if brand else 540, 55, rgba("FFFFFF", .92)))
+              draw=(left + 37 + 16 + w / 2 if brand else 540, 55, rgba("FFFFFF", .92)))
     art.png(path)
 
 
@@ -200,6 +231,14 @@ def render_picture(r, directory, cover, audio, output, design):
     duration = float(design["duration"])
     square = design["template"] == "full_picture"
     plates(r, directory, cover, square)
+    # Sample the text strip once across the whole pan, never vary it frame by frame.
+    # The square's mirror plate already contains its shading.
+    plate, crop, gain = (("shade.png", "1080x220+0+1345", 1.0) if square
+                         else ("picture.jpg", "1940x260+0+1280", .9))
+    samples = r.command("/usr/bin/magick", str(directory / plate), "-crop", crop, "+repage",
+                        "-resize", "36x6!", "-colorspace", "Gray", "-depth", "8", "gray:-",
+                        stdout=subprocess.PIPE).stdout
+    design["contrast"] = contrast_floor(sorted(samples)[int(.9 * len(samples))] / 255 * gain)
     badge(r, directory, design["watermark"])
     opening(r, directory, design)
     words, top = lyric_layer(r, directory, design, design["template"])
@@ -214,7 +253,8 @@ def render_picture(r, directory, cover, audio, output, design):
         motion = "[0:v]format=yuv420p,loop=-1:1:0,settb=1/30,setpts=N[photo];"
         # A complete out-and-back in a short clip. Each leg lasts 20s on longer songs.
         leg = min(20, (duration - .5) / 2)
-        frame = f"crop=1080:1920:x='(iw-ow)*(1-cos(PI*t/{max(.5,leg)}))/2':y=10:exact=1"
+        glide = camera_x(leg, design.get("subject_x"))
+        frame = f"crop=1080:1920:x='{glide}':y=10:exact=1"
         size = 1940
     graph = (motion +
              "[2:v]format=rgba,loop=-1:1:0,settb=1/8,setpts=N,split[light][mask];"
@@ -224,10 +264,10 @@ def render_picture(r, directory, cover, audio, output, design):
              "[moving][3:v]overlay[shaded];"
              "[4:v]scale=1080:1920,format=yuva420p[sparks];"
              "[shaded][sparks]overlay[scene];[scene][5:v]overlay=0:115[branded];")
-    end = min([3.2, duration] + [cue["start"] for cue in design["cues"]]) - 1/30
-    if end > .40:
-        fade = min(.42, (end - .25) / 2)
-        graph += (f"[6:v]loop=-1:1:0,settb=1/30,setpts=N,format=rgba,fade=in:st=0.25:d={fade}:alpha=1,"
+    end = intro_end(design)
+    if end:
+        fade = INTRO_FADE
+        graph += (f"[6:v]loop=-1:1:0,settb=1/30,setpts=N,format=rgba,fade=in:st={INTRO_START}:d={fade}:alpha=1,"
                   f"fade=out:st={end-fade}:d={fade}:alpha=1,trim=duration={end}[intro];"
                   f"[branded][intro]overlay=0:'{top}+12*(1-min(t/{end},1))':eof_action=pass[base];")
     else:

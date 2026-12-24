@@ -15,6 +15,31 @@ import picture_artwork as picture
 
 
 class PictureReels(unittest.TestCase):
+    def test_omit_short_intro_including_both_fades_and_frame_guard(self):
+        limit = .25 + .42 + 1.5 + .42 + 1/30
+        for onset in (.54, 1.8, limit - .001):
+            self.assertEqual(picture.intro_end(dict(duration=30, cues=[dict(start=onset)])), 0)
+        self.assertGreater(picture.intro_end(dict(duration=30, cues=[dict(start=limit+.001)])), 2.58)
+        self.assertAlmostEqual(picture.intro_end(dict(duration=30, cues=[])), 3.2 - 1/30)
+
+    def test_camera_travel_and_bright_band(self):
+        self.assertEqual(picture.camera_x(20), "430.0-279.5*cos(PI*t/20)")
+        self.assertEqual(picture.camera_x(20, .25), "242.75-92.25*cos(PI*t/20)")
+        self.assertEqual(picture.camera_x(20, .75), "617.25-92.25*cos(PI*t/20)")
+        self.assertEqual(picture.contrast_floor(.25), 0)
+        self.assertAlmostEqual(picture.contrast_floor(1), .6)
+        self.assertLess(picture.contrast_floor(.65), picture.contrast_floor(.9))
+
+    def test_visible_brand_gap_excludes_shadow_and_transparent_margin(self):
+        with tempfile.TemporaryDirectory() as temp:
+            os.environ["FONTCONFIG_FILE"] = str(SCRIPTS / "picture-fonts.conf")
+            r = type("Reel", (), runpy.run_path(str(SCRIPTS / "lyric-wave.py")))
+            picture.badge(r, Path(temp), {"mode": "brand"})
+            raw = subprocess.check_output(["magick", Path(temp) / "badge.png", "-alpha", "extract",
+                                           "-depth", "8", "gray:-"])
+            ink = [x for x in range(1080) if max(raw[x::1080]) >= 128]
+            self.assertEqual(min(x for x in ink if x >= 455) - max(x for x in ink if x < 455) - 1, 16)
+
     def test_no_orphans_and_one_line_before_splitting(self):
         measure = lambda words, size: len(words) * size * 2
         words = list("abcdefgh")
