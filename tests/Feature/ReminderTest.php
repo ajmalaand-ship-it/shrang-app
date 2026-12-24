@@ -547,7 +547,7 @@ class ReminderTest extends TestCase
         $guard = app(\App\Services\MailReputation::class);
         DB::table('reminder_settings')->update(['sending_enabled' => true]);
         for ($i = 0; $i < 100; $i++) {
-            $guard->record("message-$i", 'email.sent', null, 'Shrang <hello@news.shrang.com>');
+            $guard->record("message-$i", 'email.sent', null, 'Shrang <hello@shrang.com>');
         }
         foreach ([1, 2, 3, 3] as $i) {
             $guard->record("message-$i", 'email.bounced');
@@ -564,7 +564,7 @@ class ReminderTest extends TestCase
         $this->assertFalse($guard->unsafe());
         $this->assertFalse((bool) Reminders::settings()->sending_enabled);
         DB::table('reminder_settings')->update(['sending_enabled' => true]);
-        $guard->record('other', 'email.complained', null, 'Shrang <hello@news.shrang.com>');
+        $guard->record('other', 'email.complained', null, 'Shrang <hello@shrang.com>');
         $guard->record('other', 'email.sent');
         $guard->record('other', 'email.complained');
         $this->assertSame('red', $guard->metrics()['complaint_rate']['color']);
@@ -1036,9 +1036,9 @@ class ReminderTest extends TestCase
         self::assertNull($send());
         config(['mail.marketing.ready' => true, 'mail.marketing.address' => 'noreply@shrang.com']);
         self::assertNull($send());
-        config(['mail.marketing.address' => 'hello@news.shrang.com']);
+        config(['mail.marketing.address' => 'hello@shrang.com']);
         $message = $send()->getOriginalMessage();
-        self::assertSame('hello@news.shrang.com', $message->getFrom()[0]->getAddress());
+        self::assertSame('hello@shrang.com', $message->getFrom()[0]->getAddress());
         self::assertSame('support@shrang.com', $message->getReplyTo()[0]->getAddress());
         self::assertStringContainsString('Sample Street 12', $message->getHtmlBody());
         self::assertTrue($message->getHeaders()->has('List-Unsubscribe'));
@@ -1071,11 +1071,11 @@ class ReminderTest extends TestCase
         self::assertSame('—', $guard->metrics()['bounce_rate']['value']);
         self::assertSame('90.91%', $guard->metrics()['all_bounces']['value']);
         foreach ([1, 2, 2] as $id) {
-            $event("new-$id", 'Shrang <hello@news.shrang.com>');
+            $event("new-$id", 'Shrang <hello@shrang.com>');
         }
         self::assertFalse($guard->unsafe());
         self::assertTrue((bool) Reminders::settings()->sending_enabled);
-        $event('new-3', 'hello@news.shrang.com');
+        $event('new-3', 'hello@shrang.com');
         self::assertTrue($guard->unsafe());
         self::assertFalse((bool) Reminders::settings()->sending_enabled);
     }

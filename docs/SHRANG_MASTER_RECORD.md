@@ -2,7 +2,7 @@
 
 ## December 23, 2026 · Marketing email safety
 
-Owner authorized an editable shared cap of 100 per UTC day and disabling the 24-hour verification reminder while retaining its history. The main switch and sender readiness stay off. First song, Unfinished purchase and We miss you keep their settings. Verified addresses (including Google signup), the existing exclusions and a postal address are required. Every bounce excludes an address from marketing. Only the dedicated sender counts toward the seven-day marketing stop, above 3% with at least three bounces or any marketing complaint. Restart is manual. Vital delivery and its existing suppression rules stay separate.
+Owner authorized an editable shared cap of 100 per UTC day and disabling the 24-hour verification reminder while retaining its history. The main switch stays off. The owner approved enabling sender readiness for hello@shrang.com on the existing domain. First song, Unfinished purchase and We miss you keep their settings. Verified addresses (including Google signup), the existing exclusions and a postal address are required. Every bounce excludes an address from marketing. Only the dedicated sender counts toward the seven-day marketing stop, above 3% with at least three bounces or any marketing complaint. Restart is manual. Vital delivery and its existing suppression rules stay separate.
 
 ## December 23, 2026 · Create navigation
 
