@@ -37,8 +37,12 @@ class PictureReels(unittest.TestCase):
             picture.badge(r, Path(temp), {"mode": "brand"})
             raw = subprocess.check_output(["magick", Path(temp) / "badge.png", "-alpha", "extract",
                                            "-depth", "8", "gray:-"])
-            ink = [x for x in range(1080) if max(raw[x::1080]) >= 128]
-            self.assertEqual(min(x for x in ink if x >= 455) - max(x for x in ink if x < 455) - 1, 16)
+            ink = [x for x in range(1080) if max(raw[x:100*1080:1080]) >= 128]
+            self.assertAlmostEqual((min(ink) + max(ink))/2, 540, delta=2)
+            self.assertEqual(max(b-a-1 for a, b in zip(ink, ink[1:])), 16)
+            domain = [x for x in range(1080) if max(raw[108*1080+x::1080]) >= 128]
+            self.assertAlmostEqual((min(domain) + max(domain))/2, 540, delta=2)
+            self.assertTrue(150 < max(domain) - min(domain) < 200)
 
     def test_no_orphans_and_one_line_before_splitting(self):
         measure = lambda words, size: len(words) * size * 2
@@ -57,7 +61,7 @@ class PictureReels(unittest.TestCase):
         art = r.Art(1080, 400)
         layout = r.layout_create(art.context)
         unknown = r.bind(r.pango, "pango_layout_get_unknown_glyphs_count", r.integer, r.ptr)
-        samples = {"ps": "ټ ډ ړ ښ ږ ګ ې ۍ ئ ځ څ ڼ " + "".join("ب"+chr(n) for n in [*range(0x64b, 0x656), 0x659, 0x670]),
+        samples = {"ps": "ټ ډ ړ ښ ږ ګ ې ۍ ئ ځ څ ڼ " + "".join("ب"+chr(n) for n in [*range(0x64b, 0x656), 0x670]),
                    "ur": "خوشی روشنی", "en": "Été, mañana, coração, schön", "hi": "रोशनी",
                    "ja": "新しい朝の光", "ko": "아침 햇살"}
         for lang, text in samples.items():
@@ -65,6 +69,9 @@ class PictureReels(unittest.TestCase):
             markup = f'<span fallback="false" font_family="{family}" weight="700">{text}</span>'
             r.set_markup(layout, markup.encode(), -1)
             self.assertEqual(unknown(layout), 0, family)
+        # Vazirmatn lacks U+0659. Check the local fallback for this mark.
+        r.set_markup(layout, f'<span font_family="{picture.font("ps")}" weight="700">بٙ</span>'.encode(), -1)
+        self.assertEqual(unknown(layout), 0)
         r.unref(layout)
         r.context_destroy(art.context)
         r.surface_destroy(art.surface)

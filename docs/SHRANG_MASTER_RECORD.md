@@ -2,7 +2,7 @@
 
 ## December 24, 2026 · Cover-first reels
 
-Admin Settings → Reels → New reel styles defaults to Admins only. The owner has selected Everyone. Both styles omit intros with less than 1.5 seconds fully visible, use a 16 px mark gap and adapt the text band to brightness. Moving camera uses the central 65% of travel because covers have no saved subject coordinates. Full picture and Moving camera share Studio eligibility, reel jobs, local or saved lyric timing, watermark policy and ending. Their jobs use the existing cover queue to leave song generation available. New reel output is checked at 1080 × 1920 square pixels and 30 fps. Existing files are unchanged.
+Admin Settings → Reels → New reel styles defaults to Admins only. The owner has selected Everyone. Both styles omit intros with less than 1.5 seconds fully visible, use the site mark and localized name above shrang.com, site fonts and orange word highlighting and adapt the text band to brightness. Moving camera uses the central 65% of travel because covers have no saved subject coordinates. Full picture and Moving camera share Studio eligibility, reel jobs, local or saved lyric timing, watermark policy and ending. Their jobs use the existing cover queue to leave song generation available. New reel output is checked at 1080 × 1920 square pixels and 30 fps. Existing files are unchanged.
 
 ## December 23, 2026 · Marketing email safety
 

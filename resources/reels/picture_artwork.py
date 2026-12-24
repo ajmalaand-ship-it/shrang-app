@@ -8,15 +8,15 @@ from xml.sax.saxutils import escape
 from template_artwork import gradient, lyric_layer, rgba
 
 WHITE = rgba("FFFFFF")
-ORANGE = rgba("FF8B36")
+ORANGE = rgba("E8732A")
 FONTS = {"ur": "Noto Nastaliq Urdu", "hi": "Noto Sans Devanagari",
          "ja": "Noto Sans JP", "ko": "Noto Sans KR"}
 
 
 def font(language):
     if language in ("ps", "ar", "fa", "fa-ir", "fa_af", "fa_ir", "fa_iran", "prs"):
-        return "Noto Naskh Arabic, Inter"
-    return (FONTS[language] + ", " if language in FONTS else "") + "Inter, Noto Naskh Arabic"
+        return "Vazirmatn, Scheherazade New, Inter"
+    return (FONTS[language] + ", " if language in FONTS else "") + "Inter, Vazirmatn"
 
 
 def shape(r, art, words, size, family, rtl, active=None, weight=700, draw=None):
@@ -27,7 +27,7 @@ def shape(r, art, words, size, family, rtl, active=None, weight=700, draw=None):
         r.auto_direction(layout, 0)
         parts = [escape(word) for word in words]
         if active is not None:
-            parts[active] = '<span foreground="#FFC98A">' + parts[active] + '</span>'
+            parts[active] = '<span foreground="#FF8534">' + parts[active] + '</span>'
         text = " ".join(parts)
         markup = f'<span font_family="{family}" size="{size * 768}" weight="{weight}">{text}</span>'
         r.set_markup(layout, markup.encode(), -1)
@@ -62,16 +62,16 @@ def fit(r, art, words, size, family, rtl, max_height, weight=700):
 
 
 def rows(words, measure):
-    for size in range(62, 53, -1):
+    for size in range(58, 49, -1):
         if measure(words, size) <= 930:
             return [words], size
     if len(words) < 4:
-        return [words], 54
+        return [words], 50
     def score(i):
-        a, b = measure(words[:i], 54), measure(words[i:], 54)
+        a, b = measure(words[:i], 50), measure(words[i:], 50)
         return max(0, max(a, b) - 930), abs(a - b)
     cut = min(range(2, len(words) - 1), key=score)
-    return [words[:cut], words[cut:]], 62
+    return [words[:cut], words[cut:]], 58
 
 
 def contrast_floor(brightness):
@@ -112,17 +112,18 @@ def band(r, art, center, height, opacity):
 
 def caption(r, art, design, words, current):
     rtl = design["direction"] == "rtl"
-    family = font(design["language"])
+    family = design.get("site", {}).get("font") or font(design["language"])
+    family = family.replace("Vazirmatn, sans-serif", "Vazirmatn, Scheherazade New, sans-serif")
     strings = [w["text"] for w in words]
     measure = lambda part, size: shape(r, art, part, size, family, rtl)[0]
     lines, target = rows(strings, measure)
     # Japanese alignment can return an entire sentence as one timed token.
-    single = len(strings) == 1 and design["language"] == "ja" and measure(strings, 54) > 930
+    single = len(strings) == 1 and design["language"] == "ja" and measure(strings, 50) > 930
     if single:
         text = strings[0]
         cuts = [i for i in range(2, len(text)-1) if text[i] not in "、。？！）」』"]
         if cuts:
-            cut = min(cuts, key=lambda i: abs(measure([text[:i]], 54) - measure([text[i:]], 54)))
+            cut = min(cuts, key=lambda i: abs(measure([text[:i]], 50) - measure([text[i:]], 50)))
             lines = [[text[:cut]], [text[cut:]]]
     size = min(fit(r, art, line, target, family, rtl, 230 // len(lines))[0] for line in lines)
     heights = [shape(r, art, line, size, family, rtl)[1] for line in lines]
@@ -140,21 +141,22 @@ def caption(r, art, design, words, current):
 
 def opening(r, directory, design):
     art = r.Art(1080, 400)
-    family = font(design["language"])
+    family = design.get("site", {}).get("font") or font(design["language"])
+    family = family.replace("Vazirmatn, sans-serif", "Vazirmatn, Scheherazade New, sans-serif")
     title = design.get("title", "")
     lines = [s for s in [title, *design.get("opening_lines", [])] if s]
     runs = []
     for i, text in enumerate(lines):
         main = i == 0 and title
         rtl = r.title_rtl(text)
-        size, _, h = fit(r, art, [text], 92 if main else 36, family, rtl, 96 if main else 46)
+        size, _, h = fit(r, art, [text], 88 if main else 36, family, rtl, 96 if main else 46, 900 if main else 500)
         runs.append((text, size, h, rtl, main))
     height = sum(run[2] for run in runs) + 12 * max(0, len(runs)-1) + (32 if title else 0)
     top = 200 - height / 2
     if runs:
         band(r, art, 200, height, max(design.get("contrast", 0), .22 if design["template"] == "full_picture" else .6))
     for text, size, h, rtl, main in runs:
-        shape(r, art, [text], size, family, rtl, draw=(540, top + h / 2, WHITE if main else rgba("F3E7DA")))
+        shape(r, art, [text], size, family, rtl, weight=900 if main else 500, draw=(540, top + h / 2, WHITE if main else rgba("F3E7DA")))
         top += h + 12
         if main:
             art.box(470, top + 5, 140, 4, 2, ORANGE)
@@ -162,35 +164,41 @@ def opening(r, directory, design):
     art.png(directory / "intro.png")
 
 
-def badge(r, directory, selection):
+def badge(r, directory, selection, site=None):
     mode = selection.get("mode", "brand")
     path = directory / "badge.png"
     if mode == "logo":
         r.command("/usr/bin/magick", str(directory / "owner-logo.png"), "-resize", "680x72>",
                   "-background", "none", "-gravity", "center", "-extent", "1080x110", "PNG32:" + str(path))
         return
-    art = r.Art(1080, 110)
-    if mode in ("brand", "name"):
-        brand = mode == "brand"
-        label = "shrang.com" if brand else selection["name"]
+    art = r.Art(1080, 168 if mode == "brand" else 110)
+    if mode == "brand":
+        site = site or {}
+        label = site.get("brand", "Shrang")
+        rtl = site.get("direction") == "rtl"
+        family = site.get("font", "Inter")
+        weight = 600 if rtl else 700
+        size, w, _ = fit(r, art, [label], 68 if rtl else 62, family, rtl, 96, weight)
+        mark = directory / "mark.png"
+        r.command("/usr/bin/magick", str(r.LOGO), "-trim", "+repage", "-resize", "x96",
+                  "(", "+clone", "-background", "black", "-shadow", "65x4+0+2", ")",
+                  "+swap", "-background", "none", "-layers", "merge", "+repage", "PNG32:" + str(mark))
+        image = r.surface_load(os.fsencode(mark))
+        # The site's 96 px mark has 58 px of ink, 11 px inside the shadow.
+        left = round((1080 - 58 - 16 - w) / 2)
+        r.source_image(art.context, image, left - 11 + (w + 16 if rtl else 0), -5)
+        r.paint_alpha(art.context, 1)
+        r.surface_destroy(image)
+        shape(r, art, [label], size, family, rtl, weight=weight,
+              draw=(left + (0 if rtl else 74) + w / 2, 48, WHITE))
+        shape(r, art, ["shrang.com"], 31, "Inter", False, weight=600,
+              draw=(540, 127, rgba("FFFFFF", .85)))
+    elif mode == "name":
+        label = selection["name"]
         rtl = r.title_rtl(label)
-        family = "Inter" if brand else font(selection.get("locale", "en"))
-        size, w, _ = fit(r, art, [label], 39, family, rtl, 76, 600)
-        if brand:
-            mark = directory / "mark.png"
-            r.command("/usr/bin/magick", str(r.LOGO), "-trim", "+repage", "-resize", "x62",
-                      "-channel", "RGB", "-fill", "#FF8B36", "-colorize", "100", "+channel",
-                      "(", "+clone", "-background", "black", "-shadow", "65x4+0+2", ")",
-                      "+swap", "-background", "none", "-layers", "merge", "+repage", "PNG32:" + str(mark))
-            image = r.surface_load(os.fsencode(mark))
-            # At 62 px the visible mark spans 37 px, inset 10 px in the shadow PNG.
-            # Center the ink, not the image bounds or text advance.
-            left = round((1080 - 37 - 16 - w) / 2)
-            r.source_image(art.context, image, left - 10, 18)
-            r.paint_alpha(art.context, .92)
-            r.surface_destroy(image)
-        shape(r, art, [label], size, family, rtl, weight=600,
-              draw=(left + 37 + 16 + w / 2 if brand else 540, 55, rgba("FFFFFF", .92)))
+        family = font(selection.get("locale", "en"))
+        size, _, _ = fit(r, art, [label], 39, family, rtl, 76, 600)
+        shape(r, art, [label], size, family, rtl, weight=600, draw=(540, 55, rgba("FFFFFF", .92)))
     art.png(path)
 
 
@@ -239,7 +247,7 @@ def render_picture(r, directory, cover, audio, output, design):
                         "-resize", "36x6!", "-colorspace", "Gray", "-depth", "8", "gray:-",
                         stdout=subprocess.PIPE).stdout
     design["contrast"] = contrast_floor(sorted(samples)[int(.9 * len(samples))] / 255 * gain)
-    badge(r, directory, design["watermark"])
+    badge(r, directory, design["watermark"], design.get("site"))
     opening(r, directory, design)
     words, top = lyric_layer(r, directory, design, design["template"])
     # The square starts at y=300. Mirror strips fade over it, never over the text.

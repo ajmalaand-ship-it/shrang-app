@@ -29,6 +29,12 @@ final class LyricWaveRenderer
         }
         $payload = $directory.'/lyric-wave.json';
         $display = array_replace(self::displayText($design), array_intersect_key($design, array_flip(['title', 'opening_lines'])));
+        if (isset(ReelTemplates::PICTURE[$design['template'] ?? ''])) {
+            $language = $design['language'] ?? 'en';
+            $site = collect(config('interface.locales'))->firstWhere('song_default', $language)
+                ?? config("interface.locales.$language", config('interface.locales.en'));
+            $display['site'] = array_intersect_key($site, array_flip(['brand', 'font', 'direction']));
+        }
         file_put_contents($payload, json_encode($display, JSON_THROW_ON_ERROR));
         chmod($payload, 0600);
         $this->execute(['render', $directory, $cover, $audio, $output, $payload], $timeout);
