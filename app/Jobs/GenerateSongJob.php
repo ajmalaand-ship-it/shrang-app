@@ -432,6 +432,9 @@ class GenerateSongJob implements ShouldQueue
         $this->recordMusicTrace($job, $result['generation_trace'] ?? null, $providerParams['lyrics']);
         if (isset($result['generation_trace']) && !empty($job->request_metadata['song_outbound_attempts'])) {
             $metadata = $job->request_metadata ?? [];
+            if (isset($result['lyria_edit'])) {
+                $metadata['lyria_edit'] = $result['lyria_edit'];
+            }
             $index = array_key_last($metadata['song_outbound_attempts']);
             $metadata['song_outbound_attempts'][$index]['result'] = $result['status'] === 'done'
                 ? 'audio_returned'

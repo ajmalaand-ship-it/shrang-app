@@ -1457,10 +1457,20 @@ final class StableMusicPromptBaselineTest extends TestCase
             'https://api.openai.com/*' => fn (Request $r) => Http::response(['output'=>[['content'=>[
                 ['text'=>json_encode(['marked_lyrics'=>$r['input']])],
             ]]]]),
-            '*/models/lyria-4:generateContent' => $status===0 ? Http::failedConnection() : Http::response($status===200
-                ? ['candidates'=>[['content'=>['parts'=>[['inlineData'=>['data'=>$audio]]]]]]]
-                : ['error'=>['code'=>$status]],$status),
-            '*/v1beta/interactions'=>Http::response(['steps'=>[['content'=>[['type'=>'audio','data'=>$audio]]]]]),
+            '*/v1beta/interactions' => function (Request $request) use ($status, $audio) {
+                $output = ['steps' => [['type' => 'model_output', 'content' => [
+                    ['type' => 'audio', 'data' => $audio],
+                ]]]];
+                if ($request['model'] === 'lyria-3.5') {
+                    return Http::response($output);
+                }
+                if ($status === 0) {
+                    return Http::failedConnection()($request);
+                }
+                $output['id'] = 'private-interaction-fixture';
+                $output['steps'][0]['content'][] = ['type' => 'text', 'text' => 'private-plan-fixture'];
+                return Http::response($status === 200 ? $output : ['error' => ['code' => $status]], $status);
+            },
         ]);
         $worker = $this->queueSong('ps',60,"د شنو ونو سیوری ښکلی دی\nزما د کلي نوم خوږ دی\n\nد رڼا پر لاره ځو\nپر خپلو پښو مزل کوو",1,'modern_emotional','Quiet piano','female');
         $job = GenerationJob::where('job_class', GenerateSongJob::class)->sole();
@@ -1478,8 +1488,17 @@ final class StableMusicPromptBaselineTest extends TestCase
         self::assertSame($status===200?'lyria-4':'lyria-3.5',$meta['effective_model']);
         self::assertCount($calls+(int)($status!==200),$meta['music_generation_attempts']);
         $attempts = $meta['song_outbound_attempts'];
-        Http::assertSent(fn(Request $r)=>str_ends_with($r->url(),'/models/lyria-4:generateContent')
-            && $r->hasHeader('x-goog-api-key') && $r->data()===['contents'=>[['parts'=>[['text'=>$attempts[0]['prompt']]]]]]);
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/v1beta/interactions')
+            && $r->hasHeader('x-goog-api-key') && $r->hasHeader('Api-Revision', '2026-05-20')
+            && $r->data() === ['model' => 'lyria-4', 'input' => $attempts[0]['prompt'], 'store' => true]);
+        if ($status === 200) {
+            self::assertSame(['id' => 'private-interaction-fixture', 'plan' => 'private-plan-fixture'],
+                \Illuminate\Support\Facades\Crypt::decrypt($meta['lyria_edit']));
+            self::assertStringNotContainsString('private-plan-fixture', $job->toJson());
+            self::assertStringNotContainsString('private-interaction-fixture', $job->toJson());
+        } else {
+            self::assertArrayNotHasKey('lyria_edit', $meta);
+        }
         self::assertStringContainsString('Polished modern Pashto pop song',$attempts[0]['prompt']);
         if ($status!==200) {
             self::assertSame($attempts[0]['lyrics'],last($attempts)['lyrics']);

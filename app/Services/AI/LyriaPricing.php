@@ -24,7 +24,7 @@ final class LyriaPricing
         }
 
         $unit = match ($provider.':'.$model) {
-            'developer:lyria-4' => 100000,
+            'developer:lyria-4', 'developer_interactions:lyria-4' => 100000,
             'developer:lyria-3-clip-preview' => 40000,
             'developer:lyria-3-pro-preview', 'developer_interactions:lyria-3.5' => 80000,
             default => throw new RuntimeException('Provider pricing is unavailable.'),

@@ -1,5 +1,11 @@
 # SHRANG MASTER RECORD
 
+## December 25, 2026 · Private Lyria 4 listening
+
+The owner authorized eight paid recordings and deployment of the Admin Music lab listening test. All eight returned audio without retries. The two Dari versions use the same prepared pronunciation and reveal their models after saving. Audio, scores and edit data remain private. The changed couplet uses seconds 91–108.5. The new backing needs an ear check for later timing drift. Listening and musical acceptance remain with the owner.
+
+New Lyria 4 song requests use stored Google Interactions. Shrang encrypts the returned interaction ID and plan in job metadata. Editing depends on Google retaining the interaction. The Admin-only Pashto setting, member options, prompts, prices and credit rules are unchanged.
+
 ## December 25, 2026 · Purchase measurement
 
 The owner authorized a purchase tracking repair for new Stripe payments. The first verified payment marks delivery for Google and, when configured, Meta. An HTML response alone no longer consumes a purchase. The visible page requests the amount, USD and order ID after each tag loads, under the existing consent and internal-account rules. The Google tag handles GA4 purchase and the Google Ads conversion. Each tag acknowledges its own batch. An interrupted request can retry after 30 seconds. Legacy pending flags alone are excluded. Unpaid orders and orders with refund evidence are ineligible. Checkout, the credit grant, attribution and pricing remain unchanged.

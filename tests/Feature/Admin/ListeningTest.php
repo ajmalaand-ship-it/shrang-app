@@ -81,4 +81,42 @@ final class ListeningTest extends TestCase
         $this->post($url, compact('scores'))->assertRedirect($url);
         $this->get($url)->assertSee('Lyria 3.5')->assertSee('Lyria 4')->assertSee($scores[1]['note']);
     }
+
+    public function test_lyria_trial_is_private_and_reveals_models_only_after_valid_ratings(): void
+    {
+        $url = '/admin/music-lab/lyria-4-test';
+        $member = User::factory()->create(['role' => 'user', 'is_active' => true]);
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $this->get("$url/1")->assertRedirect();
+        $this->actingAs($member)->get($url)->assertForbidden();
+        $this->get("$url/1")->assertForbidden();
+        $this->postJson($url)->assertForbidden();
+        $this->actingAs($admin)->get('/admin/music-lab')->assertOk()->assertSee($url);
+        $page = $this->get($url)->assertOk()->assertSee('Dari A')->assertSee('Dari B')
+            ->assertSee('Play the changed part')->assertDontSee('Lyria 3.5');
+        foreach (range(1, 8) as $track) {
+            $page->assertSee("$url/$track");
+        }
+        $this->get("$url/9")->assertNotFound();
+        $path = storage_path('app/private/lyria-test/1.mp3');
+        \Illuminate\Support\Facades\File::ensureDirectoryExists(dirname($path));
+        $this->assertFileDoesNotExist($path);
+        try {
+            file_put_contents($path, 'dummy audio');
+            $this->get("$url/1", ['Range' => 'bytes=0-3'])->assertStatus(206)
+                ->assertHeader('Content-Type', 'audio/mpeg')->assertHeader('Cache-Control', 'no-store, private');
+        } finally {
+            unlink($path);
+        }
+        $scores = array_fill(1, 8, ['rating' => 4, 'note' => 'Clear']);
+        $scores[8]['rating'] = 6;
+        $this->postJson($url, compact('scores'))->assertUnprocessable();
+        $this->get($url)->assertDontSee('Lyria 3.5');
+        $scores[8]['rating'] = 5;
+        $this->post($url, compact('scores'))->assertRedirect($url);
+        $this->get($url)->assertSee('Dari A  · Lyria 3.5')->assertSee('Dari B  · Lyria 4')->assertSee('Clear');
+        $other = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $this->actingAs($other)->get($url)->assertDontSee('Lyria 3.5')->assertDontSee('Clear');
+        Http::assertNothingSent();
+    }
 }

@@ -78,6 +78,10 @@ class LyriaProvider implements AIProviderInterface
      */
     private function callApi(string $provider, string $model, string $prompt, int $durationSeconds, string $jobId, string $capability, int $retryNumber, bool $fallback = false): array
     {
+        // This also covers retries saved before Lyria 4 switched transport.
+        if ($model === 'lyria-4' && $provider === 'developer') {
+            $provider = 'developer_interactions';
+        }
         $trace = $capability === 'song' ? ['generation_trace' => [
             'requested_model_id' => $model,
             'reported_model_identity' => null,
@@ -104,7 +108,7 @@ class LyriaProvider implements AIProviderInterface
             $result = match ($provider) {
                 'vertex' => $this->callVertex($model, $prompt, $durationSeconds, $key),
                 'developer_interactions' => app(ProviderExposure::class)->invoke($key, $provider, $model, 1,
-                    fn () => fn () => $this->singingInteraction($prompt, $durationSeconds)),
+                    fn () => fn () => $this->singingInteraction($model, $prompt, $durationSeconds)),
                 'vertex_interactions' => $this->callVertexInteractions($model, $prompt, $durationSeconds, $key),
                 default => $this->callDeveloper($model, $prompt, $durationSeconds, $key, $jobId),
             };
@@ -130,18 +134,22 @@ class LyriaProvider implements AIProviderInterface
         }
     }
 
-    private function singingInteraction(string $prompt, int $seconds): array
+    private function singingInteraction(string $model, string $prompt, int $seconds): array
     {
+        $four = $model === 'lyria-4';
         $response = Http::withHeaders([
             'x-goog-api-key' => $this->apiKey, 'Api-Revision' => '2026-05-20',
-        ])->connectTimeout(8)->timeout(240)->post('https://generativelanguage.googleapis.com/v1beta/interactions', [
-            'model' => SingingPipeline::MODEL, 'input' => $prompt,
+        ])->connectTimeout(8)->timeout($four ? 300 : 240)->post('https://generativelanguage.googleapis.com/v1beta/interactions', [
+            'model' => $model, 'input' => $prompt, ...($four ? ['store' => true] : []),
         ]);
         $body = $response->json();
         $blocked = data_get($body, 'error.code') ?: data_get($body, 'status');
         $audio = null;
         $texts = [];
         foreach (data_get($body, 'steps', []) as $step) {
+            if ($four && ($step['type'] ?? 'model_output') !== 'model_output') {
+                continue;
+            }
             foreach ($step['content'] ?? [] as $part) {
                 if (($part['type'] ?? '') === 'audio' && is_string($part['data'] ?? null) && $part['data'] !== '') {
                     $audio ??= $part['data'];
@@ -152,7 +160,20 @@ class LyriaProvider implements AIProviderInterface
             }
         }
         $lyrics = $texts ? implode("\n", $texts) : null;
+        if ($four && $audio !== null && base64_decode($audio, true) === false) {
+            return ['status' => 'error', 'error_category' => 'invalid_audio_encoding', 'provider' => $this->providerName()];
+        }
         if ($response->successful() && $audio !== null) {
+            if ($four) {
+                // Keep editing state out of provider lyrics, responses and customer-facing clip data.
+                return [
+                    'status' => 'done', 'audio_data' => $audio, 'duration_seconds' => $seconds,
+                    'provider' => $this->providerName(), 'reported_model_identity' => data_get($body, 'model'),
+                    'lyria_edit' => \Illuminate\Support\Facades\Crypt::encrypt([
+                        'id' => data_get($body, 'id'), 'plan' => $lyrics,
+                    ]),
+                ];
+            }
             return [
                 'status' => 'done', 'audio_data' => $audio, 'lyrics' => $lyrics, 'duration_seconds' => $seconds,
                 'provider' => $this->providerName(), 'reported_model_identity' => data_get($body, 'model'),
@@ -169,7 +190,7 @@ class LyriaProvider implements AIProviderInterface
         };
 
         return ['status' => 'error', 'error' => $code, 'error_category' => $code,
-            'http_status' => $response->status(), 'lyrics' => $lyrics, 'provider' => $this->providerName(),
+            'http_status' => $response->status(), 'lyrics' => $four ? null : $lyrics, 'provider' => $this->providerName(),
             'diagnostic_fields' => LyriaFailureDiagnostics::fields($body, $response->status()),
             'provider_block_reason' => is_string($blocked) && strtoupper($blocked) === 'RECITATION' ? 'RECITATION' : null];
     }
@@ -183,16 +204,10 @@ class LyriaProvider implements AIProviderInterface
             'generationConfig' => ['responseModalities' => ['AUDIO']],
         ];
 
-        $four = $model === 'lyria-4';
         $headers = ['Content-Type' => 'application/json'];
-        if ($four) {
-            $url = "https://generativelanguage.googleapis.com/v1beta/models/lyria-4:generateContent";
-            $headers['x-goog-api-key'] = $this->apiKey;
-            unset($payload['generationConfig']);
-        }
         $started = hrtime(true);
         $response = app(ProviderExposure::class)->invoke($key, 'developer', $model, (int) ($payload['generationConfig']['candidateCount'] ?? 1),
-            fn () => fn () => Http::withHeaders($headers)->timeout($four ? 300 : 120)->post($url, $payload));
+            fn () => fn () => Http::withHeaders($headers)->timeout(120)->post($url, $payload));
 
         if ($response->successful()) {
             $data = $response->json();

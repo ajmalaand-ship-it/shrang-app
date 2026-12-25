@@ -3,6 +3,7 @@
 @section('content')
 @unless(isset($approval))
 <a class="sh-btn sh-btn--primary" href="{{ route("admin.pop") }}">{{ __("pop.title") }}</a>
+<a class="sh-btn sh-btn--primary" href="{{ route("admin.lyria-test") }}">{{ __("lyria-test.title") }}</a>
 @endunless
 <a class="sh-btn sh-btn--primary" dir="rtl" lang="ps" href="{{ route("admin.listen") }}">{{ __("listening.title", [], "ps") }}</a>
 <a class="sh-btn" href="{{ route('admin.narration') }}">{{ __('narration.name') }}</a>

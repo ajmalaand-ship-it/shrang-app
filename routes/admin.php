@@ -28,6 +28,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
         Route::post("/", "save")->name("pop.save");
         Route::get("/{track}", "audio")->whereIn("track", [1, 2, 3])->name("pop.audio");
     });
+    Route::controller(\App\Http\Controllers\Admin\LyriaTestController::class)->prefix("music-lab/lyria-4-test")->group(function () {
+        Route::get("/", "index")->name("lyria-test");
+        Route::post("/", "save")->name("lyria-test.save");
+        Route::get("/{track}", "audio")->whereIn("track", range(1, 8))->name("lyria-test.audio");
+    });
     Route::get("/music-lab/listen", [\App\Http\Controllers\Admin\ListeningController::class, "index"])->name("listen");
     Route::post("/music-lab/listen", [\App\Http\Controllers\Admin\ListeningController::class, "save"])->name("listen.save");
     Route::get('/narration', [\App\Http\Controllers\Admin\NarrationController::class, 'index'])->name('narration');
