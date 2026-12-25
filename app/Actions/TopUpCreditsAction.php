@@ -102,7 +102,7 @@ class TopUpCreditsAction
             }
 
             if ($fromStripeWebhook && $user && \App\Services\GoogleMeasurement::enabled()) {
-                $order->forceFill(['google_purchase_pending' => true]);
+                \App\Services\PurchaseMeasurement::prepare($order, $user);
             }
             $order->update([
                 'status' => 'paid',

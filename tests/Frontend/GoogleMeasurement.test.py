@@ -36,17 +36,22 @@ with sync_playwright() as playwright:
     }.items():
         page.locator(f'form input[name="{name}"]').fill(value)
     page.locator('form button[type=submit]').click()
-    page.wait_for_url('**/create')
+    page.wait_for_url('**/song-language')
     def events(name):
         return page.evaluate("(name) => window.dataLayer.filter(item => item[0] === 'event' && item[1] === name).map(item => item[2] || {})", name)
 
     assert page.evaluate("typeof window.gtag === 'function'")
     assert events('sign_up') == [{}]
     assert events('conversion') == [{'send_to': 'AW-18626482689/VOPCCIyT3skdEIGk5rFF'}]
+    page.locator('#song_language').select_option('en')
+    page.locator('form[action$="/song-language"] button[type=submit]').click()
+    page.wait_for_url('**/create')
+    assert events('sign_up') == []
     page.reload()
     assert events('sign_up') == []
     assert events('conversion') == []
     assert page.goto(origin + '/credits').ok
+    pack = page.locator('form[action$="/credits/buy"] input[name=package_id]').first.input_value()
     page.locator('form[action$="/credits/buy"] button').first.click()
     page.wait_for_url('**/__smoke/checkout')
     order = context.request.get(origin + '/__measurement/order').json()
@@ -65,19 +70,47 @@ with sync_playwright() as playwright:
             'Content-Type': 'application/json', 'Stripe-Signature': f't={timestamp},v1={signature}',
         })
         assert response.ok
+    # Simulate the pending page fetching confirmed HTML without executing it.
+    poll = context.request.get(page.url)
+    assert poll.ok and 'data-checkout-status="confirmed"' in poll.text()
+    assert events('purchase') == []
     context.add_cookies([{'name': 'shrang_measurement_consent', 'value': 'denied', 'url': origin}])
     page.reload()
     assert events('purchase') == []
     assert events('conversion') == []
     assert not page.locator('script[src*="googletagmanager.com"]').count()
     context.add_cookies([{'name': 'shrang_measurement_consent', 'value': 'granted', 'url': origin}])
-    page.reload()
+    # A cancelled navigation response and a blocked pixel cannot consume Meta.
+    assert context.request.get(page.url).ok
+    page.route('**/fbevents.js', lambda r: r.abort())
+    page.evaluate('''pack => {
+        window.shrangConversion('checkout_started', 'create');
+        const key = Object.keys(sessionStorage).find(k => k.startsWith('shrang.conversion.checkout.'));
+        sessionStorage.setItem(key.replace('conversion.checkout', 'returnToCreate'), JSON.stringify({
+            pack, url: location.origin + '/create', expires: Date.now() + 60000
+        }));
+    }''', pack)
+    page.reload(wait_until='commit')
+    page.wait_for_url('**/create#resume-create')
+    page.wait_for_function("window.dataLayer.some(c => c[1] === 'purchase')")
+    assert not page.evaluate("window.fbq.queue.some(c => c[1] === 'Purchase')")
     purchase = {'value': 5.25, 'currency': 'USD', 'transaction_id': order['id']}
     assert events('purchase') == [purchase]
     assert events('conversion') == [{**purchase, 'send_to': 'AW-18626482689/Ya47CI-T3skdEIGk5rFF'}]
-    page.reload()
+    page.wait_for_load_state('networkidle')
+    page.unroute('**/fbevents.js')
+    assert page.goto(origin + '/dashboard').ok
+    page.wait_for_function("window.fbq.queue.some(c => c[1] === 'Purchase')")
+    assert page.evaluate("window.fbq.queue.filter(c => c[1] === 'Purchase').map(c => Array.from(c))") == [
+        ['track', 'Purchase', {'value': 5.25, 'currency': 'USD'}, {'eventID': order['id']}]]
     assert events('purchase') == []
     assert events('conversion') == []
+    page.wait_for_load_state('networkidle')
+    page.reload()
+    page.wait_for_load_state('networkidle')
+    assert events('purchase') == []
+    assert events('conversion') == []
+    assert not page.evaluate("window.fbq.queue.some(c => c[1] === 'Purchase')")
     context.close()
 
     context = browser.new_context()

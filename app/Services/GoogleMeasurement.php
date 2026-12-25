@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\PaymentOrder;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -99,19 +98,10 @@ final class GoogleMeasurement
             $events[] = ['event' => 'sign_up'];
         }
 
-        $orders = PaymentOrder::query()->where('user_id', $user->id)->where('google_purchase_pending', true)
-            ->whereNotNull('paid_at')->where('currency', 'USD')->orderBy('paid_at')->orderBy('id')
-            ->get(['id', 'amount_cents']);
-        foreach ($orders as $order) {
-            if (PaymentOrder::whereKey($order->id)->where('google_purchase_pending', true)
-                ->toBase()->update(['google_purchase_pending' => false])) {
-                $events[] = [
-                    'event' => 'purchase',
-                    'value' => (int) $order->amount_cents / 100,
-                    'currency' => 'USD',
-                    'transaction_id' => (string) $order->id,
-                ];
-            }
+        // A rendered response can be a fetch, a prefetch or an immediate redirect.
+        // Only a loaded browser tag can request the actual purchase payload.
+        if (PurchaseMeasurement::pending($user)) {
+            $events[] = ['event' => 'purchase_pending'];
         }
 
         return $events;

@@ -1,5 +1,11 @@
 # SHRANG MASTER RECORD
 
+## December 25, 2026 · Purchase measurement
+
+The owner authorized a purchase tracking repair for new Stripe payments. The first verified payment marks delivery for Google and, when configured, Meta. An HTML response alone no longer consumes a purchase. The visible page requests the amount, USD and order ID after each tag loads, under the existing consent and internal-account rules. The Google tag handles GA4 purchase and the Google Ads conversion. Each tag acknowledges its own batch. An interrupted request can retry after 30 seconds. Legacy pending flags alone are excluded. Unpaid orders and orders with refund evidence are ineligible. Checkout, the credit grant, attribution and pricing remain unchanged.
+
+Browser dispatch is testable with intercepted tags. Acknowledgement records a browser call. Provider receipt remains unverified. Shrang has no configured server conversion transport for a buyer who never returns. A blocked tag waits for a later eligible page. No historical purchases were replayed.
+
 ## December 25, 2026 · Cover delivery on mobile
 
 Ajmal authorized 480 and 960 px WebP copies on private storage for existing and new covers. The original remains the source for reels, downloads and social metadata. Card delivery checks access before serving a copy or falling back to the original. Versioned public copies allow long browser caching. Private copies require revalidation. The scheduled covers:cards command repairs missing sizes slowly outside the generation queues with a disk reserve. My Clips and Discover defer offscreen images and media. Discover loads card assets in one query per page.

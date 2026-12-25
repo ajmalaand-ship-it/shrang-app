@@ -102,6 +102,70 @@
         };
     }
 
+    // HTML polling and automatic Studio/Create returns must not consume orders.
+    const pendingPurchase = events.some(item => item.event === 'purchase_pending');
+    events = events.filter(item => item.event !== 'purchase_pending');
+    const ready = new Set();
+    const busy = new Set();
+    const dispatched = new Set();
+    let visiblePage = false;
+    async function orderRequest(channel, ack) {
+        const response = await fetch('/account/order-events', {
+            method: 'POST', credentials: 'same-origin', redirect: 'error', cache: 'no-store',
+            keepalive: !!ack,
+            headers: {'Content-Type': 'application/json', Accept: 'application/json',
+                'X-CSRF-TOKEN': d.querySelector('meta[name="csrf-token"]').content},
+            body: JSON.stringify({channel, ack})
+        });
+        if (!response.ok) throw new Error('Order event unavailable');
+        return response.json();
+    }
+    async function deliver(channel) {
+        if (!pendingPurchase || !visiblePage || !ready.has(channel) || busy.has(channel)
+            || d.visibilityState === 'hidden' || d.prerendering) return;
+        syncConsent();
+        if (!allowed || config.internal) return;
+        busy.add(channel);
+        let retry;
+        try {
+            const result = await orderRequest(channel);
+            retry = result.retry;
+            syncConsent();
+            if (!allowed || !visiblePage || d.visibilityState === 'hidden') return;
+            for (const {value, currency, transaction_id} of result.events) {
+                const key = 'purchase.' + channel + '.' + transaction_id;
+                let queued = dispatched.has(key);
+                try { queued ||= sessionStorage.getItem(key) === '1'; } catch {}
+                if (queued) continue;
+                if (channel === 'google') {
+                    const purchase = {value, currency, transaction_id};
+                    gtag('event', 'purchase', purchase);
+                    if (config.purchase) gtag('event', 'conversion', {...purchase, send_to: config.purchase});
+                }
+                @if($pixelId !== '')
+                if (channel === 'meta') w.fbq('track', 'Purchase', {value, currency}, {eventID: transaction_id});
+                @endif
+                dispatched.add(key);
+                try { sessionStorage.setItem(key, '1'); } catch {}
+            }
+            if (result.batch) await orderRequest(channel, result.batch);
+        } catch {
+            retry = 31;
+        } finally {
+            busy.delete(channel);
+            if (retry && allowed && visiblePage) w.setTimeout(() => deliver(channel), retry * 1000);
+        }
+    }
+    function tagReady(channel) {
+        ready.add(channel);
+        deliver(channel);
+    }
+    if (pendingPurchase) {
+        w.addEventListener('pageshow', () => { visiblePage = true; ready.forEach(deliver); });
+        w.addEventListener('pagehide', () => { visiblePage = false; });
+        d.addEventListener('visibilitychange', () => ready.forEach(deliver));
+    }
+
     gtag('consent', 'default', signals(consent.default));
     gtag('set', 'ads_data_redaction', true);
     if (consent.choice) gtag('consent', 'update', signals(consent.choice));
@@ -121,6 +185,7 @@
         loaded = true;
         dataLayer.push({'gtm.start': Date.now(), event: 'gtm.js'});
         const tag = d.createElement('script');
+        tag.onload = () => tagReady('google');
         tag.async = true;
         tag.referrerPolicy = 'no-referrer';
         tag.src = 'https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(config.container);
@@ -139,12 +204,14 @@
             queue.version = '2.0';
             queue.queue = [];
             const pixel = d.createElement('script');
+            pixel.onload = () => tagReady('meta');
             pixel.async = true;
             pixel.referrerPolicy = 'no-referrer';
             pixel.src = 'https://connect.facebook.net/en_US/fbevents.js';
             d.head.appendChild(pixel);
         }
         const fbq = w.fbq;
+        if (fbq.callMethod) tagReady('meta');
         fbq('set', 'autoConfig', false, pixelId);
         fbq('init', pixelId);
         fbq('track', 'PageView');

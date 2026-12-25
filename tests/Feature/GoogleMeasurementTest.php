@@ -77,6 +77,7 @@ final class GoogleMeasurementTest extends TestCase
         $this->mock(TurnstileVerifier::class)->shouldReceive('passes')->andReturnTrue();
         app(LanguageService::class)->setInterfaceEnabled('ar', true);
         $package = CreditPackage::create(['name' => 'Measurement fixture', 'credits' => 10, 'price_cents' => 525, 'currency' => 'USD', 'is_active' => true]);
+        config(['analytics.meta_pixel_id' => '123456789']);
         if (getenv('SHRANG_MEASUREMENT_BROWSER') === '1') {
             $this->runMeasurementBrowser($package);
             return;
@@ -107,10 +108,86 @@ final class GoogleMeasurementTest extends TestCase
                 ->assertOk();
         }
         $this->assertSame('paid', $order->fresh()->status);
-        $this->get('/create')->assertOk()->assertSee('\u0022event\u0022:\u0022purchase\u0022', false)->assertSee('5.25', false)
-            ->assertSee($order->id, false)->assertSee('USD', false);
-        $this->get('/create')->assertOk()->assertDontSee('\u0022event\u0022:\u0022purchase\u0022', false)->assertDontSee($order->id, false);
+        $this->get('/create')->assertOk()->assertSee('purchase_pending')->assertDontSee($order->id, false);
+        $this->get('/create')->assertOk()->assertDontSee($order->id, false);
+        $claim = $this->postJson('/account/order-events', ['channel' => 'google'])->assertOk();
+        $claim->assertJsonPath('events', [['value' => 5.25, 'currency' => 'USD', 'transaction_id' => $order->id]]);
+        $this->postJson('/account/order-events', ['channel' => 'google', 'ack' => $claim->json('batch')])->assertOk();
+        $this->postJson('/account/order-events', ['channel' => 'google'])->assertJsonPath('events', []);
+        $this->get('/create')->assertOk()->assertDontSee($order->id, false);
         Http::assertNothingSent();
+    }
+
+    public function test_late_apple_pay_webhook_survives_polling_and_dispatches_once_per_tag(): void
+    {
+        config(['analytics.meta_pixel_id' => '123456789']);
+        $buyer = User::factory()->create(['is_active' => true, 'song_language' => 'en']);
+        $this->actingAs($buyer)->withCredentials()->withUnencryptedCookie(GoogleMeasurement::CONSENT_COOKIE, 'granted');
+        $order = $this->pendingOrder($buyer);
+        $return = route('credits', ['success' => 1, 'order' => $order->id]);
+        $this->get($return)->assertOk()->assertSee('data-checkout-status="pending"', false);
+        $this->postJson('/account/order-events', ['channel' => 'meta'])->assertJsonPath('events', []);
+
+        $action = app(\App\Actions\TopUpCreditsAction::class);
+        $action->execute($order->stripe_payment_intent_id, fromStripeWebhook: true);
+        $action->execute($order->stripe_payment_intent_id, fromStripeWebhook: true);
+        $this->get($return, ['Sec-Fetch-Dest' => 'empty'])->assertOk()->assertSee('data-checkout-status="confirmed"', false);
+        $this->get('/create')->assertOk()->assertDontSee($order->id, false);
+        $this->assertTrue((bool) $order->fresh()->google_purchase_pending);
+        $this->withUnencryptedCookie(GoogleMeasurement::CONSENT_COOKIE, 'denied')
+            ->postJson('/account/order-events', ['channel' => 'meta'])->assertForbidden();
+        $this->withUnencryptedCookie(GoogleMeasurement::CONSENT_COOKIE, 'granted');
+        $this->actingAs(User::factory()->create(['is_active' => true, 'song_language' => 'en']))->postJson('/account/order-events', ['channel' => 'meta'])
+            ->assertOk()->assertJsonPath('events', []);
+        $this->actingAs($buyer);
+        foreach (['meta', 'google'] as $channel) {
+            $payload = compact('channel');
+            $claim = $this->postJson('/account/order-events', $payload)->assertOk();
+            $claim->assertJsonPath('events', [['value' => 5.25, 'currency' => 'USD', 'transaction_id' => $order->id]]);
+            $this->postJson('/account/order-events', $payload)->assertJsonPath('events', []);
+            $this->postJson('/account/order-events', $payload + ['ack' => $claim->json('batch')])->assertOk();
+            $this->travel(31)->seconds();
+            $this->get($return)->assertOk();
+            $this->postJson('/account/order-events', $payload)->assertJsonPath('events', []);
+        }
+        $this->assertFalse((bool) $order->fresh()->google_purchase_pending);
+        $this->assertSame(['payment_method' => 'apple_pay'], $order->fresh()->stripe_response);
+        Http::assertNothingSent();
+    }
+
+    public function test_old_unpaid_and_refunded_orders_never_dispatch_and_lost_claims_recover(): void
+    {
+        $buyer = User::factory()->create(['is_active' => true, 'song_language' => 'en']);
+        $this->actingAs($buyer)->withCredentials()->withUnencryptedCookie(GoogleMeasurement::CONSENT_COOKIE, 'granted');
+        $old = $this->pendingOrder($buyer);
+        $old->forceFill(['status' => 'paid', 'paid_at' => now()->subDay(), 'google_purchase_pending' => true])->save();
+        $this->pendingOrder($buyer);
+        $payload = ['channel' => 'google'];
+        foreach ([['status' => 'refunded'], ['refund_status' => 'refunded'], ['refunded_at' => now()], ['refund_amount_cents' => 1]] as $change) {
+            $order = $this->pendingOrder($buyer);
+            app(\App\Actions\TopUpCreditsAction::class)->execute($order->stripe_payment_intent_id, fromStripeWebhook: true);
+            $order->refresh()->update($change);
+        }
+        $this->postJson('/account/order-events', $payload)->assertOk()->assertJsonPath('events', []);
+        $good = $this->pendingOrder($buyer);
+        app(\App\Actions\TopUpCreditsAction::class)->execute($good->stripe_payment_intent_id, fromStripeWebhook: true);
+        $first = $this->postJson('/account/order-events', $payload)->assertJsonPath('events.0.transaction_id', $good->id);
+        $this->travel(31)->seconds();
+        $second = $this->postJson('/account/order-events', $payload)->assertJsonPath('events.0.transaction_id', $good->id);
+        $this->postJson('/account/order-events', $payload + ['ack' => $first->json('batch')]);
+        $this->assertTrue((bool) $good->fresh()->google_purchase_pending);
+        $this->postJson('/account/order-events', $payload + ['ack' => $second->json('batch')]);
+        $this->assertFalse((bool) $good->fresh()->google_purchase_pending);
+        Http::assertNothingSent();
+    }
+
+    private function pendingOrder(User $buyer): PaymentOrder
+    {
+        return PaymentOrder::create([
+            'user_id' => $buyer->id, 'status' => 'pending', 'amount_cents' => 525,
+            'currency' => 'USD', 'purchased_credits' => 10, 'stripe_response' => ['payment_method' => 'apple_pay'],
+            'stripe_payment_intent_id' => 'pi_test_'.\Illuminate\Support\Str::uuid(),
+        ]);
     }
 
     public function test_email_signup_with_verification_claims_once_before_the_language_screen(): void
