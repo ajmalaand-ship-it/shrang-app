@@ -624,6 +624,29 @@ final class SongShape
         return implode("\n\n", $sections);
     }
 
+    public static function arrange(string $sourceLyrics, string $lyrics, string $language, string $styleKey,
+        int $seconds, ?string $ghazalStyle, AdminSettingsService $settings): array
+    {
+        $social = null;
+        $ghazal = $ghazalStyle !== null;
+        $chaharpareh = self::isChaharpareh($styleKey, $language);
+        if ($styleKey === 'recitation') {
+            $lyrics = SongShape::numberedVerses($lyrics, byStanza: true);
+        } elseif (\App\Services\PromptService::usesFreeArrangement($language, $styleKey)) {
+            $lyrics = SongShape::numberedVerses($lyrics);
+        } elseif ($chaharpareh) {
+            $social = SongShape::chaharpareh($lyrics, $seconds);
+            $lyrics = $social['lyrics'];
+        } elseif (in_array($seconds, [30, 60], true)) {
+            $social = SongShape::social($sourceLyrics, $lyrics, $language, $seconds, $settings->lyricWordLimits()[$seconds], $ghazal);
+            $lyrics = $social['lyrics'];
+        } elseif ($ghazal) {
+            $lyrics = SongShape::ghazal($lyrics, $language, $ghazalStyle, $sourceLyrics, $settings->ghazalLimits());
+        }
+
+        return [$lyrics, $social];
+    }
+
     public static function numberedVerses(string $lyrics, bool $byStanza = false): string
     {
         if ($byStanza) {

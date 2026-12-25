@@ -279,20 +279,8 @@ class GenerateSongJob implements ShouldQueue
                     $providerParams['lyrics'] = $social['lyrics'];
                     $prompt = PashtoPrompt::build($social['lyrics'], $seconds, $style, $voice, $promptService->songIntro($seconds, $ghazal, $pashtoStyle), $creativeDirection, $ghazal, $pashtoStyle, SongShape::authored($sourceLyrics));
                 } else {
-                    if ($styleKey === 'recitation') {
-                        $providerParams['lyrics'] = SongShape::numberedVerses($providerParams['lyrics'], byStanza: true);
-                    } elseif (PromptService::usesFreeArrangement($language, $styleKey)) {
-                        $providerParams['lyrics'] = SongShape::numberedVerses($providerParams['lyrics']);
-                    } elseif ($chaharpareh) {
-                        $social = SongShape::chaharpareh($providerParams['lyrics'], $mode['duration_seconds']);
-                        $providerParams['lyrics'] = $social['lyrics'];
-                    } elseif (in_array($mode['duration_seconds'], [30, 60], true)) {
-                        $seconds = $mode['duration_seconds'];
-                        $social = SongShape::social($sourceLyrics, $providerParams['lyrics'], $language, $seconds, $settings->lyricWordLimits()[$seconds], $ghazal);
-                        $providerParams['lyrics'] = $social['lyrics'];
-                    } elseif ($ghazal) {
-                        $providerParams['lyrics'] = SongShape::ghazal($providerParams['lyrics'], $language, $ghazalStyle, $sourceLyrics, $settings->ghazalLimits());
-                    }
+                    [$providerParams['lyrics'], $social] = SongShape::arrange($sourceLyrics, $providerParams['lyrics'],
+                        $language, $styleKey, $mode['duration_seconds'], $ghazalStyle, $settings);
                     $prompt = $promptService->buildSongPrompt($providerParams);
                 }
             }

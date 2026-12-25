@@ -151,6 +151,11 @@ final class MusicLab
 
             return $song;
         }
+        return $this->storeRecording($song, $result);
+    }
+
+    public function storeRecording(MusicLabSong $song, array $result): MusicLabSong
+    {
         $disk = Storage::disk(config('media.private_disk'));
         $path = 'admin/music-lab/'.$song->id.'.mp3';
         try {
@@ -164,7 +169,7 @@ final class MusicLab
             ]);
         } catch (Throwable) {
             if ($song->refresh()->status !== 'ready') {
-                MusicLabFailure::record($song, ['reason' => 'audio', 'fields' => ['HTTP' => $result['http_status']]]);
+                MusicLabFailure::record($song, ['reason' => 'audio', 'fields' => ['HTTP' => $result['http_status'] ?? 200]]);
                 $disk->delete($path);
                 $song->update(['status' => 'failed']);
             }

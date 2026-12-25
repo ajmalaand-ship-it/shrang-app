@@ -38,6 +38,11 @@ class LyriaProvider implements AIProviderInterface
             (int) ($params['provider_retry_number'] ?? 1), $params['pashto_fallback'] ?? false);
     }
 
+    public function laboratory(\App\Models\MusicLabSong $song, string $model, string $input): array
+    {
+        return $this->callApi('developer_interactions', $model, $input, $song->seconds, $song->id, 'song', 1);
+    }
+
     public function generateBed(array $params): array
     {
         $mode = $this->resolveMode('lyria_bed_mode', 'dev_pro_180');

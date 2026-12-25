@@ -238,6 +238,14 @@ class PromptService
         ],
     ];
 
+    public function createChoices(string $language): array
+    {
+        $labels = config('song-style-labels');
+
+        return $language === 'ps' ? $this->pashtoOptions(forCreate: true)
+            : array_map(fn ($label) => __($labels[$label]), $this->getStylesForLanguage($language));
+    }
+
     public function getStylesForLanguage(string $language): array
     {
         if (in_array($language, ['de', 'fr', 'ja', 'ko'], true)) {

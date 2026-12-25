@@ -48,35 +48,7 @@ form.lab-stack:not(:has(option[value="ps"]:checked)) [data-lab-group="ps"]{displ
             <a class="sh-btn sh-btn--ghost" href="{{ $links[$section] }}">{{ __('music_lab.cancel') }}</a>
         </form>
     @elseif($section === 'lab_new')
-        <form method="post" action="{{ route('admin.music-lab.review') }}" class="lab-stack">
-            @csrf
-            <input type="hidden" name="submission" value="{{ Str::uuid() }}">
-            <label>{{ __('music_lab.title') }}<input class="sh-input" name="title" dir="auto" maxlength="120" required value="{{ old('title') }}"></label>
-            <div class="lab-grid">
-                <label>{{ __('music_lab.language') }}<select class="sh-input" name="language">
-                    @foreach(\App\Services\AI\ElevenLabsHelper::LAB_LANGUAGES as $code => $name)
-                        <option value="{{ $code }}" @selected(old('language', 'ps') === $code)>{{ $name }}</option>
-                    @endforeach
-                </select></label>
-                <label>{{ __('music_lab.provider') }}<select class="sh-input" name="provider"><option value="elevenlabs">ElevenLabs</option></select></label>
-                <label>{{ __('music_lab.length') }}
-                    <select class="sh-input" name="seconds">
-                        @foreach(\App\Services\AI\ElevenLabsHelper::DURATIONS as $seconds)
-                            <option value="{{ $seconds }}" @selected(old('seconds', 60) == $seconds)>{{ $seconds >= 300 ? __('music_lab.'.($seconds === 360 ? 'six' : 'five')) : __('music_lab.seconds', ['count' => $seconds]) }}</option>
-                        @endforeach
-                    </select>
-                </label>
-            </div>
-            <label>{{ __('music_lab.lyrics') }}<textarea rows="8" name="lyrics" maxlength="12000" class="sh-input" style="height:auto;line-height:1.9" dir="auto" required>{{ old('lyrics') }}</textarea></label>
-            <fieldset>
-                <legend>{{ __('music_lab.options') }}</legend>
-                @foreach(array_unique([...\App\Services\AI\ElevenLabsHelper::OPTIONS, ...\App\Services\AI\ElevenLabsHelper::POP_OPTIONS]) as $key)
-                    <label class="lab-toggle" @if(!in_array($key, ['sections', 'adherence'], true)) data-lab-group="{{ $key === 'modern_pop' ? 'pop' : 'ps' }}" @endif><input type="checkbox" name="helpers[]" value="{{ $key }}" @checked((!old('submission') && !in_array($key, ['harakat', 'modern_pop'], true)) || in_array($key, (array) old('helpers', []), true))>{{ __('music_lab.'.$key) }}</label>
-                @endforeach
-                <small data-lab-group="ps" class="sh-text-muted">{{ __('music_lab.plain') }}</small>
-            </fieldset>
-            <button class="sh-btn sh-btn--primary">{{ __('music_lab.make') }}</button>
-        </form>
+        @include('pages.admin.lab-trial')
     @else
         @isset($detail)<a href="{{ $links['lab_library'] }}">{{ __('music_lab.back') }}</a>@endisset
         @forelse($songs as $song)

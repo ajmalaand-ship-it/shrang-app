@@ -32,7 +32,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo([\App\Services\InterfaceLinks::class, 'guestDestination']);
         $middleware->trimStrings(except: [
             fn (\Illuminate\Http\Request $request) =>
-                ($request->isMethod('POST') && $request->is('admin/music-lab/review') && $request->input('provider') === 'gemini_tts')
+                $request->is('admin/music-lab/lyria/*')
+                || ($request->isMethod('POST') && $request->is('admin/music-lab/review') && $request->input('provider') === 'gemini_tts')
                 || ($request->isMethod('POST') && $request->is('admin/pashto-pronunciation/preview', 'admin/pashto-pronunciation/words', 'admin/dari-pronunciation/preview', 'admin/dari-pronunciation/words'))
                 || ($request->isMethod('PUT') && $request->is('admin/pashto-pronunciation/words/*', 'admin/dari-pronunciation/words/*')),
         ]);

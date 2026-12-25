@@ -119,4 +119,111 @@ final class ListeningTest extends TestCase
         $this->actingAs($other)->get($url)->assertDontSee('Lyria 3.5')->assertDontSee('Clear');
         Http::assertNothingSent();
     }
+
+    private function trialInput(): array
+    {
+        return ['poem'=>"  one\ntwo\nthree\nfour  ", 'language'=>'ps', 'voice'=>'male', 'style'=>'modern_emotional',
+            'seconds'=>60, 'marks'=>false, 'system'=>false];
+    }
+
+    public function test_lab_switches_and_language_availability(): void
+    {
+        $this->actingAs(User::factory()->create(['role'=>'admin','is_active'=>true]));
+        $url = '/admin/music-lab/lyria/prepare';
+        Http::fake(['*/v1/responses' => function ($request) {
+            $marked = str_replace('کتاب', 'کِتاب', $request['input']);
+            return Http::response(['output'=>[['content'=>[['text'=>json_encode(['marked_lyrics'=>$marked])]]]]]);
+        }]);
+        $this->postJson($url, ['style'=>'', 'seconds'=>300,'voice'=>'no_preference','poem'=>"one\ntwo\nthree\nfour"]+$this->trialInput())
+            ->assertOk()->assertJsonPath('words',"one\ntwo\nthree\nfour");
+        $input = ['poem'=>"کتاب کتاب\nکتاب کتاب"] + $this->trialInput();
+        foreach ([false,true] as $marks) {
+            foreach ([false,true] as $system) {
+                $body = compact('marks','system') + $input;
+                $before = Http::recorded()->count();
+                $result = $this->postJson($url,$body)->assertOk()->assertJsonStructure(['words','music','ticket','left','repeated']);
+                if (!$marks) {
+                    self::assertSame($before, Http::recorded()->count());
+                } else {
+                    self::assertGreaterThan($before, Http::recorded()->count());
+                }
+                if (!$marks && !$system) {
+                    self::assertSame($input['poem'], $result->json('words'));
+                }
+                if ($marks && !$system) {
+                    self::assertStringContainsString('کِتاب',$result->json('words'));
+                }
+            }
+        }
+        $prompts = app(\App\Services\PromptService::class);
+        foreach (['fa_ir','fa_af','en'] as $language) {
+            $style = array_key_first($prompts->createChoices($language));
+            $body = compact('language','style') + $input;
+            $this->postJson($url,['system'=>true]+$body)->assertStatus($language==='fa_af'?200:422);
+            $this->postJson($url,['marks'=>true]+$body)->assertStatus($language==='en'?422:200);
+        }
+        Http::assertSent(fn ($request) => str_contains($request['instructions'] ?? '', 'Tehran'));
+        self::assertSame(0, MusicLabSong::count());
+    }
+
+    public function test_lab_exact_pair_replay_private_audio_ratings_and_deletion(): void
+    {
+        $url = '/admin/music-lab/lyria';
+        $admin = User::factory()->create(['role'=>'admin','is_active'=>true]);
+        $member = User::factory()->create(['role'=>'user','is_active'=>true]);
+        $this->actingAs($member)->postJson("$url/prepare")->assertForbidden();
+        $this->postJson("$url/make")->assertForbidden();
+        $input = $this->trialInput();
+        $prepared = $this->actingAs($admin)->postJson("$url/prepare",$input)->assertOk();
+        self::assertSame($input['poem'],$prepared->json('words'));
+        Http::assertNothingSent();
+        $this->mock(\App\Services\AudioValidationService::class, function ($mock) {
+            $mock->makePartial()->shouldReceive('probeMp3')->twice()->andReturn(['duration_seconds'=>61.4]);
+        });
+        Http::fake([self::URL=>Http::response(['id'=>'private-handle','steps'=>[['type'=>'model_output','content'=>[
+            ['type'=>'text','text'=>'private-plan'],['type'=>'audio','data'=>base64_encode(str_repeat('z',4096))],
+        ]]]])]);
+        $payload = ['ticket'=>$prepared->json('ticket'),'words'=>"  [Intro]\n\nEdited  \n",'music'=>"  New  \n",'choice'=>'both'];
+        $this->post("$url/make",$payload)->assertRedirect();
+        $this->post("$url/make",$payload)->assertRedirect();
+        self::assertSame(2,MusicLabSong::count());
+        Http::assertSentCount(2);
+        foreach (['lyria-3.5','lyria-4'] as $model) {
+            Http::assertSent(fn ($r) => $r['model']===$model && $r['input']===$payload['music']."\n\nLyrics:\n".$payload['words']);
+        }
+        $song = MusicLabSong::all()->first(fn ($s) => $s->trial()['model']==='lyria-4');
+        self::assertSame('ready',$song->status);
+        self::assertSame('private-handle',\Illuminate\Support\Facades\Crypt::decrypt($song->trial()['edit'])['id']);
+        $this->get('/admin/music-lab?again='.$song->id)->assertOk()->assertSee('Edited')->assertDontSee('private-handle')->assertDontSee('private-plan');
+        $audio = route('admin.music-lab.audio',$song);
+        $this->actingAs($member)->get($audio)->assertForbidden();
+        $this->delete("$url/$song->id")->assertForbidden();
+        $this->actingAs($admin)->get($audio)->assertOk();
+        $this->post("$url/$song->id/save",['words'=>5,'sound'=>3,'note'=>'ok'])->assertRedirect();
+        self::assertSame('ok',$song->refresh()->trial()['ratings']['note']);
+        $this->delete("$url/$song->id")->assertRedirect();
+        $this->get($audio)->assertNotFound();
+        $this->post("$url/make",$payload)->assertRedirect();
+        Http::assertSentCount(2);
+        self::assertSame(0,\App\Models\Clip::count());
+        self::assertSame(0,\App\Models\GenerationJob::count());
+    }
+
+    public function test_lab_model_limits_and_failure_without_fallback(): void
+    {
+        $url = '/admin/music-lab/lyria';
+        $this->actingAs(User::factory()->create(['role'=>'admin','is_active'=>true]));
+        Http::fake([self::URL => Http::response(['steps'=>[]])]);
+        foreach ([30=>'lyria-3.5',300=>'lyria-4'] as $seconds=>$valid) {
+            $preview = $this->postJson("$url/prepare",compact('seconds')+$this->trialInput())->assertOk();
+            $payload = $preview->json();
+            foreach (array_diff(['both','lyria-3.5','lyria-4'],[$valid]) as $choice) {
+                $this->postJson("$url/make",compact('choice')+$payload)->assertUnprocessable();
+            }
+            $this->post("$url/make",['choice'=>$valid]+$payload)->assertRedirect();
+        }
+        Http::assertSentCount(2);
+        self::assertSame(2,MusicLabSong::whereStatus('failed')->count());
+        $this->get('/admin/music-lab')->assertSee(__('trial.empty'));
+    }
 }

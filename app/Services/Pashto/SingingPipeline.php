@@ -28,7 +28,7 @@ final class SingingPipeline
             && ($language === 'ps' || $admin || $settings['audience'] === 'all');
     }
 
-    public function prepare(string $original, int $seconds, string $style, ?string $voice, array $context, bool $preview = false, string $language = 'ps', bool $ghazal = false, ?int $socialGuide = null, string $creativeDirection = '', ?PronunciationTrace $offline = null, ?string $styleKey = null, ?array $tappa = null, bool $enforceMinimum = false): array
+    public function prepare(string $original, int $seconds, string $style, ?string $voice, array $context, bool $preview = false, string $language = 'ps', bool $ghazal = false, ?int $socialGuide = null, string $creativeDirection = '', ?PronunciationTrace $offline = null, ?string $styleKey = null, ?array $tappa = null, bool $enforceMinimum = false, bool $mark = true): array
     {
         $dari = $language === 'fa_af';
         if (! $dari && SongShape::isTappa($styleKey)) {
@@ -74,10 +74,10 @@ final class SingingPipeline
         $readings = new LineReadings($tappa['input'] ?? $original, $language, $preview || $offline ? [] : $context,
             $controls, $dictionary, $entries, $choices);
         $deadline = hrtime(true) + Harakat::BUDGET_NS;
-        $providers = $offline ? [] : $this->settings->harakatProviders($language, true);
+        $providers = !$mark || $offline ? [] : $this->settings->harakatProviders($language, true);
         try {
             $pending = $readings->missing($clean);
-            $marking = trim($pending) === '' ? ['text'=>$clean, 'chunks'=>[], 'completeness'=>null, 'ai_harakat'=>[],
+            $marking = !$mark || trim($pending) === '' ? ['text'=>$clean, 'chunks'=>[], 'completeness'=>null, 'ai_harakat'=>[],
                 'rules_sent'=>[], 'letter_notes_sent'=>[], 'issues'=>[]] : $this->harakat->apply($pending, $context, $entries, $preview, $controls['rules'], $controls['sound_rows'] ?? $controls['sounds'], $language, $providers, ($extra['base']['enabled'] ?? false) ? $extra['base']['text'] : '', $safety, $offline,
                 $enforceMinimum ? $controls['harakat_minimum'] : null, $choices);
         } catch (\Throwable $error) {
@@ -161,7 +161,7 @@ final class SingingPipeline
             $initial = collect($marking['chunks'])->pluck('attempts')->collapse();
             // A backup that already took over should also finish the song.
             // Do not replay the whole input if both providers failed.
-            if (($used || $initial->isEmpty()) && trim($pending ?? $clean) !== '') {
+            if ($mark && ($used || $initial->isEmpty()) && trim($pending ?? $clean) !== '') {
                 if ($used && ! in_array($providers['main'] ?? null, $used, true)) {
                     unset($providers['main']);
                 }
@@ -192,6 +192,7 @@ final class SingingPipeline
 
         return [
             'original' => $original, 'lyrics' => $lyrics, 'line_readings' => $readings->snapshot,
+            ...(!empty($context['lab']) ? ['sung_lines' => $dari ? $lyrics : $letterText] : []),
             ...(isset($social) ? ['social_sections' => $social['sections']] : []),
             'prompt' => $dari ? $this->prompts->buildSongPrompt([
                 'language' => $language, 'lyrics' => $lyrics, 'style' => $style, 'voice' => $voice,

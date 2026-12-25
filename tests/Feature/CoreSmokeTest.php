@@ -203,7 +203,7 @@ class CoreSmokeTest extends TestCase
         config(['ai.elevenlabs.api_key' => 'fake', 'ai.pashto.openai_key' => 'fake',
             'ai.pashto.providers' => ['main' => 'openai', 'backup' => null]]);
         $owner = User::factory()->create(['role' => 'admin', 'is_active' => true]);
-        $this->actingAs($owner)->get('/admin/music-lab')->assertSee('Use harakat');
+        $this->actingAs($owner)->get('/admin/music-lab')->assertSee('Harakat');
         Http::fake([
             'https://api.openai.com/*' => fn ($request) => Http::response(['output' => [['content' => [
                 ['text' => json_encode(['marked_lyrics' => str_replace('شپه', 'شْپَه', $request['input'])])],
@@ -292,7 +292,7 @@ class CoreSmokeTest extends TestCase
         config(['ai.elevenlabs.api_key' => 'test-only']);
         $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => true]));
         $this->get('/admin/music-lab')->assertOk()->assertSee('Portuguese')->assertSee('Spanish')
-            ->assertSee('6 minutes')->assertSee('Modern pop arrangement for this language');
+            ->assertSee('5 minutes')->assertSee('Shrang pronunciation system');
         Http::fake(['https://api.elevenlabs.io/v1/music*' => Http::response(str_repeat('a', 2048), 200, ['Content-Type' => 'audio/mpeg'])]);
         $this->mock(\App\Services\AudioValidationService::class, function ($mock) {
             $mock->makePartial()->shouldReceive('probeMp3')->twice()->andReturn(['duration_seconds' => 360]);
@@ -334,7 +334,7 @@ class CoreSmokeTest extends TestCase
         $member = User::factory()->create(['role' => 'user', 'is_active' => true]);
         $this->actingAs($member)->get('/admin/music-lab')->assertForbidden();
         $this->post('/admin/music-lab/make')->assertForbidden();
-        $this->actingAs($owner)->get('/admin/music-lab')->assertOk()->assertSee('Make test song');
+        $this->actingAs($owner)->get('/admin/music-lab')->assertOk()->assertSee('Prepare text');
         $this->post('/admin/music-lab/make')->assertSessionHasErrors(['approval', 'confirm']);
         Http::assertNothingSent();
         Http::fake(['https://api.elevenlabs.io/v1/music*' => Http::response(str_repeat('a', 2048), 200, ['Content-Type' => 'audio/mpeg'])]);

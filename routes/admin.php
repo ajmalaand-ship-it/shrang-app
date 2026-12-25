@@ -38,6 +38,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
     Route::get('/narration', [\App\Http\Controllers\Admin\NarrationController::class, 'index'])->name('narration');
     Route::post('/narration', [\App\Http\Controllers\Admin\NarrationController::class, 'save'])->name('narration.save');
 
+    Route::controller(\App\Http\Controllers\Admin\LabTrialController::class)->prefix('music-lab/lyria')->name('lab-trial.')->group(function () {
+        Route::post('/prepare', 'prepare')->name('prepare');
+        Route::post('/make', 'make')->name('make');
+        Route::post('/{song}/save', 'save')->name('save');
+        Route::delete('/{song}', 'delete')->name('delete');
+    });
+
     Route::controller(MusicLabController::class)->prefix('music-lab')->name('music-lab.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/review', 'review')->name('review');

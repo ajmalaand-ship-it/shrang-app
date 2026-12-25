@@ -11,7 +11,6 @@
     $occasionMusic = app(\App\Services\SongOccasions::class);
     $occasionDirections = [];
     $v2Styles = [];
-    $styleLabels = config('song-style-labels');
     // Key descriptions by the song language and style, even when translated names coincide.
     $sentences = __('style_descriptions');
     $cardKeys = [
@@ -32,7 +31,7 @@
                 }
             }
         }
-        $v2Styles[$code] = $code === 'ps' ? app(\App\Services\PromptService::class)->pashtoOptions(forCreate: true) : array_map(fn ($label) => __($styleLabels[$label]), app(\App\Services\PromptService::class)->getStylesForLanguage($code));
+        $v2Styles[$code] = app(\App\Services\PromptService::class)->createChoices($code);
         foreach (array_keys($v2Styles[$code]) as $styleKey) {
             if ($styleKey === '') continue;
             $cardKey = $cardKeys[$code][$styleKey] ?? ($styleKey === 'rnb' ? 'r_b' : $styleKey);

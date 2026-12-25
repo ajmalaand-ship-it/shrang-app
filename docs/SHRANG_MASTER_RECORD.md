@@ -1,5 +1,11 @@
 # SHRANG MASTER RECORD
 
+## December 25, 2026 · Owner Lyria lab
+
+The owner authorized replacing the Admin Music lab “Make a test” form and one paid 60-second Lyria 4 recording with invented Pashto words, plus marking checks for Pashto, Dari and Iranian Farsi. Lyria 3.5 covers 30, 60 and 180 seconds. Lyria 4 covers 60, 180 and 300 seconds. Both uses one reviewed input. Five minutes uses the full-song arrangement and an extended duration instruction. Both pronunciation switches off keeps the literal poem, including any section labels the owner typed. Pashto and Dari support both switches. Iranian Farsi supports Tehran marking only. Other languages have neither switch available.
+
+The trial uses private encrypted Music lab rows, independent of clips, credits, generation jobs and reminders. It retains the request, ratings and returned Lyria 4 edit state until deletion. A spent submission key prevents replays after deletion. Existing library, listening and narration pages and ElevenLabs code remain. No member model or price change. Listening quality remains for the owner to judge.
+
 ## December 25, 2026 · Private Lyria 4 listening
 
 The owner authorized eight paid recordings and deployment of the Admin Music lab listening test. All eight returned audio without retries. The two Dari versions use the same prepared pronunciation and reveal their models after saving. Audio, scores and edit data remain private. The changed couplet uses seconds 91–108.5. The new backing needs an ear check for later timing drift. Listening and musical acceptance remain with the owner.

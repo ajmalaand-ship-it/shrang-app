@@ -31,7 +31,7 @@ final class MusicLabController extends Controller
             ]);
         }
 
-        return $this->page('lab_new');
+        return $this->page('lab_new', app(LabTrialController::class)->form($request));
     }
 
     private function songInput(Request $request): array
@@ -103,6 +103,7 @@ final class MusicLabController extends Controller
 
     public function audio(Request $request, MusicLabSong $song)
     {
+        abort_if($song->isLyriaTrial() && $song->admin_id !== $request->user()->id, 404);
         $disk = Storage::disk(config('media.private_disk'));
         abort_unless($song->status === 'ready' && $song->storage_key && $disk->exists($song->storage_key), 404);
 
