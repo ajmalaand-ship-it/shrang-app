@@ -10,7 +10,7 @@ use Symfony\Component\Process\Process;
 
 final class CardCover
 {
-    public const WIDTHS = [400, 800];
+    public const WIDTHS = [480, 960];
 
     public static function key(MediaAsset $asset, int $width): string
     {
@@ -26,20 +26,47 @@ final class CardCover
     {
         return MediaAsset::query()->where('type', 'cover_image')
             ->whereIn('storage_disk', [config('media.public_disk'), config('media.private_disk')])
-            ->where('lifecycle_status', 'ready')->where('is_primary', true)->where('is_temp', false)
-            ->whereHas('clip', fn ($q) => $q->publiclyAvailable());
+            ->whereIn('lifecycle_status', ['ready', 'retired'])->where('is_temp', false)
+            ->whereHas('clip', fn ($q) => $q->whereNull('file_expiry_started_at')->whereNull('files_expired_at'));
     }
 
     public static function url(MediaAsset $asset, int $width): string
     {
         return self::disk()->exists(self::key($asset, $width))
-            ? route('card.cover', [$asset->id, $width]) : $asset->delivery_url;
+            ? route('card.cover', [$asset->id, $width, 'v' => self::version($asset)]) : $asset->delivery_url;
+    }
+
+    public static function version(MediaAsset $asset): string
+    {
+        return substr(hash('sha256', 'revalidate-v1|'.$asset->storage_key.'|'.$asset->checksum_sha256), 0, 16);
+    }
+
+    public static function response(\Illuminate\Http\Request $request, string $key, bool $public): \Symfony\Component\HttpFoundation\BinaryFileResponse
+    {
+        $response = response()->file(self::disk()->path($key), [
+            'Content-Type' => 'image/webp',
+            'X-Content-Type-Options' => 'nosniff',
+            // Recheck visibility before reuse, even in a browser that saw the public version.
+            'CDN-Cache-Control' => 'no-store',
+            'Surrogate-Control' => 'no-store',
+            'Cache-Control' => $public ? 'public, max-age=31536000, s-maxage=0, no-cache, must-revalidate'
+                : 'private, no-cache, must-revalidate',
+        ]);
+        if (! $public) {
+            $response->setPrivate();
+            $response->headers->set('X-Robots-Tag', 'noindex');
+            $response->headers->set('Referrer-Policy', 'no-referrer');
+        }
+        $response->setAutoEtag();
+        $response->isNotModified($request);
+
+        return $response;
     }
 
     public static function forget(MediaAsset $asset): void
     {
         if ($asset->type === 'cover_image') {
-            self::disk()->delete(array_map(fn ($width) => self::key($asset, $width), self::WIDTHS));
+            self::disk()->delete(array_map(fn ($width) => self::key($asset, $width), [...self::WIDTHS, 400, 800]));
         }
     }
 
@@ -53,7 +80,7 @@ final class CardCover
     public function build(string $id): void
     {
         $asset = self::eligible()->find($id);
-        if (! $asset || ! app(DiscoverService::class)->canPlay($asset->clip)) {
+        if (! $asset) {
             return;
         }
         $source = Storage::disk($asset->storage_disk);
@@ -75,18 +102,28 @@ final class CardCover
                 continue;
             }
             // Decode outside the locks. Only a still raster frame is accepted.
-            $process = new Process(['/usr/bin/magick', '-limit', 'thread', '1', $format.':-[0]',
-                '-auto-orient', '-thumbnail', $width.'x>', '-strip', '-quality', '74', 'webp:-']);
-            $process->setInput($bytes)->setTimeout(15)->run();
-            $out = $process->getOutput();
-            if (! $process->isSuccessful() || (@getimagesizefromstring($out)[2] ?? null) !== IMAGETYPE_WEBP) {
-                throw new \RuntimeException('Card conversion failed');
+            $limit = $width === 480 ? 85000 : 215000;
+            foreach ([80, 70, 58, 42, 25] as $quality) {
+                $process = new Process(['/usr/bin/magick', '-limit', 'thread', '1', $format.':-[0]',
+                    '-auto-orient', '-thumbnail', $width.'x>', '-strip', '-quality', (string) $quality, 'webp:-']);
+                $process->setInput($bytes)->setTimeout(15)->run();
+                $out = $process->getOutput();
+                if (! $process->isSuccessful() || (@getimagesizefromstring($out)[2] ?? null) !== IMAGETYPE_WEBP) {
+                    throw new \RuntimeException('Card conversion failed');
+                }
+                if (strlen($out) <= $limit) {
+                    break;
+                }
+            }
+            if (strlen($out) > $limit) {
+                throw new \RuntimeException('Card exceeds size limit');
             }
             DB::transaction(function () use ($asset, $key, $out) {
-                $clip = Clip::query()->publiclyAvailable()->lockForUpdate()->find($asset->clip_id);
+                // Serialize the final write with the account deletion manifest and clip cleanup.
+                AccountWriteGuard::lock((string) $asset->user_id);
+                $clip = Clip::query()->lockForUpdate()->find($asset->clip_id);
                 $current = self::eligible()->lockForUpdate()->find($asset->id);
-                if ($clip && $current && $current->storage_key === $asset->storage_key
-                    && app(DiscoverService::class)->canPlay($clip)) {
+                if ($clip && $current && self::version($current) === self::version($asset)) {
                     self::disk()->put($key, $out);
                 }
             });

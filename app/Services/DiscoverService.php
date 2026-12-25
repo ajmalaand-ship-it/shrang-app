@@ -50,7 +50,10 @@ class DiscoverService
             default => $query->latest('clips.created_at'),
         };
 
-        return $query->orderBy('clips.id')->paginate(24);
+        return $query->with(['mediaAssets' => fn ($assets) => $assets
+            ->whereIn('type', ['cover_image', 'song_audio', 'bed_audio', 'reel_video'])
+            ->where('is_primary', true)->where('lifecycle_status', 'ready')])
+            ->orderBy('clips.id')->paginate(24);
     }
 
     private function catalog(bool $background = false): Builder

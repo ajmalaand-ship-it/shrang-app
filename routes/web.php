@@ -46,9 +46,10 @@ app()->booted(function (): void {
         ])
         ->where('path', '.+')
         ->name('media.delivery');
+    Route::get('/card-cover/{id}/{width}', [MediaDeliveryController::class, 'card'])
+        ->middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, StartSession::class])
+        ->whereUuid('id')->whereIn('width', ['400', '800', '480', '960'])->name('card.cover');
 });
-Route::get('/card-cover/{id}/{width}', [MediaDeliveryController::class, 'card'])
-    ->whereUuid('id')->whereIn('width', ['400', '800'])->name('card.cover');
 Route::get('/{verification}.txt', function (string $verification) {
     abort_unless(hash_equals(\App\Jobs\NotifyIndexNow::verification(), $verification), 404);
 

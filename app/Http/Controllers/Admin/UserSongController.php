@@ -236,7 +236,7 @@ final class UserSongController extends Controller
             'duration' => is_numeric($seconds) ? gmdate('i:s', (int) $seconds) : __('user_songs.unavailable'),
             'created' => $job->created_at?->diffForHumans(),
             'title' => $title !== '' ? mb_substr($title, 0, 200) : __('ui.media_display.untitled_clip'),
-            'cover' => $cover ? route('admin.user-songs.preview', ['job' => $job, ...($internal ? ['internal' => 1] : []), 'kind' => 'cover']) : null,
+            'cover' => $cover ? route('admin.user-songs.preview', ['job' => $job, ...($internal ? ['internal' => 1] : []), 'kind' => 'cover', 'v' => \App\Services\CardCover::version($cover)]) : null,
             'play' => $play ? route('admin.user-songs.preview', ['job' => $job, ...($internal ? ['internal' => 1] : []), 'kind' => 'play']) : null,
             'video' => $play?->type === 'reel_video',
             'reason' => __('user_songs.reasons.'.$reason),

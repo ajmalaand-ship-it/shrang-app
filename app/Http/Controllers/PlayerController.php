@@ -147,6 +147,8 @@ class PlayerController extends Controller
             }
         }
 
+        // Keep metadata and social images on the original.
+        $coverUrl = $coverAsset ? \App\Services\CardCover::url($coverAsset, 960) : null;
         $response = response()->view('pages.player.show', compact(
             'clip',
             'audioUrl',

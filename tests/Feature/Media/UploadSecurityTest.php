@@ -310,7 +310,12 @@ class UploadSecurityTest extends TestCase
         $primary = MediaAsset::where('is_primary', true)->firstOrFail();
         $this->assertSame($primary->storage_key, $clip->fresh()->cover_image_key);
         $this->assertSame([], Storage::disk('public')->allFiles());
-        $this->assertCount(3, Storage::disk('media_private')->allFiles());
+        $disk = Storage::disk('media_private');
+        $expected = MediaAsset::pluck('storage_key')->all();
+        foreach (\App\Services\CardCover::WIDTHS as $width) {
+            $expected[] = \App\Services\CardCover::key($primary, $width);
+        }
+        $this->assertEqualsCanonicalizing($expected, $disk->allFiles());
     }
 
     public function test_default_video_limit_is_200_mb_and_rejects_one_byte_more(): void

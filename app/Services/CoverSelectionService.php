@@ -113,7 +113,7 @@ final class CoverSelectionService
         $automaticPending = $awaitingAutomatic || $awaitingSelection || in_array($auto?->status, ['pending', 'running'], true);
         $active = $active || $automaticPending;
 
-        return ['current' => $current ? ['id' => $current->id, 'url' => $current->delivery_url, 'made_for_song' => (bool) ($current->metadata['cover_version'] ?? false)] : null,
+        return ['current' => $current ? ['id' => $current->id, 'url' => CardCover::url($current, 960), 'made_for_song' => (bool) ($current->metadata['cover_version'] ?? false)] : null,
             'candidate' => $candidate ? $this->version($clip, $candidate) : null,
             'versions' => $assets->map(fn ($a) => [...$this->version($clip, $a), 'selected' => (bool) $a->is_primary])->values()->all(),
             'automatic_pending' => $automaticPending,
@@ -123,6 +123,6 @@ final class CoverSelectionService
 
     private function version(Clip $clip, MediaAsset $asset): array
     {
-        return ['id' => $asset->id, 'preview_url' => route('studio.cover.preview',[$clip, $asset]), 'use_url' => route('studio.cover.use',[$clip, $asset]), 'keep_url' => route('studio.cover.keep',[$clip, $asset])];
+        return ['id' => $asset->id, 'preview_url' => route('studio.cover.preview', [$clip, $asset, 'width' => 480, 'v' => CardCover::version($asset)]), 'use_url' => route('studio.cover.use',[$clip, $asset]), 'keep_url' => route('studio.cover.keep',[$clip, $asset])];
     }
 }

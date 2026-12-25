@@ -1,5 +1,5 @@
 @php
-    $previewCover = $coverUrl ?? asset('images/default-reel-bg.png');
+    $previewCover = isset($coverAsset) ? \App\Services\CardCover::url($coverAsset, 480) : ($coverUrl ?? asset('images/default-reel-bg.png'));
     $previewLine = \App\Services\Reels\ReelTemplates::hasLyrics($clip, $audioAsset)
         ? (\App\Services\Reels\LyricTiming::lines(\App\Services\Reels\ClipLyricTiming::lyrics($clip))[0]['text'] ?? '') : '';
     $previewLang = str_replace('_', '-', $clip->language);
@@ -9,9 +9,9 @@
     <label class="sh-radio studio-reel-option" data-reel-template="{{ $template }}">
         <input type="radio" name="template" value="{{ $template }}" @checked(old('template', array_key_first($lyricTemplates)) === $template)>
         <span class="studio-reel-tile" aria-hidden="true">
-            <img class="studio-reel-tile__cover" src="{{ $previewCover }}" alt="" width="108" height="192" loading="lazy">
+            <img class="studio-reel-tile__cover" src="{{ $previewCover }}" @if(isset($coverAsset)) srcset="{{ $previewCover }} 480w, {{ $coverUrl }} 960w" sizes="108px" @endif alt="" width="108" height="192" loading="lazy">
             @if(in_array($template, ['full_picture', 'vinyl_spin', 'now_playing', 'photo_card'], true))
-                <img class="studio-reel-tile__art" src="{{ $previewCover }}" alt="" width="72" height="72" loading="lazy">
+                <img class="studio-reel-tile__art" src="{{ $previewCover }}" @if(isset($coverAsset)) srcset="{{ $previewCover }} 480w, {{ $coverUrl }} 960w" sizes="108px" @endif alt="" width="72" height="72" loading="lazy">
             @endif
             <span class="studio-reel-tile__text sh-song-text" lang="{{ $previewLang }}" dir="{{ $previewDirection }}">
                 <strong>{{ $displayTitle }}</strong>

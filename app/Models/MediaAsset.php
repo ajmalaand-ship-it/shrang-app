@@ -30,6 +30,19 @@ class MediaAsset extends Model
 
     protected static function booted(): void
     {
+        static::saved(function (self $asset) {
+            if ($asset->type === 'cover_image' && ($asset->wasRecentlyCreated || $asset->lifecycle_status === 'ready' &&
+                $asset->wasChanged(['is_primary', 'lifecycle_status', 'storage_key', 'checksum_sha256', 'is_temp']))) {
+                \Illuminate\Support\Facades\DB::afterCommit(function () use ($asset) {
+                    try {
+                        app(\App\Services\CardCover::class)->build($asset->id);
+                    } catch (\Throwable $error) {
+                        // The scheduled repair retries without failing a successful cover.
+                        report($error);
+                    }
+                });
+            }
+        });
         static::deleted(fn (self $asset) => \App\Services\CardCover::forget($asset));
         static::updated(function (self $asset) {
             if ($asset->wasChanged(['is_primary', 'lifecycle_status', 'storage_key', 'checksum_sha256', 'is_temp'])) {

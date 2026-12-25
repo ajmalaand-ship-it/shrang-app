@@ -151,14 +151,16 @@ class MediaDeliveryAuthorizationTest extends TestCase
             foreach ($cards::WIDTHS as $width) {
                 $url = $cards::url($asset, $width);
                 $this->assertStringContainsString('/card-cover/', $url);
-                $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/webp');
+                $response = $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/webp');
+                $this->assertTrue($response->baseResponse->headers->hasCacheControlDirective('public'));
+                $this->assertSame(31536000, (int) $response->baseResponse->headers->getCacheControlDirective('max-age'));
                 $this->assertFalse($disk->exists($cards::key($asset, $width)));
             }
             $this->assertSame($original, $disk->get($asset->storage_key));
             $this->get($asset->download_url)->assertOk()->assertHeader('Content-Type', 'image/png');
-            $cards::disk()->delete($cards::key($asset, 800));
+            $cards::disk()->delete($cards::key($asset, 960));
             $this->get($url)->assertRedirect($asset->delivery_url);
-            $this->assertSame($asset->delivery_url, $cards::url($asset, 800));
+            $this->assertSame($asset->delivery_url, $cards::url($asset, 960));
             $cards->build($asset->id);
             $clip = $asset->clip;
             match ($change) {
@@ -168,11 +170,62 @@ class MediaDeliveryAuthorizationTest extends TestCase
                 'expired' => $clip->forceFill(['file_expiry_started_at' => now()])->save(),
                 'song-deleted' => $clip->delete(),
             };
-            $cards->build($asset->id);
             foreach ($cards::WIDTHS as $width) {
-                $this->assertFalse($cards::disk()->exists($cards::key($asset, $width)));
+                $this->assertFalse($cards::disk()->exists($cards::key($asset, $width)), $change);
                 $this->get(route('card.cover', [$asset->id, $width]))->assertNotFound();
             }
+            $cards->build($asset->id);
+            $this->get($url)->assertNotFound();
+        }
+    }
+
+    public function test_private_card_checks_owner_revalidates_and_changes_with_cover(): void
+    {
+        [$asset, $owner] = $this->createMedia('private', 'ready', 'covers/private-version.png');
+        $disk = Storage::disk($asset->storage_disk);
+        $disk->put($asset->storage_key, file_get_contents(public_path('favicons/android-chrome-512x512.png')));
+        $asset->update(['type' => 'cover_image', 'mime_type' => 'image/png']);
+        $cards = app(\App\Services\CardCover::class);
+        $cards->build($asset->id);
+        $url = $cards::url($asset, 480);
+        $this->get($url)->assertNotFound();
+        $this->actingAs(User::factory()->create())->get($url)->assertNotFound();
+        $response = $this->actingAs($owner)->get($url)->assertOk()->assertHeader('Content-Type', 'image/webp');
+        $this->assertTrue($response->baseResponse->headers->hasCacheControlDirective('private'));
+        $this->get($url, ['If-None-Match' => $response->baseResponse->headers->get('ETag')])->assertStatus(304);
+        $asset->update(['checksum_sha256' => hash('sha256', 'replacement')]);
+        $this->assertStringContainsString("/card-cover/", $cards::url($asset, 480));
+        $this->assertNotSame($url, $cards::url($asset, 480));
+        $this->get($url)->assertRedirect($asset->delivery_url);
+    }
+
+    public function test_withdrawn_hidden_and_removed_cards_reject_direct_and_conditional_requests(): void
+    {
+        $cards = app(\App\Services\CardCover::class);
+        $other = User::factory()->create();
+        foreach (['private', 'hidden', 'removed'] as $action) {
+            [$asset] = $this->createMedia('public', 'ready', "covers/direct-$action.png");
+            Storage::disk($asset->storage_disk)->put($asset->storage_key, file_get_contents(public_path('favicons/android-chrome-512x512.png')));
+            $asset->update(['type' => 'cover_image', 'mime_type' => 'image/png']);
+            $cards->build($asset->id);
+            $url = $cards::url($asset, 480);
+            $this->assertStringContainsString('/card-cover/', $url);
+            $response = $this->get($url)->assertOk()->assertHeader('CDN-Cache-Control', 'no-store');
+            $headers = $response->baseResponse->headers;
+            $this->assertTrue($headers->hasCacheControlDirective('no-cache'));
+            $this->assertSame('0', (string) $headers->getCacheControlDirective('s-maxage'));
+            $conditional = ['If-None-Match' => $headers->get('ETag')];
+            $this->get($url, $conditional)->assertStatus(304);
+            match ($action) {
+                'private' => $asset->clip->update(['visibility' => 'private']),
+                'hidden' => $asset->clip->update(['moderation_status' => 'hidden']),
+                'removed' => $asset->clip->delete(),
+            };
+            $cards->build($asset->id);
+            $this->get($url, $conditional)->assertNotFound();
+            $this->actingAs($other)->get($url)->assertNotFound();
+            $this->get($url, $conditional)->assertNotFound();
+            auth()->logout();
         }
     }
 

@@ -83,9 +83,9 @@
         <div class="discover-grid">
             @foreach($clips as $clip)
             @php
-                $cover = $clip->mediaAssets()->where('type','cover_image')->where('is_primary',true)->where('lifecycle_status','ready')->first();
-                $audio = $clip->mediaAssets()->whereIn('type',['song_audio','bed_audio'])->where('is_primary',true)->where('lifecycle_status','ready')->first();
-                $reel  = $clip->mediaAssets()->where('type','reel_video')->where('is_primary',true)->where('lifecycle_status','ready')->first();
+                $cover = $clip->mediaAssets->firstWhere('type', 'cover_image');
+                $audio = $clip->mediaAssets->whereIn('type', ['song_audio', 'bed_audio'])->first();
+                $reel  = $clip->mediaAssets->firstWhere('type', 'reel_video');
                 $liked = in_array($clip->id, $likedIds);
                 $type  = $audio?->type === 'bed_audio' ? __('ui.product.background_music') : __('ui.media_display.song');
             @endphp
@@ -99,11 +99,12 @@
                 {{-- Cover --}}
                 <div class="discover-card__cover">
                     @if($cover)
-                        <img src="{{ \App\Services\CardCover::url($cover, 400) }}" srcset="{{ \App\Services\CardCover::url($cover, 400) }} 400w, {{ \App\Services\CardCover::url($cover, 800) }} 800w" sizes="(max-width: 600px) 85vw, 360px" loading="lazy" alt="{{ $clip->public_display_title }}" class="discover-card__cover-img">
+                        <x-card-cover :cover="$cover" :eager="$loop->index < 1" :alt="$clip->public_display_title"
+                            sizes="(max-width: 640px) 90vw, 300px" class="discover-card__cover-img" />
                     @endif
 
                     @if($reel)
-                        <video data-showcase-media class="discover-card__cover-reel" src="{{ $reel->delivery_url }}" muted loop playsinline preload="metadata" @if($cover) poster="{{ \App\Services\CardCover::url($cover, 400) }}" loading="lazy" @endif></video>
+                        <video data-showcase-media class="discover-card__cover-reel" data-src="{{ $reel->delivery_url }}" muted loop playsinline preload="none"></video>
                         <span class="discover-card__media-badge">{{ __('ui.player.badge_reel') }}</span>
                     @elseif(!$cover)
                         <div class="discover-card__cover-placeholder">

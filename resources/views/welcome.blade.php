@@ -54,10 +54,10 @@
                 <a href="{{ \App\Services\InterfaceLinks::route('player.show', $heroClip->slug) }}" aria-label="{{ __('ui.home.open_clip', ['title' => $heroClip->public_display_title]) }}">
                     <div class="home-hero__card-media">
                         @if($heroReel)
-                            <video id="hero-reel" class="home-hero__card-video" src="{{ $heroReel->delivery_url }}" autoplay muted loop playsinline preload="metadata" @if($heroCover) poster="{{ \App\Services\CardCover::url($heroCover, 400) }}" @endif></video>
+                            <video id="hero-reel" class="home-hero__card-video" src="{{ $heroReel->delivery_url }}" autoplay muted loop playsinline preload="metadata" @if($heroCover) poster="{{ \App\Services\CardCover::url($heroCover, 480) }}" @endif></video>
                             <span class="sh-badge sh-badge--reel home-hero__card-badge">{{ __('ui.home.badge_reel') }}</span>
                         @elseif($heroCover)
-                            <img src="{{ \App\Services\CardCover::url($heroCover, 400) }}" srcset="{{ \App\Services\CardCover::url($heroCover, 400) }} 400w, {{ \App\Services\CardCover::url($heroCover, 800) }} 800w" sizes="(max-width: 600px) 85vw, 360px" alt="{{ $heroClip->public_display_title }}" class="home-hero__card-video">
+                            <img src="{{ \App\Services\CardCover::url($heroCover, 480) }}" srcset="{{ \App\Services\CardCover::url($heroCover, 480) }} 480w, {{ \App\Services\CardCover::url($heroCover, 960) }} 960w" sizes="(max-width: 600px) 85vw, 360px" alt="{{ $heroClip->public_display_title }}" class="home-hero__card-video">
                             <span class="sh-badge sh-badge--lang home-hero__card-badge">{{ $languageName($heroClip->language) }}</span>
                         @else
                             <div class="home-featured__placeholder"><span>♪</span><small>{{ __('ui.home.brand') }}</small></div>
@@ -104,10 +104,10 @@
                     <article class="home-featured__card" data-showcase-card data-song-language="{{ $clip->language }}">
                         <div class="home-featured__cover">
                             @if($reel)
-                                <video class="home-featured__img" data-showcase-media data-src="{{ $reel->delivery_url }}" playsinline preload="none" @if($cover) poster="{{ \App\Services\CardCover::url($cover, 400) }}" loading="lazy" @endif></video>
+                                <video class="home-featured__img" data-showcase-media data-src="{{ $reel->delivery_url }}" playsinline preload="none" @if($cover) poster="{{ \App\Services\CardCover::url($cover, 480) }}" loading="lazy" @endif></video>
                             @else
                                 @if($cover)
-                                    <img src="{{ \App\Services\CardCover::url($cover, 400) }}" srcset="{{ \App\Services\CardCover::url($cover, 400) }} 400w, {{ \App\Services\CardCover::url($cover, 800) }} 800w" sizes="(max-width: 600px) 85vw, 360px" alt="{{ $clip->public_display_title }}" class="home-featured__img" loading="lazy">
+                                    <img src="{{ \App\Services\CardCover::url($cover, 480) }}" srcset="{{ \App\Services\CardCover::url($cover, 480) }} 480w, {{ \App\Services\CardCover::url($cover, 960) }} 960w" sizes="(max-width: 600px) 85vw, 360px" alt="{{ $clip->public_display_title }}" class="home-featured__img" loading="lazy">
                                 @else
                                     <div class="home-featured__placeholder"><span>♪</span><small>{{ __('ui.home.brand') }}</small></div>
                                 @endif

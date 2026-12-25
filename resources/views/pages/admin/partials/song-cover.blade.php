@@ -3,6 +3,6 @@
         <path d="M5 22v4m6-10v16m6-23v30m7-24v18m7-22v26m6-19v12m6-8v4"/>
     </svg>
     @if($card['cover'])
-        <img loading="lazy" src="{{ $card['cover'] }}" alt="" onerror="this.remove()">
+        <img loading="lazy" src="{{ $card['cover'] }}&amp;width=480" srcset="{{ $card['cover'] }}&amp;width=480 480w, {{ $card['cover'] }}&amp;width=960 960w" sizes="100px" alt="" onerror="this.remove()">
     @endif
 </div>

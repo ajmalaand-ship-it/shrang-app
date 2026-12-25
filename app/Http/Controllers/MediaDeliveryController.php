@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Middleware\EnsureEmailVerificationAccess;
 use App\Models\GenerationJob;
 use App\Models\MediaAsset;
+use App\Services\CardCover;
 use App\Services\UserSongFeed;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -31,19 +32,11 @@ class MediaDeliveryController extends Controller
         return $this->respond($request, $asset);
     }
 
-    public function card(string $id, int $width): Response
+    public function card(Request $request, string $id, int $width): Response
     {
-        $asset = \App\Services\CardCover::eligible()->findOrFail($id);
-        abort_unless(app(\App\Services\DiscoverService::class)->canPlay($asset->clip), 404);
-        abort_unless(Storage::disk($asset->storage_disk)->exists($asset->storage_key), 404);
-        $disk = \App\Services\CardCover::disk();
-        $key = \App\Services\CardCover::key($asset, $width);
-        if (! $disk->exists($key)) {
-            return redirect()->to($asset->delivery_url)->withHeaders(['Cache-Control' => 'private, no-store']);
-        }
+        $asset = CardCover::eligible()->where('is_primary', true)->where('lifecycle_status', 'ready')->findOrFail($id);
 
-        return response()->file($disk->path($key), ['Content-Type' => 'image/webp',
-            'X-Content-Type-Options' => 'nosniff'])->setPrivate()->setMaxAge(0)->setCache(['no_store' => true]);
+        return $this->respond($request, $asset, width: $width);
     }
 
     public function shared(): Response
@@ -74,7 +67,7 @@ class MediaDeliveryController extends Controller
         return $this->respond($request, $asset, preview: true);
     }
 
-    private function respond(Request $request, MediaAsset $asset, bool $preview = false): BinaryFileResponse|Response
+    private function respond(Request $request, MediaAsset $asset, bool $preview = false, ?int $width = null): BinaryFileResponse|Response
     {
         $storageKey = $this->normalizedStorageKey((string) $asset->storage_key);
         $clip = $asset->clip;
@@ -98,6 +91,20 @@ class MediaDeliveryController extends Controller
 
         $disk = Storage::disk($asset->storage_disk);
         abort_unless($disk->exists($storageKey), 404);
+
+        if ($preview && $asset->type === 'cover_image' && in_array($request->integer('width'), CardCover::WIDTHS, true)) {
+            $width = $request->integer('width');
+        }
+        if ($width && ! $download) {
+            $key = CardCover::key($asset, $width);
+            if (! CardCover::disk()->exists($key) || (! $preview && $request->query('v') !== CardCover::version($asset))) {
+                if (! $preview) {
+                    return redirect()->to($asset->delivery_url)->withHeaders(['Cache-Control' => 'private, no-store']);
+                }
+            } else {
+                return CardCover::response($request, $key, $isReadyPublic && ! $preview);
+            }
+        }
 
         $response = response()->file($disk->path($storageKey), [
             'Content-Type' => $asset->mime_type ?: 'application/octet-stream',

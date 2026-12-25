@@ -1,5 +1,11 @@
 # SHRANG MASTER RECORD
 
+## December 25, 2026 · Cover delivery on mobile
+
+Ajmal authorized 480 and 960 px WebP copies on private storage for existing and new covers. The original remains the source for reels, downloads and social metadata. Card delivery checks access before serving a copy or falling back to the original. Versioned public copies allow long browser caching. Private copies require revalidation. The scheduled covers:cards command repairs missing sizes slowly outside the generation queues with a disk reserve. My Clips and Discover defer offscreen images and media. Discover loads card assets in one query per page.
+
+The backfill completed with both sizes verified on all 1,597 eligible covers. The December 25 follow-up requires public cover copies to revalidate access on each reuse, with ETags for unchanged files and no storage at the CDN. Shared cache freshness is zero. The final copy write takes the existing account lock before the clip lock so a repair cannot bypass the deletion manifest. The original eight suite failures reproduced unchanged on 8cb450a0. Use the checkout owner and the default isolated localhost URL for Git history checks, file permissions and Admin link snapshots.
+
 ## December 24, 2026 · Pashto model rollout
 
 Ajmal chose the third Music lab sample. Admin → AI models → Music controls Lyria 4 for 60- and 180-second Pashto songs. Start with Admins only. Off restores Lyria 3.5. The 30-second clip route, other languages, narration, background music and lab routes stay unchanged. The approved Pop description applies only on Lyria 4. Preserve content refusals, the queue’s rate-limit retries, the original prepared lyrics and the single credit reservation. A technical failure can use one separately tracked Lyria 3.5 fallback. AI usage records $0.10 per Lyria 4 dispatch.

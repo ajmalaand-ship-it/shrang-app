@@ -69,22 +69,38 @@ Artisan::command('scheduler:health', function (\App\Services\ReminderHealth $hea
 });
 Schedule::command('reminders:queue')->hourly()->withoutOverlapping()->runInBackground();
 
-Artisan::command('covers:cards', function () {
-    $count = 0;
-    foreach (\App\Services\CardCover::eligible()->lazyById(100) as $asset) {
-        foreach (\App\Services\CardCover::WIDTHS as $width) {
-            if (! \App\Services\CardCover::disk()->exists(\App\Services\CardCover::key($asset, $width))) {
-                if (app(\App\Services\DiscoverService::class)->isInShowcase($asset->clip)) {
-                    \App\Jobs\BuildCardCover::dispatch($asset->id)->onConnection('redis')->onQueue('default')->delay(now()->addSeconds(2 * $count++));
-                }
-                break;
+Artisan::command('covers:cards', function (\App\Services\CardCover $cards) {
+    $count = $failed = 0;
+    $root = $cards::disk()->path('');
+    foreach ($cards::eligible()->lazyByIdDesc(100) as $asset) {
+        foreach ($cards::WIDTHS as $width) {
+            if ($cards::disk()->exists($cards::key($asset, $width))) {
+                continue;
             }
+            if (disk_free_space($root) < 5 * 1024 ** 3) {
+                $this->error('Insufficient space for cover copies.');
+                return 1;
+            }
+            try {
+                $cards->build($asset->id);
+                foreach ($cards::WIDTHS as $size) {
+                    if (! $cards::disk()->exists($cards::key($asset, $size))) {
+                        throw new \RuntimeException('Missing copy');
+                    }
+                }
+                $count++;
+            } catch (\Throwable) {
+                $failed++;
+            }
+            usleep(350000);
+            break;
         }
     }
-    $this->info("Scheduled $count card covers");
-})->purpose('Queue missing public cover sizes at two-second intervals');
+    $this->info("Built $count cover pairs, $failed unavailable");
+    return $failed ? 1 : 0;
+})->purpose('Build missing cover sizes slowly outside generation queues');
 
-Schedule::command('covers:cards')->everyThirtyMinutes()->withoutOverlapping();
+Schedule::command('covers:cards')->everyThirtyMinutes()->withoutOverlapping()->runInBackground();
 
 if (app()->environment('production') && config('services.stripe.adjustments_since') === null) {
     $activation = app(\App\Services\OwnerAlertState::class)->read('stripe-adjustments.json');

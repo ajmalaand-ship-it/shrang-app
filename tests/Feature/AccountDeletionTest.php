@@ -88,6 +88,47 @@ class AccountDeletionTest extends TestCase
         }
     }
 
+    public function test_account_and_clip_deletion_remove_originals_and_both_private_cover_sizes(): void
+    {
+        $user = $this->user();
+        $cards = app(\App\Services\CardCover::class);
+        foreach (['clip', 'account'] as $action) {
+            $clip = $this->clip($user);
+            $cover = $this->media($user, $clip);
+            Storage::disk('public')->put($cover->storage_key, file_get_contents(public_path('favicons/android-chrome-512x512.png')));
+            $cards->build($cover->id);
+            foreach ([480, 960] as $width) {
+                $cards::disk()->assertExists($cards::key($cover, $width));
+            }
+            if ($action === 'clip') {
+                $this->actingAs($user)->delete(route('studio.delete', $clip))->assertRedirect(route('dashboard'));
+                $this->assertNotNull($user->fresh());
+            } else {
+                $this->assertSame('complete', $this->service()->delete($user));
+                $this->assertNull($user->fresh());
+            }
+            $cards->build($cover->id);
+            $this->assertNull($clip->fresh());
+            $this->assertNull($cover->fresh());
+            $this->assertSame([], Storage::disk('public')->allFiles());
+            $this->assertSame([], $cards::disk()->allFiles());
+        }
+    }
+
+    public function test_cover_repair_cannot_write_after_account_deletion_starts(): void
+    {
+        $user = $this->user();
+        $asset = $this->media($user, $this->clip($user));
+        Storage::disk('public')->put($asset->storage_key, file_get_contents(public_path('favicons/android-chrome-512x512.png')));
+        $user->forceFill(['deletion_started_at' => now()])->save();
+        try {
+            app(\App\Services\CardCover::class)->build($asset->id);
+            $this->fail('Expected the account write guard to reject the repair.');
+        } catch (\Illuminate\Validation\ValidationException) {
+            $this->assertSame([], Storage::disk('media_private')->allFiles());
+        }
+    }
+
     public function test_account_page_renders_shrang_deletion_confirmation(): void
     {
         $response = $this->actingAs($this->user())->get('/account')->assertOk();

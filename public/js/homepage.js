@@ -71,6 +71,7 @@ const previewReel = (video, visible) => {
     const card = video.closest('[data-showcase-card]');
     if (visible) {
         if (showcaseMedia.some(item => !item.muted && !item.paused)) return;
+        if (!video.hasAttribute('src')) video.src = video.dataset.src;
         pauseShowcase(video);
         card.classList.add('is-reel-visible');
         video.play().catch(() => {});
@@ -91,7 +92,7 @@ reels.forEach(video => {
 if (reels.length && 'IntersectionObserver' in window) {
     const observer = new IntersectionObserver(entries => {
         entries.forEach(entry => {
-            if (!entry.isIntersecting || window.matchMedia('(max-width: 760px)').matches) {
+            if (!entry.isIntersecting) {
                 previewReel(entry.target, entry.isIntersecting);
             }
         });

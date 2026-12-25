@@ -25,6 +25,14 @@ class CoverSelectionController extends Controller
         abort_unless($asset->clip_id === $clip->id && $asset->type === 'cover_image' && in_array($asset->lifecycle_status, ['ready', 'retired'], true), 404);
         abort_unless(Storage::disk($asset->storage_disk)->exists($asset->storage_key), 404);
 
+        $width = $request->integer('width');
+        if (in_array($width, \App\Services\CardCover::WIDTHS, true)) {
+            $key = \App\Services\CardCover::key($asset, $width);
+            if (\App\Services\CardCover::disk()->exists($key)) {
+                return \App\Services\CardCover::response($request, $key, false);
+            }
+        }
+
         return response()->file(Storage::disk($asset->storage_disk)->path($asset->storage_key), ['Content-Type' => $asset->mime_type ?? 'image/png', 'Cache-Control' => 'private, no-store', 'X-Robots-Tag' => 'noindex', 'X-Content-Type-Options' => 'nosniff']);
     }
 

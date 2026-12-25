@@ -145,7 +145,7 @@ $coverDefaults = session('progress_cover', []);
 @else
 @php
     $audioUrl = $audioAsset?->delivery_url;
-    $coverUrl = $coverAsset?->delivery_url;
+    $coverUrl = $coverAsset ? \App\Services\CardCover::url($coverAsset, 960) : null;
     $original = !($reelWatermarkPaid ?? false) && $reel?->generation_job_id
         ? $clip->generationJobs()->find($reel->generation_job_id)?->retry_request['input'] ?? []
         : [];
