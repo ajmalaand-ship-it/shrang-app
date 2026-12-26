@@ -226,3 +226,11 @@ Core smoke checks the exact approved Lyria lyrics and prompts. Update the fixtur
 
 - Build and test job, service and provider changes outside the live checkout. Publish the complete verified package together. Never leave generation code half-edited on production.
 - After any deployed change to jobs, services or providers, restart both Shrang queue workers gracefully and verify that both are active on new PIDs.
+
+## Full tests and push
+
+As shrang, clone main with real history using `git clone --no-hardlinks --single-branch -b main` under the private worktrees directory. Overlay the working diff and reviewed untracked source, install the matching dependencies and include built assets. Keep live environment files, caches and customer data out.
+
+Use a clean environment with a random throwaway APP_KEY, localhost URL, test addresses, fake transports, APP_ENV=testing, SHRANG_TEST_ENVIRONMENT=isolated, DB_CONNECTION=sqlite, DB_DATABASE=:memory:, MAIL_MAILER=array and LOG_CHANNEL=null. Append a private directory containing a memory_limit=2G ini file to PHP_INI_SCAN_DIR (keep the default scan path). Verify child PHP sees 2G. Run `php -d memory_limit=2G vendor/bin/phpunit` once to completion.
+
+Ajmal normally pushes. Only with explicit authorization for that session, verify the existing GitHub SSH login and origin. Use root’s existing GitHub SSH key only for the push with the verified remote URL as the destination and the explicit refspec `refs/heads/main:refs/heads/main`. Never force or push other branches. Compare GitHub main with local main and refresh origin/main as shrang. Check file ownership.
