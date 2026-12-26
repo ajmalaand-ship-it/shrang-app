@@ -44,7 +44,7 @@ final class LabText
         if ($data['system']) {
             $result = app(SingingPipeline::class)->prepare($source, $seconds, $description ?? '', $voice, $context,
                 language: $language, ghazal: $ghazal !== null, socialGuide: $guide,
-                styleKey: $ps ? $style : null, tappa: $tappa, mark: $data['marks']);
+                styleKey: $ps ? $style : null, tappa: $tappa, mark: $data['marks'], compare: true);
             $marked = $result['sung_lines'];
             $marking = $result['marking'];
         } elseif ($data['marks']) {
@@ -82,7 +82,12 @@ final class LabText
         if ($data['seconds'] === 300) {
             $music = str_ireplace(['180 seconds', '3 minutes', 'three minutes', 'three-minute'], ['300 seconds', '5 minutes', 'five minutes', 'five-minute'], $music);
         }
-        return compact('words', 'music') + self::changes($original, $literal ? $original : $plain, $literal ? $original : $marked, $words);
+        $fourWords = $words;
+        if (isset($result['alternate_lyrics'])) {
+            $fourWords = $ps ? $result['alternate_lyrics']
+                : SongShape::arrange($source, $result['alternate_lines'], $language, $style, $seconds, $ghazal, $this->settings)[0];
+        }
+        return compact('words', 'music', 'fourWords') + self::changes($original, $literal ? $original : $plain, $literal ? $original : $marked, $words);
     }
 
     private static function lines(string $text): array

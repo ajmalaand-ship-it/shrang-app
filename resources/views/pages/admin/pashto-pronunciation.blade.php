@@ -29,10 +29,30 @@
     .pashto-controls tr.saved-word { background: rgba(232, 115, 42, .17); }
     .pashto-controls th, .pashto-controls td { padding: .55rem; text-align: start; vertical-align: middle; }
     #letter-sounds [data-result] ol { padding-inline-start: 1.65rem; }
-    #letter-sounds th:first-child, #letter-sounds td:first-child { position: sticky; left: 0; z-index: 1; background: var(--sh-surface, #15110e); }
+    #letter-sounds :is(.letter-card,.letter-fields,label,.actions,details,select,input) {min-width:0;max-width:100%;box-sizing:border-box}
+    #letter-sounds .letter-card {padding:1rem;margin:.75rem 0;border:1px solid var(--sh-border,#55493e);border-radius:1rem}
+    #letter-sounds .letter-card h4 {margin:0;font-size:1.1rem;line-height:1.55;overflow-wrap:anywhere;direction:ltr}
+    #letter-sounds .letter-example {display:flex;align-items:center;justify-content:center;gap:1rem;font-size:1.65rem;line-height:2.1;padding-block:.4rem;overflow-wrap:anywhere}
+    #letter-sounds .letter-example span {color:var(--sh-orange);transform:scaleX(-1)}
+    #letter-sounds .letter-switches,#letter-sounds .letter-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+    #letter-sounds .letter-switches label {position:relative;display:flex;margin:0;cursor:pointer}
+    #letter-sounds .letter-switches input {position:absolute;opacity:0;width:100%;height:100%;inset:0;margin:0;cursor:pointer}
+    #letter-sounds .letter-switches span {display:flex;flex-direction:column;justify-content:center;text-align:center;flex:1;border:1px solid #80756a;border-radius:.75rem;padding:.5rem;font-size:.9rem;line-height:1.45;min-height:3.25rem}
+    #letter-sounds .letter-switches input:checked+span {color:#ffac63;background:#342416;border-color:#ff9135}
+    #letter-sounds .letter-switches strong {display:block}
+    #letter-sounds .letter-switches input:focus-visible+span {outline:2px solid white}
+    #letter-sounds [data-feedback] {min-height:1.5rem;text-align:center}
+    #letter-sounds [data-feedback] p {margin:0;padding:0;background:none;border:0}
+    #letter-sounds summary {cursor:pointer;padding-block:.65rem}
+    #letter-sounds [data-result]>div {white-space:pre-wrap;overflow-wrap:anywhere;font-size:1.45rem;line-height:2;margin-bottom:.75rem}
+    #letter-sounds mark {background:none;color:#ff9b40}
+    @media(max-width:600px) {
+        #letter-sounds .letter-fields {grid-template-columns:1fr}
+        #letter-sounds .letter-card {padding:.7rem}
+        #letter-sounds .sh-btn {white-space:normal;height:auto;min-height:44px}
+    }
     #letter-sounds [data-cleanup] { flex-shrink: 0; }
     #letter-sounds form:has([data-cleanup]) { margin-block: .5rem; }
-    #letter-sounds .table-scroll { border: 1px solid var(--sh-border); margin-block: 1rem; }
     .pashto-controls .sound-note { min-width: 13rem; }
     .pashto-controls .letter-input { width: 4rem; min-width: 3.4rem; text-align: center; }
     .pashto-controls [lang=ps] { font-size: clamp(18px, 2vw, 24px); line-height: 1.6; }
@@ -137,7 +157,7 @@
         <p>Changes apply to new songs only. <a href="{{ route('admin.jobs.index') }}">Admin → Jobs</a> shows what each song used.</p>
     </details>
 
-    @unless($dari)<p data-pashto-panel="where-it-runs" class="sh-card path">Poem → Clean → <strong>Harakat + your rules</strong> → <strong>Dictionary</strong> → <strong>Letter sounds</strong> → Sing it as → Song shape → Prompt → Lyria 3.5</p>@endunless
+    @unless($dari)<p data-pashto-panel="where-it-runs" class="sh-card path">Poem → Clean → <strong>Harakat + your rules</strong> → <strong>Dictionary</strong> → <strong>Letter sounds</strong> → Sing it as → Song shape → Prompt → Selected singer</p>@endunless
 
     @if($errors->any() && ! session('pashto_error_card'))
         <ul class="sh-notice sh-notice--danger">
@@ -461,6 +481,13 @@
         <ul>
             @forelse($recentChanges as $change)
                 <li><bdi>{{ $change->after['admin_name'] }}</bdi> <bdi>{{ $change->after['summary'] }}</bdi> ·
+                    @if(str_ends_with($change->action, '.safety.toggled'))
+                        <div>{{ array_values($change->before['value'])[0] ? 'On' : 'Off' }} → {{ array_values($change->after['value'])[0] ? 'On' : 'Off' }}</div>
+                    @elseif(str_contains($change->action, '.letters.') && (isset($change->after['value'][0]['position']) || isset($change->before['value'][0]['position'])))
+                        @foreach(\App\Services\Pashto\SingerRules::changes($change->before['value'] ?? [], $change->after['value'] ?? []) as $difference)
+                            <div dir="ltr">{{ $difference }}</div>
+                        @endforeach
+                    @endif
                     <time datetime="{{ $change->created_at->toIso8601String() }}">{{ $change->created_at->format('j M H:i') }}</time>
                 </li>
             @empty

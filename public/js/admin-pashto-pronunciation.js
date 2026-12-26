@@ -22,11 +22,11 @@
         if (dialect) dialect.hidden = action !== 'preset';
         const field = row.querySelector('[name=eastern]');
         if (dialect) field.closest('label').querySelector('span').hidden = action !== 'preset';
-        (field.closest('label') || field).hidden = ['silent', 'remove', 'zabar', 'long'].includes(action);
+        (field.closest('label') || field).hidden = ['silent', 'remove', 'zabar', 'long', 'initial_o'].includes(action);
     }
 
     function showTab() {
-        page.querySelectorAll('#pashto-sound-rows tr').forEach(showReplacements);
+        page.querySelectorAll('#pashto-sound-rows [data-letter-row]').forEach(showReplacements);
         const active = activeTab();
         const filter = new URL(location.href).searchParams.get('source');
         const current = active === 'dictionary' && filter === 'waiting' ? filter : active;
@@ -129,10 +129,14 @@
     }
 
     async function send(form, submitter, fields = null, endpoint = null) {
-        let body = new URLSearchParams(fields ?? new FormData(form, submitter ?? undefined));
-        if (form.matches('[data-sounds]')) {
+        let body;
+        if (fields || !form.matches('[data-sounds]')) {
+            body = new URLSearchParams(fields ?? new FormData(form, submitter ?? undefined));
+        } else {
             const reset = submitter?.value === 'reset';
-            const rows = reset ? [] : Array.from(form.querySelectorAll('tbody tr'), row =>
+            const rows = reset ? [] : [...form.querySelectorAll('[data-letter-row]')]
+                .sort((a,b) => Number(a.dataset.letterRow) - Number(b.dataset.letterRow))
+                .map(row =>
                 Object.fromEntries(Array.from(row.querySelectorAll('[name]'), el =>
                     [el.name, el.type === 'checkbox' ? el.checked : el.value.trim()])));
             body = new URLSearchParams({revision: form.elements.revision.value, rows: JSON.stringify(rows), action: reset ? 'reset' : 'save'});
@@ -197,7 +201,7 @@
                 replaceFrom(updated, recent);
                 showTab();
             } else if (options.local) {
-                options.afterLocal?.();
+                options.afterLocal?.(result);
                 const updated = await fetchPage(location.href);
                 replaceFrom(updated, recent);
                 showTab();
@@ -211,6 +215,7 @@
                     const selector = ruleId ? '[data-rule-id="' + CSS.escape(ruleId) + '"]' : null;
                     if (form.matches('[data-sounds]')) {
                         target = replaceFrom(updated, '[data-sounds]');
+                        page.querySelector('[data-try-it] [data-result]').hidden = true;
                     } else if (form.closest('[data-heh-exceptions]')) {
                         target = replaceFrom(updated, '[data-heh-exceptions]');
                         const ending = '[data-rule-id="spoken-ending"]';
@@ -536,25 +541,44 @@
             button.form.reset();
             details.open = false;
             details.querySelector('summary').focus();
-        } else if (button.id === 'pashto-add-letter') {
+        } else if (button.hasAttribute('data-safe-letters')) {
+            if (window.confirm('Are you sure?')) mutate(button.form, button);
+        } else if (button.id === 'pashto-add-letter' || button.hasAttribute('data-add-letter')) {
             const rows = page.querySelector('#pashto-sound-rows');
-            if (rows.rows.length >= 100) {
+            if (rows.querySelectorAll('[data-letter-row]').length >= 100) {
                 notify(button.form, 'You can save up to 100 letter sounds.', 'danger');
                 return;
             }
             const row = page.querySelector('#pashto-sound-template').content.cloneNode(true);
             const id = nextLetter++;
-            row.querySelectorAll('[name]').forEach(field => {
-                field.name = field.name.replace('__row__', id);
-            });
+            row.querySelector('[data-letter-row]').dataset.letterRow = id;
             rows.append(row);
             showReplacements(rows.lastElementChild);
             rows.lastElementChild.querySelector('input[required]').focus();
         } else if (button.hasAttribute('data-remove-letter')) {
-            const row = button.closest('tr');
+            const row = button.closest('[data-letter-row]');
+            if (+row.dataset.letterRow >= 100) return row.remove();
+            if (busy || !window.confirm('Remove this letter rule?')) return;
+            const next = row.nextSibling, parent = row.parentNode, form = button.form;
             row.remove();
+            mutate(form, null, {restore: () => parent.insertBefore(row, next)});
         }
     });
+
+    function compareWords(target, text, other) {
+        const words = other.match(/\S+/gu) || [];
+        let index = 0;
+        target.replaceChildren();
+        for (const part of text.split(/(\s+)/u)) {
+            if (!part.trim() || part === words[index++]) {
+                target.append(part);
+            } else {
+                const mark = document.createElement('mark');
+                mark.textContent = part;
+                target.append(mark);
+            }
+        }
+    }
 
     page.addEventListener('submit', async event => {
         const form = event.target;
@@ -571,7 +595,8 @@
             button.disabled = true;
             try {
                 const result = await send(form);
-                form.querySelector('[data-output]').textContent = result.text;
+                compareWords(form.querySelector('[data-output]'), result.text, result.four);
+                compareWords(form.querySelector('[data-four-output]'), result.four, result.text);
                 const list = form.querySelector('ol');
                 list.replaceChildren();
                 for (const [key, before, after] of result.changes) {
@@ -614,7 +639,7 @@
 
     page.addEventListener('change', event => {
         if (event.target.matches('[data-sounds] select[name=action]')) {
-            showReplacements(event.target.closest('tr'));
+            showReplacements(event.target.closest('[data-letter-row]'));
             return;
         }
         const toggle = event.target.closest('input[role="switch"]');
@@ -627,14 +652,29 @@
             toggle.nextElementSibling.textContent = toggle.checked ? 'On' : 'Off';
             mutate(toggle.form, null, {local: true, restore});
         } else if (toggle.form.matches('[data-sounds]')) {
-            if (!toggle.form.reportValidity()) return restore();
-            mutate(toggle.form, null, {restore});
+            const row = toggle.closest('[data-letter-row]');
+            const label = toggle.nextElementSibling.querySelector('strong');
+            const paint = () => label.textContent = toggle.checked ? 'On' : 'Off';
+            paint();
+            if (+row.dataset.letterRow >= 100) return;
+            const form = toggle.form;
+            mutate(form, null, {
+                local:true, target:row,
+                fields:{action:'toggle', singer:toggle.name, index:row.dataset.letterRow,
+                    on: Number(toggle.checked), revision:form.elements.revision.value},
+                afterLocal:result => {
+                    form.elements.revision.value = result.revision;
+                    page.querySelector('[data-try-it] [data-result]').hidden = true;
+                },
+                restore:() => {restore(); paint();}
+            });
         } else {
             mutate(toggle.form, null, {target: toggle.closest('label'), local: true, restore});
         }
     });
 
     page.addEventListener('invalid', event => {
+        if (event.target.closest('[data-letter-row]')) event.target.closest('details').open = true;
         if (event.target.form) notify(event.target.form, event.target.validationMessage, 'danger');
     }, true);
 

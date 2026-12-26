@@ -747,6 +747,31 @@ final class DariPronunciationTest extends TestCase
         return Http::response(['output' => [['content' => [['text' => json_encode(['marked_lyrics' => $marked])]]]]]);
     }
 
+    public function test_singer_dari_toggle_keeps_old_readings_and_all_advanced_settings(): void
+    {
+        $this->actingAs(User::factory()->create(['role'=>'admin','is_active'=>true]));
+        $settings = app(AdminSettingsService::class);
+        $rows = \App\Services\Pashto\SingingLetters::rows($settings->pashtoControls('fa_af'), 'fa_af');
+        $target = route('admin.dari-pronunciation.sounds');
+        $index = array_search('ض', array_column($rows, 'letter'), true);
+        $revision = $this->postJson($target, [
+            'action'=>'toggle', 'index'=>$index, 'singer'=>'four', 'on'=>0, 'revision'=>hash('sha256',json_encode($rows)),
+        ])->assertOk()->json('revision');
+        $url = route('admin.dari-pronunciation.try-it');
+        $input = ['sample'=>'رضا', 'path'=>'prepared', 'seconds'=>180, 'line'=>1];
+        $this->postJson($url,$input)->assertOk()->assertJson(['text'=>'رزا','four'=>'رضا']);
+        $saved = $settings->pashtoControls('fa_af')['sound_rows'];
+        foreach ($saved as &$row) {
+            $row['note'] ??= '';
+        }
+        unset($row);
+        $saved[$index]['except'] = 'رضا';
+        $this->postJson($target, ['revision'=>$revision,'rows'=>json_encode($saved)])->assertOk();
+        $this->postJson($url,$input)->assertOk()->assertJson(['text'=>'رضا','four'=>'رضا']);
+        $this->get(route('admin.dari-pronunciation.index'))->assertOk()->assertSee('New singer · On → Off');
+        Http::assertNothingSent();
+    }
+
     public function test_dari_local_and_prepared_try_it_use_saved_rows_without_ai(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => true]));

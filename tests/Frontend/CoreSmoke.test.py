@@ -1347,7 +1347,8 @@ with sync_playwright() as p:
             page.evaluate('window.pashtoSameDocument = true')
 
             def save_action(button, action, status=200):
-                previous = button.element_handle() if action.endswith(('/sounds', '/spoken-heh')) else None
+                toggle = action.endswith('/sounds') and button.get_attribute('role') == 'switch'
+                previous = button.element_handle() if not toggle and action.endswith(('/sounds', '/spoken-heh')) else None
                 with page.expect_response(lambda response: action in response.url and response.request.method == 'POST') as request:
                     button.click()
                 assert request.value.status == status
@@ -1362,17 +1363,37 @@ with sync_playwright() as p:
             expect(where.locator('[data-feedback]')).to_contain_text('Saved')
             section('letter-sounds')
             sounds = page.locator('#letter-sounds')
-            sounds.locator('textarea[name=sample]').fill('وداع شمع')
-            sounds.locator('[data-try-it] button:not([type=button])').click()
-            expect(sounds.locator('[data-output]')).to_contain_text('ودا شَمَ')
-            expect(sounds.locator('[data-result] ol')).to_contain_text('ع')
-            sounds.screenshot(path=str(screenshot_dir / f'pronunciation-local-{width}.png'))
-            letter = sounds.get_by_role('switch').first
-            save_action(letter, '/pashto-pronunciation/sounds')
-            expect(sounds.locator('[data-feedback]')).to_contain_text('Saved')
-            save_action(sounds.get_by_role('button', name='Reset to default'), '/pashto-pronunciation/sounds')
-            expect(sounds.locator('[data-feedback]')).to_contain_text('Saved')
+            def preview():
+                sounds.locator('textarea[name=sample]').fill('وداع شمع ګُلُونَه')
+                with page.expect_response(lambda r: '/pashto-pronunciation/try-it' in r.url and r.request.method == 'POST') as response:
+                    sounds.locator('[data-try-it] button:not([type=button])').click()
+                assert response.value.status == 200
+                expect(sounds.locator('[data-result]')).to_be_visible()
+                expect(sounds.locator('[data-output]')).to_have_text('ودا شَمَ ګُلُونَ')
+                expect(sounds.locator('[data-four-output]')).to_have_text('ودا شَمَ ګُلُونَه')
+                expect(sounds.locator('[data-result] ol')).to_contain_text('ع')
 
+            preview()
+            sounds.screenshot(path=str(screenshot_dir / f'pronunciation-local-{width}.png'))
+            card = sounds.locator('[data-letter-row]').first
+            letter = card.locator('input[name=enabled]')
+            other = card.locator('input[name=four]')
+            enabled, four = letter.is_checked(), other.is_checked()
+            revision = sounds.locator('[data-sounds] input[name=revision]')
+            before = revision.input_value()
+            save_action(letter, '/pashto-pronunciation/sounds')
+            expect(revision).not_to_have_value(before)
+            expect(card.locator('[data-feedback]')).to_contain_text('Saved')
+            expect(letter).to_be_checked(checked=not enabled)
+            expect(other).to_be_checked(checked=four)
+            expect(sounds.locator('[data-result]')).to_be_hidden()
+            page.once('dialog', lambda dialog: dialog.accept())
+            save_action(sounds.get_by_role('button', name='Back to the safe settings'), '/pashto-pronunciation/sounds')
+            expect(sounds.locator('[data-sounds] > [data-feedback]')).to_contain_text('Saved')
+            expect(letter).to_be_checked(checked=enabled)
+            expect(other).to_be_checked(checked=four)
+            preview()
+            sounds.get_by_text('Advanced pronunciation settings', exact=True).click()
             exceptions = sounds.locator('textarea[name=spoken_heh]')
             expect(exceptions).to_have_value('آه')
             for words in ['آه\nشاه', 'آه']:

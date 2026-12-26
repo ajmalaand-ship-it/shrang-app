@@ -18,9 +18,9 @@ final class DariSungSpelling
     ];
 
     // Outside the Admin marking pipeline consult only the words needing a sound change.
-    public static function local(string $text, ?PronunciationTrace $trace = null): string
+    public static function local(string $text, ?PronunciationTrace $trace = null, bool $four = false): string
     {
-        $controls = app(AdminSettingsService::class)->pashtoControls('fa_af');
+        $controls = SingerRules::controls(app(AdminSettingsService::class)->pashtoControls('fa_af'), 'fa_af', $four);
         $targets = self::TARGET;
         if (! empty($controls['sound_rows'])) {
             $targets = '/[حظضذثصطعق'.preg_quote(implode('', array_column(array_filter($controls['sound_rows'], fn ($row) => $row['enabled']), 'letter')), '/').']/u';

@@ -26,6 +26,69 @@ final class WordDictionaryTest extends TestCase
 
     private ?string $mockMarking = null;
 
+    public function test_singer_lab_pair_and_five_minute_card_use_the_selected_interface(): void
+    {
+        $admin = $this->admin();
+        $lab = app(\App\Services\AI\LabText::class);
+        $source = 'ګُلُونَه';
+        $pair = $lab->prepare(['poem'=>$source,'voice'=>'male','language'=>'ps','seconds'=>60,
+            'style'=>'modern_emotional','marks'=>false,'system'=>true],$admin->id);
+        self::assertStringNotContainsString($source,$pair['words']);
+        self::assertStringContainsString($source,$pair['fourWords']);
+        $this->mockMarking = $source;
+        self::assertSame($source,\App\Services\OwnerSongs::readings($source,'ps',true,$admin->id,300));
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            self::assertTrue(app('translator')->hasForLocale('music_lab.five',$locale));
+        }
+        self::assertSame(['line'=>'ګلونه'],\App\Services\Reels\LyricWaveRenderer::displayText(['line'=>$source]));
+    }
+
+    public function test_singer_controls_are_independent_audited_and_restore_the_original_rules(): void
+    {
+        $this->actingAs($this->admin());
+        $settings = app(AdminSettingsService::class);
+        $target = route('admin.pashto-pronunciation.sounds');
+        $index = route('admin.pashto-pronunciation.index');
+        $rows = SingingLetters::rows($settings->pashtoControls(), 'ps');
+        $this->get($index)->assertOk()->assertSee('New singer (Lyria 4)')->assertSee('Word endings')
+            ->assertSee('او at the start is sung as o, not oo')->assertSee('Back to the safe settings');
+        $input = ['sample'=>'ګُلُونَه کُورَه اُوْس اُوبۀ اُورْ اَوْ اُوږد اُوږده اُوږدې اُوښ', 'seconds'=>180, 'path'=>'prepared'];
+        $url = route('admin.pashto-pronunciation.try-it');
+        $initial = $this->postJson($url,$input)->assertOk()->json();
+        self::assertStringContainsString('ګُلُونَ کُورَ', $initial['text']);
+        self::assertStringContainsString('ګُلُونَه کُورَه اُوْس', $initial['four']);
+        $toggle = ['revision'=>hash('sha256', json_encode($rows)), 'action'=>'toggle',
+            'index'=>count($rows), 'singer'=>'four', 'on'=>1];
+        $revision = $this->postJson($target,$toggle)->assertOk()->json('revision');
+        $this->postJson($target,$toggle)->assertUnprocessable();
+        $changed = $this->postJson($url,$input)->assertOk()->json();
+        self::assertSame($initial['text'],$changed['text']);
+        self::assertSame(str_replace(['اُوْس','اُوبۀ','اُورْ'], ['اوسْ','اوبۀ','اورْ'], $initial['four']), $changed['four']);
+        $rule = last($settings->pashtoControls()['sound_rows']);
+        $rule['enabled'] = true;
+        foreach (['اَوْ','اُوږد','اُوږده','اُوږدې','اُوښ'] as $word) {
+            $count = 0;
+            self::assertSame($word,SingingLetters::transform($word,WordDictionary::key($word),[$rule],null,$count,'eastern'));
+        }
+        $this->get($index)->assertOk()->assertSee('New singer · Off → On');
+        $this->postJson($target,['revision'=>$revision,'action'=>'reset','rows'=>'[]'])->assertOk();
+        self::assertSame($initial,$this->postJson($url,$input)->assertOk()->json());
+        Http::assertNothingSent();
+    }
+
+    public function test_singer_letter_changes_work_after_protected_readings_for_all_lengths(): void
+    {
+        $this->dictionary->save('کوره', 'کُورَه', singAs: 'کُورَه');
+        foreach ([30,60,180] as $seconds) {
+            $prepared = app(SingingPipeline::class)->prepare('کوره ګُلُونَه', $seconds, '', null, ['lab'=>true],
+                socialGuide: 30, mark: false, four: true, compare: true);
+            self::assertSame('کُورَه ګُلُونَه', $prepared['sung_lines']);
+            self::assertSame('کُورَه ګُلُونَ', $prepared['alternate_lines']);
+        }
+        Http::assertNothingSent();
+    }
+
+
     protected function setUp(): void
     {
         parent::setUp();

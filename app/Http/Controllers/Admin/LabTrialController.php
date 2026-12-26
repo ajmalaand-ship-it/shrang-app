@@ -65,8 +65,12 @@ final class LabTrialController
         $reuse = null;
         if ($request->filled('again')) {
             $reuse = (clone $query)->findOrFail($request->query('again'))->trial();
+            if (isset($reuse['input']['four_words'])) {
+                $reuse['words'] = $reuse['input']['old_words'];
+                $reuse['fourWords'] = $reuse['input']['four_words'];
+            }
             $reuse['ticket'] = $this->seal($reuse['input'], $request->user()->id);
-            $reuse = array_intersect_key($reuse, array_flip(['ticket','input','music','words','choice','left','repeated']));
+            $reuse = array_intersect_key($reuse, array_flip(['ticket','input','music','words','fourWords','choice','left','repeated']));
         }
         $trials = $query->latest()->orderByDesc('id')->get()->filter->isLyriaTrial()->groupBy(fn ($song) => $song->trial()['set']);
         $prices = ['lyria-3.5' => $this->price('lyria-3.5'), 'lyria-4' => $this->price('lyria-4')];
@@ -95,6 +99,10 @@ final class LabTrialController
             || ($input['system'] && !in_array($lang, ['ps','fa_af'])), 422, __('trial.unavailable'));
         $admin = $request->user()->id;
         $result = $text->prepare($input, $admin);
+        if ($result['words'] !== $result['fourWords']) {
+            $input['four_words'] = $result['fourWords'];
+            $input['old_words'] = $result['words'];
+        }
         $ticket = $this->seal($input + array_intersect_key($result, array_flip(['left','repeated'])), $admin);
 
         return response()->json($result + compact('ticket'))->header('Cache-Control', 'private, no-store');
@@ -102,7 +110,7 @@ final class LabTrialController
 
     public function make(Request $request)
     {
-        $request->validate(['ticket' => 'required|string','words' => 'required|string|max:50000','music' => 'required|string|max:20000']);
+        $request->validate(['four_words' => 'sometimes|required|string|max:50000','ticket' => 'required|string','words' => 'required|string|max:50000','music' => 'required|string|max:20000']);
         try {
             $review = Crypt::decrypt($request->input('ticket'));
         } catch (Throwable) {
@@ -116,10 +124,24 @@ final class LabTrialController
         $set = $review['id'];
         $words = $request->input('words');
         $music = $request->input('music');
-        $sent = $music."\n\nLyrics:\n".$words;
-        $jobs = DB::transaction(function () use ($input,$owner,$seconds,$choice,$set,$words,$music,$sent) {
+        $fourWords = isset($input['four_words'])
+            ? $request->input('four_words', $words === $input['old_words'] ? $input['four_words'] : $words)
+            : $words;
+        if (isset($input['four_words'])) {
+            if ($choice !== 'lyria-4') {
+                $input['old_words'] = $words;
+            }
+            if ($choice !== 'lyria-3.5') {
+                $input['four_words'] = $fourWords;
+            }
+        }
+        $jobs = DB::transaction(function () use ($input,$owner,$seconds,$choice,$set,$words,$music,$fourWords) {
             $jobs = [];
             foreach ($choice === 'both' ? ['lyria-3.5','lyria-4'] : [$choice] as $position => $model) {
+                if ($model === 'lyria-4') {
+                    $words = $fourWords;
+                }
+                $sent = $music."\n\nLyrics:\n".$words;
                 $id = (string) Str::uuid();
                 $cost = $this->price($model);
                 $data = compact('input','choice','set','model','cost','words','music','sent')

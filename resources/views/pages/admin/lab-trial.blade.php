@@ -55,7 +55,8 @@
     <p role="alert" id="lab-error"></p>
     <div hidden id="prepared" class="lab-stack">
         <input type="hidden" name="ticket">
-        <label>{{ __('trial.sing') }}<textarea class="sh-input poem" rows="9" name="words" dir="rtl" required disabled></textarea></label>
+        <label><span id="old-review">{{ __('trial.sing') }}</span><textarea class="sh-input poem" rows="9" name="words" dir="rtl" required disabled></textarea></label>
+        <label id="four-review" hidden>New singer (Lyria 4)<textarea class="sh-input poem" rows="9" name="four_words" dir="rtl" disabled></textarea></label>
         <label>{{ __('trial.instructions') }}<textarea class="sh-input" rows="6" name="music" dir="ltr" required disabled></textarea></label>
         <div>
             <p>{{ __('trial.left') }} · <span id="left"></span></p>
@@ -153,12 +154,23 @@
         }
         for (const key of ['left','repeated']) el(key).textContent = data[key].join(', ') || '—';
         fields.words.dir = ['ps','fa_af','fa_ir','ar','ur'].includes(fields.language.value) ? 'rtl' : 'ltr';
+        fields.four_words.value = data.fourWords ?? data.words;
+        fields.four_words.disabled = fields.four_words.value === data.words;
+        showSingers();
         el('prepared').hidden = false;
         el('generate').disabled = false;
     }
     fields.language.addEventListener('change', language);
     fields.seconds.addEventListener('change', choices);
-    fields.choice.addEventListener('change', price);
+    function showSingers() {
+        const split = !fields.four_words.disabled;
+        el('old-review').textContent = split ? 'Old singer' : @js(__('trial.sing'));
+        el('four-review').hidden = !split || fields.choice.value === 'lyria-3.5';
+        fields.words.closest('label').hidden = split && fields.choice.value === 'lyria-4';
+        fields.words.required = !fields.words.closest('label').hidden;
+        fields.four_words.required = !el('four-review').hidden;
+    }
+    fields.choice.addEventListener('change', () => { price(); showSingers(); });
     el('source-fields').addEventListener('input', () => {
         revision++;
         fields.ticket.value = '';
@@ -192,6 +204,10 @@
         // Send the textarea strings directly, including LF and outer whitespace.
         const body = new URLSearchParams();
         for (const key of ['_token','ticket','words','music','choice']) body.set(key,fields[key].value);
+        if (!el('four-review').hidden) {
+            body.set('four_words',fields.four_words.value);
+            if (fields.choice.value === 'lyria-4') body.set('words',fields.four_words.value);
+        }
         try {
             const response = await fetch(form.action, {method:'POST',body,headers:{Accept:'application/json'}});
             if (!response.ok || !response.redirected) throw Error();

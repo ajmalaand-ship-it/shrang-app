@@ -143,7 +143,7 @@ final class SongPronunciation
     }
 
     /** Explicit rollback suppresses AI. Keep saved readings, including final Admin overrides. */
-    public function localReadings(string $lyrics, int &$hits = 0): string
+    public function localReadings(string $lyrics, int &$hits = 0, bool $four = false): string
     {
         $dari = $this->language === 'fa_af';
         $dictionary = new WordDictionary($this->language);
@@ -161,16 +161,16 @@ final class SongPronunciation
         $final = new FinalReadings;
         $text = $final->protect($dictionary->apply($lyrics, $entries, $lyrics), $lyrics, $dictionary, $entries, ! $dari);
         if ($dari) {
-            $text = DariSungSpelling::local($text);
+            $text = DariSungSpelling::local($text, four: $four);
         }
 
         return $final->restore($text);
     }
 
-    public function localDari(string $lyrics, \Throwable $error): string
+    public function localDari(string $lyrics, \Throwable $error, bool $four = false): string
     {
         $this->failure('Dari local spelling fallback', $error);
-        $local = DariSungSpelling::local(KabuliDari::markSilentHeh($lyrics, $lyrics));
+        $local = DariSungSpelling::local(KabuliDari::markSilentHeh($lyrics, $lyrics), four: $four);
         $this->ready = true;
 
         return $local;

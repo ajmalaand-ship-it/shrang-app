@@ -12,6 +12,7 @@ use App\Services\Pashto\ArabicScript;
 use App\Services\Pashto\{Clean,DariSungSpelling,Marks,PronunciationTrace,SongShape};
 use App\Services\Pashto\PoemLearningLanguage;
 use App\Services\Pashto\PronunciationRules;
+use App\Services\Pashto\SingerRules;
 use App\Services\Pashto\SingingLetters;
 use App\Services\Pashto\SingingPipeline;
 use App\Services\Pashto\HarakatCallLog;
@@ -243,11 +244,11 @@ final class PashtoPronunciationController extends Controller
     private function soundExamples(array $controls, string $language): array
     {
         $words = [
-            'ږ' => 'ږغ', 'ښ' => 'ښار', 'ځ' => 'ځای', 'څ' => 'څوک', 'ټ' => 'ټال', 'ګ' => 'ګل',
+            'ږ' => 'ږغ', 'ښ' => 'ښار', 'ځ' => 'ځای', 'څ' => 'څوک', 'ټ' => 'ټال', 'ډ' => 'ډال', 'ه' => 'ګُلُونَه', 'اُ' => 'اُوْس', 'ګ' => 'ګل',
             'ض' => 'رضا', 'ث' => 'ثواب', 'ذ' => 'ذکر', 'ص' => 'صدا', 'ط' => 'طالب', 'ظ' => 'نظر',
         ];
         $examples = [];
-        foreach (SingingLetters::rows($controls, $language) as $i => $row) {
+        foreach (SingerRules::cards($controls, $language) as $i => $row) {
             $letter = $row['letter'];
             $word = match ($letter) {
                 'ح' => $row['position'] === 'middle' ? 'محبت' : 'حال',
@@ -261,12 +262,22 @@ final class PashtoPronunciationController extends Controller
             };
             $row['enabled'] = true;
             $count = 0;
-            $presets = $row['action'] === 'preset' ? ['eastern', 'kandahari'] : [$language === 'ps' ? 'off' : 'dari'];
-            $outputs = [];
-            foreach ($presets as $preset) {
-                $outputs[] = SingingLetters::transform($word, WordDictionary::key($word, $language), [$row], null, $count, $preset);
+            $preset = $language === 'ps' ? ($controls['letters'] ?? 'eastern') : 'dari';
+            $inputs = [$word];
+            if (preg_match('/^\s*([\p{Arabic}\p{M}]+)\s*→/u', $row['example'] ?? '', $match)) {
+                $inputs[] = $match[1];
             }
-            $examples[$i] = $word.' → '.implode(' / ', array_unique($outputs));
+            $inputs[] = ($row['position'] === 'start' ? '' : (mb_substr($row['after'], 0, 1) ?: 'ب'))
+                .$letter.($row['position'] === 'end' ? '' : 'ا');
+            foreach ($inputs as $input) {
+                $out = SingingLetters::transform($input, WordDictionary::key($input, $language), [$row], null, $count, $preset);
+                if (!isset($examples[$i]) || $input !== $out) {
+                    $examples[$i] = [$input, $out];
+                }
+                if ($input !== $out) {
+                    break;
+                }
+            }
         }
 
         return $examples;
@@ -299,19 +310,25 @@ final class PashtoPronunciationController extends Controller
         }
         $prepared = $data['path'] === 'prepared';
         if ($prepared) {
-            $result = $pipeline->prepare($text, $seconds, '', null, [], language: $language, socialGuide: $guide, offline: $trace, styleKey: $styleKey);
-            $out = $result['lyrics'];
+            $result = $pipeline->prepare($text, $seconds, '', null, ['lab'=>true], language: $language, socialGuide: $guide, offline: $trace, styleKey: $styleKey, compare: true);
+            $plain = $request->boolean('line') && empty($data['style']);
+            $new = $result[$plain ? 'alternate_lines' : 'alternate_lyrics'];
+            $out = $result[$plain ? 'sung_lines' : 'lyrics'];
         } else {
             $out = Clean::withoutTatweel($tappa['input'] ?? $text);
+            if ($language === 'fa_af') {
+                $new = DariSungSpelling::local($out, four: true);
+            }
             $out = $language === 'fa_af' ? DariSungSpelling::local($out, $trace) : Marks::normaliseZwarakai($out);
         }
         if ($styleKey !== null && ! $prepared) {
             $out = SongShape::pashto($text, $out, $styleKey, $seconds, $guide ?? 0, tappa: $tappa)['lyrics'];
-        } elseif ($language === 'fa_af' && $guide !== null) {
+        } elseif ($language === 'fa_af' && $guide !== null && empty($plain)) {
+            $new = SongShape::social($text, $new, $language, $seconds, $guide, false)['lyrics'];
             $out = SongShape::social($text, $out, $language, $seconds, $guide, false)['lyrics'];
         }
 
-        return response()->json(['card' => 'letter-sounds', 'text' => $out, 'changes' => $trace->changes])
+        return response()->json(['card' => 'letter-sounds', 'text' => $out, 'four' => $new ?? $out, 'changes' => $trace->changes])
             ->header('Cache-Control', 'private, no-store');
     }
 
@@ -337,15 +354,16 @@ final class PashtoPronunciationController extends Controller
         $reset = $request->input('action') === 'reset';
         $request->validate(['revision' => ['required', 'string', 'size:64'], 'rows' => ['required', 'json', 'max:300000']]);
         $request->merge(['items' => json_decode($request->input('rows'), true)]);
-        $actions = $lang === 'ps' ? ['replace', 'preset', 'remove', 'zabar', 'silent', 'initial'] : ['replace', 'remove', 'zabar', 'long', 'stop', 'connected'];
+        $actions = $lang === 'ps' ? ['replace', 'preset', 'remove', 'zabar', 'silent', 'initial', 'initial_o'] : ['replace', 'remove', 'zabar', 'long', 'stop', 'connected'];
         $data = $request->validate([
             'items' => ['present', 'array', 'list', 'max:100'],
-            'items.*' => ['array:letter,position,action,after,except,enabled,order,example,note,eastern,kandahari'],
+            'items.*' => ['array:letter,position,action,after,except,enabled,four,order,example,note,eastern,kandahari'],
             'items.*.letter' => ['required', 'string', 'regex:/\A(?=\p{scx:Arabic})\p{L}\p{M}*\z/u'],
             'items.*.position' => ['required', 'in:start,middle,end,any'],
             'items.*.action' => ['required', Rule::in($actions)],
             'items.*.after' => ['present', 'string', 'max:80', 'regex:/\A(?:(?=\p{scx:Arabic})\p{L}|[\p{M}\x{200C} ،,])*\z/u'],
             'items.*.except' => ['present', 'string', 'max:1000', 'regex:/\A[\p{scx:Arabic}\p{M}\x{200C}\s،,]*\z/u'],
+            'items.*.four' => ['sometimes', 'boolean'],
             'items.*.enabled' => ['required', 'boolean'],
             'items.*.order' => ['required', 'integer', 'between:0,9999'],
             'items.*.example' => ['present', 'string', 'max:300'],
@@ -369,6 +387,7 @@ final class PashtoPronunciationController extends Controller
             $action = $row['action'];
             if (($position === 'start' && $row['after'] !== '')
                 || (in_array($action, ['zabar', 'silent', 'long', 'stop'], true) && $position !== 'end')
+                || ($action === 'initial_o' && ($row['letter'] !== 'اُ' || $position !== 'start'))
                 || ($action === 'silent' && $row['letter'] !== 'ه')
                 || ($action === 'long' && $row['after'] === '') || ($action === 'connected' && $position === 'end')
                 || ($action === 'initial' && ($row['letter'] !== 'ع' || $position !== 'start'))
@@ -378,22 +397,41 @@ final class PashtoPronunciationController extends Controller
             $rows[] = $row;
         }
         usort($rows, fn ($a, $b) => $a['order'] <=> $b['order']);
-        $this->settings->updatePashtoPronunciation($request->user()->id, function ($saved) use ($request, $lang, $rows, $reset) {
-            $before = SingingLetters::rows($saved, $lang);
-            if ($request->input('revision') !== hash('sha256', json_encode($before))) {
+        return $this->saveLetters($request, $reset ? 'reset' : 'save', $rows);
+    }
+
+    private function saveLetters(Request $request, string $action, array $rows): JsonResponse|RedirectResponse
+    {
+        $lang = $this->language();
+        $revision = '';
+        $this->settings->updatePashtoPronunciation($request->user()->id, function ($saved) use ($request, $lang, $rows, $action, &$revision) {
+            $before = SingerRules::cards($saved, $lang);
+            $raw = SingingLetters::rows($saved, $lang);
+            if ($request->input('revision') !== hash('sha256', json_encode($raw))) {
                 throw ValidationException::withMessages(['rows' => 'Letter sounds changed. Reload this page before saving.']);
             }
-            if ($reset) {
-                unset($saved['sound_rows'],$saved['sounds']);
-            } else {
-                $saved['sound_rows'] = $rows;
+            // Capture the installed rules under the same lock, before the first edit.
+            $saved['safe_letters'] ??= $before;
+            if ($action === 'toggle') {
+                $index = $request->integer('index');
+                $rows = $before;
+                abort_unless(isset($rows[$index]), 422);
+                $rows[$index][$request->input('singer')] = $request->boolean('on');
+            } elseif ($action === 'reset') {
+                $rows = $saved['safe_letters'];
             }
-            $this->auditChange($request, $reset ? 'letters.reset' : 'letters.saved', 'Saved letter sounds', $before, SingingLetters::rows($saved, $lang));
+            $saved['sound_rows'] = $rows;
+            $saved['singer_rules'] = true;
+            $after = SingerRules::cards($saved, $lang);
+            $revision = hash('sha256', json_encode($rows));
+            $this->auditChange($request, 'letters.'.($action === 'reset' ? 'reset' : 'saved'), 'Letter sounds', $before, $after);
 
             return $saved;
         }, $lang);
 
-        return $this->saved('letter-sounds', 'Saved letter sounds.');
+        return $request->expectsJson()
+            ? response()->json(['card'=>'letter-sounds', 'message'=>'Saved', 'type'=>'success', 'revision'=>$revision])
+            : $this->saved('letter-sounds', 'Saved letter sounds.');
     }
 
     private function allRules(array $saved): array
@@ -404,6 +442,11 @@ final class PashtoPronunciationController extends Controller
 
     public function sounds(Request $request): RedirectResponse|JsonResponse
     {
+        if ($request->input('action') === 'toggle') {
+            $request->validate(['index'=>'required|integer|min:0|max:99', 'singer'=>'required|in:enabled,four', 'on'=>'required|boolean']);
+
+            return $this->saveLetters($request, 'toggle', []);
+        }
         if ($request->has('revision') || $this->language() === 'fa_af') {
             return $this->saveTable($request);
         }

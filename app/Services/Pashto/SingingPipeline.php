@@ -28,27 +28,33 @@ final class SingingPipeline
             && ($language === 'ps' || $admin || $settings['audience'] === 'all');
     }
 
-    public function prepare(string $original, int $seconds, string $style, ?string $voice, array $context, bool $preview = false, string $language = 'ps', bool $ghazal = false, ?int $socialGuide = null, string $creativeDirection = '', ?PronunciationTrace $offline = null, ?string $styleKey = null, ?array $tappa = null, bool $enforceMinimum = false, bool $mark = true): array
+    public function prepare(string $original, int $seconds, string $style, ?string $voice, array $context, bool $preview = false, string $language = 'ps', bool $ghazal = false, ?int $socialGuide = null, string $creativeDirection = '', ?PronunciationTrace $offline = null, ?string $styleKey = null, ?array $tappa = null, bool $enforceMinimum = false, bool $mark = true, bool $four = false, bool $compare = false): array
     {
         $dari = $language === 'fa_af';
         if (! $dari && SongShape::isTappa($styleKey)) {
             $tappa ??= SongShape::tappaInput($original, $styleKey, $seconds, $this->settings->tappaSettings());
         }
         $dictionary = $dari ? new WordDictionary($language) : $this->dictionary;
-        $controls = $this->settings->pashtoControls($language);
+        $saved = $this->settings->pashtoControls($language);
+        $controls = SingerRules::controls($saved, $language, $four);
+        $paired = $compare || ($four && !$dari && !empty($context['generation_job_id']));
+        $other = $paired ? SingerRules::controls($saved, $language, !$four) : null;
         $safety = PronunciationRules::switches($controls, $language);
         $extra = PronunciationRules::extra($controls, $language);
         $clean = $dari ? ($safety['tatweel'] ? Clean::withoutTatweel($original) : $original) : Clean::apply($tappa['input'] ?? $original, $safety);
         $spoken = $language === 'ps' && (in_array($seconds, [60, 180], true) || ($seconds === 30 && $socialGuide !== null));
         if ($spoken) {
             $controls['rules'] += array_diff_key($extra, ['base' => true]);
+            if ($paired) {
+                $other['rules'] = $controls['rules'];
+            }
         }
         $issues = [];
         if (! $dari && $controls['letters'] === 'off') {
             $issues[] = 'Pashto letter preset disabled in Admin';
         }
         foreach ($controls['sound_rows'] ?? $controls['sounds'] as $row) {
-            if (! $row['enabled'] && str_contains($clean, $row['letter'])) {
+            if (!$row['enabled'] && empty($row['keep_heh']) && str_contains($clean, $row['letter'])) {
                 $issues[] = 'Admin disabled letter rule: '.$row['letter'].' '.($row['position'] ?? '');
             }
         }
@@ -73,10 +79,25 @@ final class SingingPipeline
         unset($entry);
         $readings = new LineReadings($tappa['input'] ?? $original, $language, $preview || $offline ? [] : $context,
             $controls, $dictionary, $entries, $choices);
+        if ($paired) {
+            $alternate = new LineReadings($tappa['input'] ?? $original, $language, $preview || $offline ? [] : $context,
+                $other, $dictionary, $entries, $choices);
+        }
         $deadline = hrtime(true) + Harakat::BUDGET_NS;
         $providers = !$mark || $offline ? [] : $this->settings->harakatProviders($language, true);
         try {
             $pending = $readings->missing($clean);
+            if ($paired && $pending !== $clean) {
+                // Only skip marking when both performances have a cached reading.
+                $otherMissing = preg_split('/\R/u', $alternate->missing($clean));
+                $lines = preg_split('/\R/u', $pending);
+                foreach ($lines as $i => $line) {
+                    if ($line === '') {
+                        $lines[$i] = $otherMissing[$i] ?? '';
+                    }
+                }
+                $pending = implode("\n", $lines);
+            }
             $marking = !$mark || trim($pending) === '' ? ['text'=>$clean, 'chunks'=>[], 'completeness'=>null, 'ai_harakat'=>[],
                 'rules_sent'=>[], 'letter_notes_sent'=>[], 'issues'=>[]] : $this->harakat->apply($pending, $context, $entries, $preview, $controls['rules'], $controls['sound_rows'] ?? $controls['sounds'], $language, $providers, ($extra['base']['enabled'] ?? false) ? $extra['base']['text'] : '', $safety, $offline,
                 $enforceMinimum ? $controls['harakat_minimum'] : null, $choices);
@@ -128,22 +149,34 @@ final class SingingPipeline
             }
             $swapCount += max(0, substr_count($protected, 'ع') - substr_count($letterText, 'ع'));
             $letterText = $readings->finish($final->restore($letterText));
+            if ($paired) {
+                $alternateText = SingingLetters::spoken($safety['tatweel'] ? Clean::withoutTatweel($protected) : $protected,
+                    $entries, $other['spoken_heh'], $other, null, $alternateCount, $spoken);
+                $alternateText = $alternate->finish($final->restore($alternateText));
+            }
             if ($spoken && ! $marking['rules_sent']) {
                 $marking['local_rules'] = array_diff_key($extra, ['base' => true]);
             }
         }
         $lyrics = $letterText;
         if (! $dari) {
-            if ($styleKey !== null) {
-                $social = SongShape::pashto($original, $letterText, $styleKey, $seconds, $socialGuide ?? 0, $this->settings->ghazalLimits(), $tappa);
-                $lyrics = $social['lyrics'];
-            } elseif (($socialGuide !== null || $ghazal) && in_array($seconds, [30, 60], true)) {
-                $social = SongShape::social($original, $letterText, $language, $seconds, $socialGuide ?? $this->settings->lyricWordLimits()[$seconds], $ghazal);
-                $lyrics = $social['lyrics'];
-            } else {
-                $lyrics = $ghazal
-                    ? SongShape::ghazal($letterText, source: $original, limits: $this->settings->ghazalLimits())
-                    : SongShape::apply($letterText, $seconds);
+            $arrange = function (string $letterText) use ($styleKey, $original, $seconds, $socialGuide, $tappa, $ghazal, $language): array {
+                if ($styleKey !== null) {
+                    $social = SongShape::pashto($original, $letterText, $styleKey, $seconds, $socialGuide ?? 0, $this->settings->ghazalLimits(), $tappa);
+                    $lyrics = $social['lyrics'];
+                } elseif (($socialGuide !== null || $ghazal) && in_array($seconds, [30, 60], true)) {
+                    $social = SongShape::social($original, $letterText, $language, $seconds, $socialGuide ?? $this->settings->lyricWordLimits()[$seconds], $ghazal);
+                    $lyrics = $social['lyrics'];
+                } else {
+                    $lyrics = $ghazal
+                        ? SongShape::ghazal($letterText, source: $original, limits: $this->settings->ghazalLimits())
+                        : SongShape::apply($letterText, $seconds);
+                }
+                return [$lyrics, $social ?? null];
+            };
+            [$lyrics, $social] = $arrange($letterText);
+            if ($paired) {
+                [$alternateLyrics] = $arrange($alternateText);
             }
         }
         if ($dari) {
@@ -178,6 +211,9 @@ final class SingingPipeline
             $marking['fallback'] = $marking['missing_count'] > 0 || collect($marking['chunks'])->contains(fn ($chunk) => $chunk['provider'] === null && $chunk['attempts'] !== []);
             $marking['fallback_provider'] = $initial->concat($attempts)
                 ->contains(fn ($attempt) => $attempt['role'] === 'backup' && $attempt['code'] === null);
+            if ($paired) {
+                $alternateText = $alternateLyrics = $final->restore(DariSungSpelling::render($lyrics, $other));
+            }
             try {
                 $lyrics = DariSungSpelling::render($lyrics, $controls, $offline, $swapCount);
             } catch (\Throwable $error) {
@@ -191,7 +227,8 @@ final class SingingPipeline
         unset($marking['text'], $marking['ai_harakat']);
 
         return [
-            'original' => $original, 'lyrics' => $lyrics, 'line_readings' => $readings->snapshot,
+            'original' => $original, 'lyrics' => $lyrics, 'line_readings' => $readings->snapshot + ($alternate->snapshot ?? []),
+            ...($paired ? ['alternate_lyrics' => $alternateLyrics, 'alternate_lines' => $alternateText] : []),
             ...(!empty($context['lab']) ? ['sung_lines' => $dari ? $lyrics : $letterText] : []),
             ...(isset($social) ? ['social_sections' => $social['sections']] : []),
             'prompt' => $dari ? $this->prompts->buildSongPrompt([

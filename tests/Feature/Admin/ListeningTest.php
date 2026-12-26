@@ -166,6 +166,28 @@ final class ListeningTest extends TestCase
         self::assertSame(0, MusicLabSong::count());
     }
 
+    public function test_singer_lab_review_keeps_both_copies_and_reuses_them_without_new_marking(): void
+    {
+        \Illuminate\Support\Facades\Queue::fake();
+        $url = '/admin/music-lab/lyria';
+        $this->actingAs(User::factory()->create(['role'=>'admin','is_active'=>true]));
+        $input = ['poem'=>'ګُلُونَه','language'=>'ps','seconds'=>60,'style'=>'modern_emotional',
+            'system'=>true,'marks'=>false] + $this->trialInput();
+        $result = $this->postJson("$url/prepare", $input)->assertOk()->json();
+        self::assertNotSame($result['words'], $result['fourWords']);
+        $this->post("$url/make", ['choice'=>'both', 'ticket'=>$result['ticket'], 'words'=>$result['words'],
+            'four_words'=>$result['fourWords'], 'music'=>$result['music']])->assertRedirect();
+        $songs = \App\Models\MusicLabSong::all();
+        self::assertCount(2,$songs);
+        foreach ($songs as $song) {
+            $data = $song->trial();
+            self::assertSame($result[$data['model']==='lyria-4'?'fourWords':'words'],$data['words']);
+            self::assertSame($result['fourWords'],$data['input']['four_words']);
+            self::assertSame($result['words'],$data['input']['old_words']);
+        }
+        Http::assertNothingSent();
+    }
+
     public function test_lab_exact_pair_replay_private_audio_ratings_and_deletion(): void
     {
         $url = '/admin/music-lab/lyria';

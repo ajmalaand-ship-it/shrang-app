@@ -179,7 +179,7 @@ final class SingingLetters
         foreach ($rows as $row) {
             $letter = $row['letter'];
             $action = $row['action'];
-            if (! $row['enabled'] || ! str_contains($word, $letter)) {
+            if ((!$row['enabled'] && empty($row['keep_heh'])) || !str_contains($word, $letter)) {
                 continue;
             }
             if ($row['except']) {
@@ -224,7 +224,13 @@ final class SingingLetters
                     $before = $word;
                 }
             }
-            if ($action === 'silent') {
+            if ($action === 'initial_o') {
+                $word = preg_replace('/^اُوْس$/u', 'اوسْ', $word);
+                $word = preg_replace('/^اُوْ?/u', 'او', $word);
+            } elseif (!empty($row['keep_heh'])) {
+                // Place the final vowel on the preceding consonant, retaining the ه.
+                $word = preg_replace('/(?<=\p{L})هَ$/u', 'َه', $word);
+            } elseif ($action === 'silent') {
                 if (preg_match('/'.$left.$l.$right.'/u', $word)) {
                     if ($key === 'الله') {
                         $word = 'اللا';

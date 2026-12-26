@@ -1442,11 +1442,11 @@ final class StableMusicPromptBaselineTest extends TestCase
 
     public static function fourResponses(): array
     {
-        return [[200],[503],[404],[408],[429],[0]];
+        return [[200],[503],[404],[408],[429],[0],[503,true]];
     }
 
     #[DataProvider('fourResponses')]
-    public function test_four_delivery_and_technical_fallback(int $status): void
+    public function test_four_delivery_and_technical_fallback(int $status, bool $different = false): void
     {
         $owner = $this->prepareFixtureOwner();
         app(AdminSettingsService::class)->setPashtoFour('admins', $owner->id);
@@ -1472,7 +1472,12 @@ final class StableMusicPromptBaselineTest extends TestCase
                 return Http::response($status === 200 ? $output : ['error' => ['code' => $status]], $status);
             },
         ]);
-        $worker = $this->queueSong('ps',60,"د شنو ونو سیوری ښکلی دی\nزما د کلي نوم خوږ دی\n\nد رڼا پر لاره ځو\nپر خپلو پښو مزل کوو",1,'modern_emotional','Quiet piano','female');
+        if ($different) {
+            app(\App\Services\Pashto\WordDictionary::class)->save('ګلونه', 'ګُلُونَه');
+            $worker = $this->queueSong('ps',60,str_repeat("ګلونه کوره ګلونه\n", 4),1,'modern_emotional','','female');
+        } else {
+            $worker = $this->queueSong('ps',60,"د شنو ونو سیوری ښکلی دی\nزما د کلي نوم خوږ دی\n\nد رڼا پر لاره ځو\nپر خپلو پښو مزل کوو",1,'modern_emotional','Quiet piano','female');
+        }
         $job = GenerationJob::where('job_class', GenerateSongJob::class)->sole();
         $calls = $status===429 ? 3 : 1;
         for ($n=1; $n<=$calls; $n++) {
@@ -1500,7 +1505,17 @@ final class StableMusicPromptBaselineTest extends TestCase
             self::assertArrayNotHasKey('lyria_edit', $meta);
         }
         self::assertStringContainsString('Polished modern Pashto pop song',$attempts[0]['prompt']);
-        if ($status!==200) {
+        if ($different) {
+            self::assertSame(['four','old'],array_column($attempts,'letter_singer'));
+            self::assertStringContainsString('ګُلُونَه',$attempts[0]['lyrics']);
+            self::assertStringContainsString('ګُلُونَ',$attempts[1]['lyrics']);
+            self::assertStringNotContainsString('ګُلُونَه',$attempts[1]['prompt']);
+            self::assertStringContainsString($attempts[1]['lyrics'],$attempts[1]['prompt']);
+            $calls = Http::recorded()->map(fn ($call) => $call[0]->url());
+            $firstMusic = $calls->search(fn ($url) => str_ends_with($url, '/v1beta/interactions'));
+            self::assertGreaterThan(0, $firstMusic);
+            self::assertFalse($calls->slice($firstMusic)->contains(fn ($url) => str_contains($url, 'api.openai.com')));
+        } elseif ($status!==200) {
             self::assertSame($attempts[0]['lyrics'],last($attempts)['lyrics']);
             self::assertSame(str_replace(\App\Services\Pashto\Prompt::POP_FOUR,\App\Services\Pashto\SongShape::CHORUS['modern_emotional'],$attempts[0]['prompt']),last($attempts)['prompt']);
         }

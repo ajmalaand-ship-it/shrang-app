@@ -44,7 +44,7 @@ final class OwnerSongs
             $words = $marking['text'];
         } else {
             $result = app(SingingPipeline::class)->prepare($text, min($seconds, 180), '', null, $context,
-                language: $language, socialGuide: app(AdminSettingsService::class)->lyricWordLimits()[min($seconds,180)] ?? 0);
+                language: $language, four: true, socialGuide: app(AdminSettingsService::class)->lyricWordLimits()[min($seconds,180)] ?? 0);
             $words = $result['sung_lines'];
             $marking = $result['marking'];
         }
