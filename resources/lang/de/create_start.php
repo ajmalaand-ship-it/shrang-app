@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'pronunciation_note' => 'Shrang nutzt KI und kann manche Wörter falsch aussprechen.',
     'song_question' => 'In welcher Sprache möchtest du Songs erstellen?',
     'song_default_help' => 'Diese Sprache wird für neue Songs voreingestellt. Du kannst sie jederzeit in deinem Konto ändern.',
     'my_song_language' => 'Sprache meiner Songs',

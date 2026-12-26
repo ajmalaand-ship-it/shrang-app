@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'pronunciation_note' => 'Shrang은 AI를 사용하므로 일부 단어를 잘못 발음할 수 있습니다.',
     'song_question' => '어떤 언어로 노래를 만드시겠어요?',
     'song_default_help' => '새 노래를 만들 때 이 언어가 기본으로 선택됩니다. 계정 설정에서 언제든지 변경할 수 있습니다.',
     'my_song_language' => '내 노래 언어',

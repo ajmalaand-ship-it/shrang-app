@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'pronunciation_note' => 'Shrang usa IA y puede pronunciar mal algunas palabras.',
     'song_question' => '¿En qué idioma vas a crear canciones?',
     'song_default_help' => 'Este será el idioma predeterminado de tus nuevas canciones. Puedes cambiarlo cuando quieras en tu cuenta.',
     'my_song_language' => 'Idioma de mis canciones',

@@ -55,6 +55,9 @@ final class CreateV2Test extends TestCase
             foreach (['old'=>$member, 'steps'=>$admin] as $key=>$user) {
                 $user->forceFill(['preferred_language'=>$locale])->save();
                 $response = $this->actingAs($user)->get(route('create'))->assertOk();
+                $response->assertSee(__('create_start.pronunciation_note', [], $locale))
+                    ->assertSee('data-pronunciation-note target="_blank" rel="noopener noreferrer"', false)
+                    ->assertSee(($locale === 'en' ? '' : '/'.$locale).'/help/languages-and-pronunciation/pronunciation-tips');
                 if ($key === 'steps') $response->assertSee('data-new-steps', false)->assertSee(__('steps.start', [], $locale));
                 else $response->assertDontSee('data-new-steps', false);
                 $dom = new \DOMDocument();

@@ -385,6 +385,7 @@
                     @include('components.song-choice')
                     <x-legal-acceptance :action="$newSteps ? __('ui.nav.create') : null" />
                     <button type="submit" id="create-v2-song-submit" class="sh-btn sh-btn--primary sh-btn--full"><svg data-spinner hidden width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".3" stroke-width="2"/><path d="M12 3a9 9 0 0 1 9 9" stroke="currentColor" stroke-width="2"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="1s" repeatCount="indefinite"/></path></svg><span data-submit-text>{{ __('ui.product.create_song') }}</span></button>
+                    @unless($newSteps)<x-pronunciation-note />@endunless
                     <x-legal-creation-note />
                 </div>
             </section>

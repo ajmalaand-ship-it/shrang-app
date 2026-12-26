@@ -267,6 +267,7 @@
                 <button type="submit" class="sh-btn sh-btn--primary sh-btn--full create-submit-btn">
                     {{ __('ui.create.create_song_btn') }} <span class="sh-btn-badge">{{ \App\Services\ArabicCount::points($songCost, 'ui.create.credits_unit') }}</span>
                 </button>
+                <x-pronunciation-note />
                 <x-legal-creation-note />
             </form>
 

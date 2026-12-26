@@ -56,14 +56,12 @@ BODY],
 Wähle die Sprache deines Gedichts. Bei einer Idee wählst du die Sprache, in der Shrang schreiben und singen soll. Über dem Textfeld kannst du sie ändern. Dein Text bleibt erhalten.
 BODY],
         'pronunciation-tips' => ['title' => 'Warum werden manche Wörter falsch ausgesprochen?', 'body' => <<<'BODY'
-Die Gesangsstimme kommt von einer KI. Sie liest manchmal ein Wort falsch. Das kann helfen:
+Wir arbeiten intensiv daran, die Aussprache zu verbessern. Trotzdem kann die KI beim Singen oder Vorlesen einzelne Wörter falsch aussprechen.
 
-- Wähle eine kürzere Dauer.
-- Verwende die übliche Schreibweise.
-- Halte die Zeilen kurz und lass zwischen Strophen eine Zeile frei.
-- Versuche es erneut. Jeder Song klingt anders.
-
-Wir verbessern die Aussprache laufend, Wort für Wort.
+- Prüfe die Rechtschreibung.
+- Schreibe jeden Vers in eine eigene Zeile.
+- Achte darauf, dass zwischen den Wörtern keine Leerzeichen fehlen.
+- Wähle im Studio „Weiteren Song erstellen“, um es erneut zu versuchen.
 BODY],
         'credit-costs' => ['title' => 'Was kostet wie viele Credits?', 'body' => <<<'BODY'
 - Song, 30 Sekunden: {{song_30}} Credits

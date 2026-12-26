@@ -59,14 +59,12 @@ BODY],
 Choose the language of your poem first. For an idea, choose the language you want Shrang to write and sing in. You can change it above the text box without losing your words.
 BODY],
         [3, 'pronunciation-tips', 'Why does the singer pronounce some words wrong?', true, <<<'BODY'
-The singer is an AI. It sometimes misreads a word. What helps:
+We work hard to get pronunciation right. AI can still mispronounce some words when singing or reading aloud.
 
-- Choose a shorter length.
-- Use standard spelling.
-- Keep lines short, with an empty line between verses.
-- Try again: each song is different.
-
-We improve pronunciation all the time, word by word.
+- Check the spelling.
+- Put each line of your poem on its own row.
+- Make sure words haven’t run together.
+- To try again, select “Make another song” in Studio.
 BODY],
         [4, 'credit-costs', 'How many credits does each thing cost?', true, <<<'BODY'
 - Song, 30 seconds: {{song_30}} credits

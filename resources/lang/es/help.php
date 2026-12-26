@@ -56,14 +56,12 @@ TEXT],
 Elige el idioma de tu poema. Si partes de una idea, elige el idioma en el que quieres que Shrang escriba y cante. Puedes cambiarlo encima del cuadro de texto sin perder lo escrito.
 TEXT],
         'pronunciation-tips' => ['title' => '¿Por qué se pronuncian mal algunas palabras?', 'body' => <<<'TEXT'
-La voz que canta se crea con IA. A veces lee mal una palabra. Prueba lo siguiente:
+Nos esforzamos por mejorar la pronunciación. Aun así, la IA puede pronunciar mal algunas palabras al cantar o leer en voz alta.
 
-- Elige una duración menor.
-- Usa la ortografía habitual.
-- Escribe versos breves y deja una línea vacía entre estrofas.
-- Inténtalo de nuevo. Cada canción sale diferente.
-
-Mejoramos la pronunciación continuamente, palabra por palabra.
+- Revisa la ortografía.
+- Escribe cada verso en una línea aparte.
+- Comprueba que no haya palabras pegadas.
+- Para volver a intentarlo, elige «Crear otra canción» en el estudio.
 TEXT],
         'credit-costs' => ['title' => '¿Cuántos créditos cuesta cada opción?', 'body' => <<<'TEXT'
 - Canción de 30 segundos: {{song_30}} créditos

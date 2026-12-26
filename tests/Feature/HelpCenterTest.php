@@ -169,7 +169,7 @@ final class HelpCenterTest extends TestCase
         $articles = [
             'getting-started' => ['create-your-first-song'],
             'creating-songs' => ['paste-your-poem', 'birthday-song', 'write-for-me', 'style-and-voice', 'song-lengths', 'background-music'],
-            'languages-and-pronunciation' => ['song-languages'],
+            'languages-and-pronunciation' => ['song-languages', 'pronunciation-tips'],
             'account-and-privacy' => ['song-privacy'],
         ];
         foreach (array_keys(config('interface.locales')) as $lang) {
@@ -181,6 +181,9 @@ final class HelpCenterTest extends TestCase
                 foreach ($slugs as $slug) {
                     $page = $this->get("$prefix/help/$topic/$slug")->assertOk()
                         ->assertSee('<article lang="'.$lang.'">', false);
+                    if ($slug === 'pronunciation-tips') {
+                        $page->assertSee(__('studio_design.another_song', [], $lang));
+                    }
                     if ($slug === 'create-your-first-song') {
                         $page->assertSee("$prefix/help/creating-songs/paste-your-poem")
                             ->assertSee("$prefix/help/creating-songs/birthday-song")

@@ -31,4 +31,5 @@
 <footer id="steps-actions">
     <button type="button" class="sh-btn sh-btn--secondary" data-back>{{ __('ui.common.back') }}</button>
     <button type="button" class="sh-btn sh-btn--primary" data-advance>{{ __('ui.common.next') }}</button>
+    <x-pronunciation-note />
 </footer>
