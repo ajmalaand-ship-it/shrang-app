@@ -12,6 +12,8 @@
         $headings[$kind] = __('offer.'.$kind.'_need');
         $lines[$kind] = __('offer.'.$kind.'_line');
     }
+    $headings['reel'] = str_replace(':cost', ':needed', __('ui.credits_messages.insufficient_credits_you_need_cost_credits_but'));
+    $lines['reel'] = __('reel_photo.make');
     $headings['narration'] = __('narration.need');
     $lines['narration'] = __('narration.line');
     $verify = !$member->hasVerifiedEmail();
@@ -60,7 +62,8 @@
             <h2 id="offer-title">{{ $available > 0 ? __('offer.'.$action.'_need', ['needed'=>$needed, 'balance'=>$available]) : __('offer.title') }}</h2>
             <p data-action-line>{{ $lines[$action] }}</p>
             <div class="offer-packs" data-credit-offer>
-                @foreach(\App\Models\CreditPackage::offerPackages($member) as $offerPack)
+                @php($offers = \App\Models\CreditPackage::offerPackages($member))
+                @foreach($offers as $offerPack)
                     <div class="offer-pack">
                         <div>
                             <strong>{{ \App\Services\ArabicCount::points($offerPack->credits, 'ui.home.credits_word', group: true) }}</strong>
@@ -73,7 +76,7 @@
             </div>
         @endif
         <div class="offer-links">
-            @if(!$verify && !$restricted)
+            @if(!$verify && !$restricted && ($offers->count() !== 3 || \App\Models\CreditPackage::where('is_active', true)->count() !== 3))
                 <a data-other-packs href="{{ route('credits', ['from'=>$studio ? 'result' : 'create']) }}">{{ __('offer.packs') }}</a>
             @endif
             @if($page)
@@ -103,7 +106,7 @@
             if (title) {
                 const balance = Number(document.querySelector('#create-v2-song-form')?.dataset.spendableBalance
                     ?? document.querySelector('[data-available]')?.dataset.available ?? @js($available));
-                const action = source === 'cover' ? 'cover' : ['bed','narration'].includes(duration) ? duration : 'song';
+                const action = ['cover','reel'].includes(source) ? source : ['bed','narration'].includes(duration) ? duration : 'song';
                 title.textContent = balance > 0
                     ? headings[action].replace(':needed', cost).replace(':balance', balance)
                     : @js(__('offer.title'));
@@ -129,6 +132,7 @@
                 window.shrangConversion?.('invite_selected', 'studio');
                 source = 'studio';
             } else if (el.name === 'full_song' && balance < @js(app(\App\Services\AdminSettingsService::class)->songCreditCost(180))) source = 'version';
+            else if (el.closest('[data-reel-flow]') && balance < Number(el.dataset.charge)) source = 'reel';
             else if (balance < Number(el.dataset.charge)) source = (el.dataset.changeCard || el.dataset.changeKind) === 'studio-cover' ? 'cover' : 'version';
             else if (((entering || el.form?.id === 'studio-reuse-lyrics') && balance < @js($minimum))
                 || (bed && balance < @js($bedCost))) {

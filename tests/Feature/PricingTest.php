@@ -36,6 +36,91 @@ class PricingTest extends TestCase
 {
     use BuildsIsolatedMediaSchema;
 
+    public function test_inactive_pack_is_hidden_and_old_links_offer_a_localized_choice_until_reactivated(): void
+    {
+        $this->app->instance(\App\Services\GeoLiteCountry::class, $this->fakeCheckoutCountry());
+        foreach ([['Mini',30,149], ['Starter',70,299], ['Creator',200,799], ['Pro',450,1699]] as $i => [$name,$credits,$price]) {
+            $packs[] = CreditPackage::create(compact('name', 'credits') + [
+                'price_cents' => $price, 'sort_order' => $i, 'currency' => 'USD', 'is_active' => true,
+            ]);
+        }
+        [$mini,$starter,$creator,$pro] = $packs;
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $state = route('admin.packages.state', $mini);
+        $this->actingAs($admin)->patch($state, ['state' => 'deactivate'])->assertSessionHasNoErrors();
+        auth()->logout();
+        $buyer = $this->owner(0);
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            if ($locale !== 'en') app(\App\Services\LanguageService::class)->setInterfaceEnabled($locale, true);
+            $link = fn ($page, $params = []) => \App\Services\InterfaceLinks::route($page, $params, locale: $locale);
+            $message = __('checkout.choose_another', [], $locale);
+            $this->post($link('pricing.start', $mini))->assertRedirect($link('pricing'));
+            $this->get($link('pricing'))->assertOk()->assertSee($message);
+            foreach (['home','pricing'] as $page) {
+                $this->get($link($page))->assertOk()->assertDontSee($mini->id)->assertDontSee('1.49')
+                    ->assertSeeInOrder([$starter->id, $creator->id, $pro->id])->assertSee(__('checkout.popular', [], $locale));
+            }
+            $buyer->update(['preferred_language' => $locale]);
+            $this->actingAs($buyer)->post(route('credits.buy'), ['package_id' => $mini->id])
+                ->assertRedirect($link('credits'))->assertSessionHasNoErrors();
+            $this->get($link('credits'))->assertOk()->assertSee($message)->assertDontSee($mini->id)
+                ->assertSeeInOrder([$starter->id, $creator->id, $pro->id]);
+            $offer = $this->get($link('create'))->assertOk()->assertDontSee($mini->id)
+                ->assertSeeInOrder([$starter->id, $creator->id, $pro->id])
+                ->assertDontSee('<a data-other-packs', false)->assertSee(__('offer.later', [], $locale));
+            self::assertNull(\App\Console\Commands\LiveCheck::contentFailure('Create', new \Illuminate\Http\Client\Response(new \GuzzleHttp\Psr7\Response(200, [], $offer->getContent()))));
+            $this->get($link('help.article', ['topic'=>'credits-and-payments', 'article'=>'buying-credits']))
+                ->assertOk()->assertDontSee('1.49')->assertDontSee('Mini');
+            auth()->logout();
+        }
+        $this->actingAs($buyer)->withSession(['pricing.package' => ['id' => $mini->id, 'locale' => 'ps']])
+            ->get(route('pricing.resume'))->assertRedirect(url('/ps/pricing'))->assertSessionHas('choose_another_pack');
+        $this->get(route('gifts.create', $mini))->assertRedirect()->assertSessionHas('choose_another_pack');
+        $this->post(route('credits.checkout'), ['package_id' => $mini->id])->assertRedirect()->assertSessionHas('choose_another_pack');
+        $this->assertDatabaseCount('payment_orders', 0);
+        $this->actingAs($admin)->patch($state, ['state' => 'activate'])->assertSessionHasNoErrors();
+        $this->actingAs($buyer)->get('/create')->assertOk()->assertSeeInOrder([$mini->id,$starter->id,$creator->id])
+            ->assertSee('<a data-other-packs', false);
+        $this->get('/credits')->assertSeeInOrder([$mini->id,$starter->id,$creator->id,$pro->id]);
+    }
+
+    public function test_late_pack_payment_grants_snapshot_and_thanks_once_after_a_generic_reminder(): void
+    {
+        Mail::fake();
+        $buyer = $this->owner(0);
+        $mini = CreditPackage::create(['name'=>'Mini', 'credits'=>30, 'price_cents'=>149, 'currency'=>'USD', 'is_active'=>true]);
+        $session = 'cs_test_'.Str::random(12);
+        $order = \App\Models\PaymentOrder::create([
+            'user_id'=>$buyer->id, 'credit_package_id'=>$mini->id, 'amount_cents'=>149, 'currency'=>'USD',
+            'stripe_payment_intent_id'=>$session, 'purchased_credits'=>30, 'package_name_snapshot'=>'Mini', 'status'=>'pending',
+        ]);
+        $mini->update(['is_active'=>false]);
+        foreach (array_keys(config('interface.locales')) as $lang) {
+            $mail = \App\Services\EmailExamples::reminder($buyer, \App\Services\Reminders::settings(), 'unfinished_purchase', $lang, null, false);
+            $content = $mail->contentData;
+            self::assertDoesNotMatchRegularExpression('/Mini|1[.,]49/i', $content['title'].$content['body'].$content['button']);
+            self::assertSame(\App\Services\InterfaceLinks::route('credits', locale: $lang), $content['action']);
+        }
+        $intent = 'pi_'.Str::random(12);
+        foreach ([1,2] as $attempt) {
+            $event = \App\Models\WebhookEvent::create([
+                'source'=>'stripe', 'event_type'=>'payment_intent.succeeded', 'idempotency_key'=>Str::uuid(),
+                'payload'=>['type'=>'payment_intent.succeeded', 'data'=>['object'=>[
+                    'id'=>$intent, 'payment_details'=>['order_reference'=>$session],
+                ]]], 'signature_verified'=>true, 'status'=>'received', 'created_at'=>now(),
+            ]);
+            (new \App\Jobs\ProcessWebhookJob($event->id))->handle(app(\App\Actions\TopUpCreditsAction::class));
+        }
+        self::assertSame('paid', $order->fresh()->status);
+        self::assertSame('Mini', $order->fresh()->package_name_snapshot);
+        self::assertSame(30, (int) $buyer->fresh()->credit_balance);
+        self::assertSame(1, $buyer->creditTransactions()->where('payment_order_id', $order->id)->count());
+        Mail::assertSent(\App\Mail\ShrangTransactionalMail::class, 1);
+        $thanks = Mail::sent(\App\Mail\ShrangTransactionalMail::class)->sole();
+        self::assertSame('emails.purchase-thanks', $thanks->viewName);
+        self::assertStringContainsString('30', $thanks->templateData['fields'][1]);
+    }
+
     public function test_privacy_links_to_db_ip_in_every_interface_language(): void
     {
         foreach (array_keys(config('interface.locales')) as $locale) {

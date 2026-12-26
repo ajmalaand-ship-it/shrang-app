@@ -1,9 +1,13 @@
 @extends('layouts.app')
 @section('title', __('ui.product.credits_title'))
 @section('head_extra')
+    @include('partials.pack-layout')
 @endsection
 @section('content')
-<div class="sh-page-wrap sh-page-wrap--narrow">
+<div class="sh-page-wrap sh-page-wrap--narrow" @if($packages->count() === 3) data-three-packs @endif>
+    @if(session('choose_another_pack'))
+        <p class="sh-notice" role="status">{{ __('checkout.choose_another') }}</p>
+    @endif
 
     <div style="margin-bottom:2rem;">
         <h1 class="sh-heading">{{ __('ui.credits.page_heading') }}</h1>

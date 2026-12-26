@@ -17,9 +17,7 @@ class CheckoutController extends Controller
     ) {}
     public function index(Request $request): View
     {
-        $packages = CreditPackage::where("is_active", true)
-            ->orderBy("sort_order")
-            ->get();
+        $packages = CreditPackage::activePacks();
         $checkoutStatus = null;
         $orderId = $request->query('order');
         if ($request->boolean('success') && is_string($orderId) && Str::isUuid($orderId)) {
@@ -46,7 +44,7 @@ class CheckoutController extends Controller
         ]);
         $package = CreditPackage::findOrFail($validated["package_id"]);
         if (! $package->is_active) {
-            return back()->withErrors(["package" => __('ui.validation_messages.package_not_available')]);
+            return PricingCheckoutController::unavailable();
         }
         // Consume the rendered attempt once, even if the redirect response is lost.
         if (isset($validated['checkout_attempt'])) {
@@ -58,13 +56,16 @@ class CheckoutController extends Controller
         $url = $this->paymentService->createCheckoutSession($request->user(), $package, $request);
         return redirect()->away($url);
     }
-    public function createIntent(Request $request): JsonResponse
+    public function createIntent(Request $request): JsonResponse|\Illuminate\Http\RedirectResponse
     {
         $validated = $request->validate([
             "package_id" => ["required", "uuid", "exists:credit_packages,id"],
         ]);
         $package = CreditPackage::findOrFail($validated["package_id"]);
         if (!$package->is_active) {
+            if (! $request->expectsJson()) {
+                return PricingCheckoutController::unavailable();
+            }
             return response()->json(["error" => __('ui.validation_messages.package_not_available')], 422);
         }
         $intent = $this->paymentService->createIntent($request->user(), $package, $request);

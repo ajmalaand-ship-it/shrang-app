@@ -198,7 +198,8 @@ final class LiveCheck extends Command
             ],
             'Create' => $xpath->evaluate('boolean(//section[@id="song-offer"])') ? [
                 'buy screen' => '//section[@id="song-offer" and not(@hidden)]'
-                    .'[.//h2[normalize-space()] and .//a[@data-other-packs and @href]]'
+                    .'[.//h2[normalize-space()] and (.//a[@data-other-packs and @href] or '
+                    .'(count(.//div[@data-credit-offer]//input[@name="package_id" and @value]) = 3 and .//a[@class="offer-later" and @href and normalize-space()]))]'
                     .'//form[@method="POST" and @action][.//input[@name="package_id" and @value]]//button[normalize-space()]',
                 'gated editor' => 'not(//*[@data-choice-screen or @data-step])',
             ] : [

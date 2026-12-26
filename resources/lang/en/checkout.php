@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'choose_another' => 'That pack is no longer available. Please choose another pack below.',
     'paid' => 'Paid',
     'make_full' => 'Make the full 3-minute version',
     'saved' => 'Setting saved.',

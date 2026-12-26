@@ -12,9 +12,19 @@ final class PricingCheckoutController
 {
     public const SESSION_KEY = 'pricing.package';
 
+    public static function unavailable(string $page = 'credits', ?string $locale = null): RedirectResponse
+    {
+        return redirect()->to(InterfaceLinks::route($page, locale: $locale))
+            ->with('choose_another_pack', true);
+    }
+
     public function start(Request $request, CreditPackage $package): RedirectResponse
     {
-        abort_unless($package->is_active, 404);
+        if (! $package->is_active) {
+            $request->session()->forget(self::SESSION_KEY);
+
+            return self::unavailable('pricing');
+        }
 
         if ($request->user()) {
             return redirect()->to(InterfaceLinks::route('pricing'));
@@ -34,7 +44,9 @@ final class PricingCheckoutController
         $package = $selection ? CreditPackage::whereKey($selection['id'])->where('is_active', true)->first() : null;
 
         if (! $package) {
-            return redirect()->to(InterfaceLinks::route('pricing', locale: $selection['locale'] ?? null));
+            return $selection
+                ? self::unavailable('pricing', $selection['locale'] ?? null)
+                : redirect()->to(InterfaceLinks::route('pricing'));
         }
 
         return response()->view('pages.credits.resume', ['package' => $package])

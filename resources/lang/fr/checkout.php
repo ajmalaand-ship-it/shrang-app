@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'choose_another' => 'Ce pack n’est plus disponible. Choisissez-en un autre ci-dessous.',
     'paid' => 'Payant',
     'make_full' => 'Créer la version complète de 3 minutes',
     'saved' => 'Paramètre enregistré.',

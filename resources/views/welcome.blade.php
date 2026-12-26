@@ -3,6 +3,7 @@
 @section('title', __('seo.home.meta_title'))
 
 @section('head_extra')
+    @include('partials.pack-layout')
     @include('components.search-data', ['questions' => __('questions')])
     <meta name="description" content="{{ __('seo.home.meta_description') }}">
 @endsection
@@ -209,7 +210,7 @@
         @if(app(\App\Services\CheckoutLocation::class)->blocked(request()) || app(\App\Services\GeoLiteCountry::class)->forRequest(request()) === 'AF')
             @include('partials.checkout-payment-notes')
         @endif
-        <div class="home-pricing">
+        <div class="home-pricing" @if($packages->count() === 3) data-three-packs @endif>
             <div class="home-pricing__free">
                 <div class="home-pricing__free-badge">{{ __('pages.home.free_badge') }}</div>
                 <div class="home-pricing__free-credits">{{ \App\Services\ArabicCount::label('pages.home.free_credits', ['bonus'=>$freeBonus]) }}</div>

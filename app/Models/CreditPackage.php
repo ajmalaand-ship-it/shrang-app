@@ -20,6 +20,11 @@ class CreditPackage extends Model
         'is_active' => 'boolean',
     ];
 
+    public static function activePacks(): \Illuminate\Database\Eloquent\Collection
+    {
+        return self::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get();
+    }
+
     public static function songOffer(User $user): ?array
     {
         $package = self::offerPackages($user)->first();
@@ -52,7 +57,7 @@ class CreditPackage extends Model
             return null;
         }
 
-        $active = self::where('is_active', true)->orderBy('sort_order')->get();
+        $active = self::activePacks();
         if ($active->isEmpty()) {
             return null;
         }
@@ -60,9 +65,11 @@ class CreditPackage extends Model
         $last = PaymentOrder::where('user_id', $user->id)->where('status', 'paid')
             ->whereNotNull('paid_at')->latest('paid_at')->value('credit_package_id');
 
+        // Preserve the existing tie-breaker only when several packs share the lowest price.
+        $minimum = $active->min('price_cents');
         return $active->firstWhere('id', $last)
-            ?? $active->first(fn ($pack) => strcasecmp(trim($pack->name), 'Starter') === 0)
-            ?? $active->first();
+            ?? $active->first(fn ($pack) => $pack->price_cents === $minimum && strcasecmp(trim($pack->name), 'Starter') === 0)
+            ?? $active->firstWhere('price_cents', $minimum);
     }
 
     public function displayName(): string

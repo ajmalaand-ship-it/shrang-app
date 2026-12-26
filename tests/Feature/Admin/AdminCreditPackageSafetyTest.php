@@ -91,7 +91,7 @@ final class AdminCreditPackageSafetyTest extends TestCase
         $this->app->instance(PaymentService::class, $service);
 
         $this->actingAs($user)->post(route('credits.buy'), ['package_id' => $package->id])
-            ->assertSessionHasErrors('package');
+            ->assertRedirect(route('credits'))->assertSessionHas('choose_another_pack', true);
         $this->actingAs($user)->postJson(route('credits.checkout'), ['package_id' => $package->id])
             ->assertStatus(422)->assertJson(['error' => 'Package not available']);
         self::assertSame(0, DB::table('payment_orders')->count());

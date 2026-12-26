@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'choose_another' => 'Esse pacote não está mais disponível. Escolha outro abaixo.',
     'paid' => 'Pago',
     'make_full' => 'Criar a versão completa de 3 minutos',
     'saved' => 'Configuração salva.',

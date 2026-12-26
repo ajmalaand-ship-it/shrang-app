@@ -14,6 +14,7 @@ final class HelpContent
 
     // Replace the old published defaults while allowing subsequent Admin edits.
     private const LEGACY_ARTICLE_HASHES = [
+        'pronunciation-tips' => '4d0c01b91b91004fab16aed5c8abbd70da737ee6066d8821fc2aba056ccdfb00',
         'file-retention' => '6dc05a9d5e7f0bd94aaf38641a29443d220a271e40e75bd404871518aef36183',
         'what-is-shrang' => '6a344258096a060fb4a6aae744e4c1704e11790d2134fa9ff968019b2b16b9ce',
         'buying-credits' => 'eb4a645cc395d1afa4c901d4563088ba6288178f8d29aa338ea54ae82681d502',
@@ -27,6 +28,7 @@ final class HelpContent
     ];
 
     private const BEFORE_PUBLICATION = [
+        'pronunciation-tips' => 'd8f7fdad3322a4a6c069795fec83f0ba0c4d7742f019d27cd766077f94b25c4f',
         'file-retention' => '4551fd47f24299ef312839e3456162a879fb72e824be2012d0755ecd3a9e035a',
         'what-is-shrang' => '3cc87bf0f4bb869d4f16c4eb19b1d9d6e7591bc5a190cfc3350a60a801a5eab7',
     ];
@@ -260,7 +262,7 @@ final class HelpContent
                 }
             }
             if (str_contains($body, '{{packages}}')) {
-                $values['{{packages}}'] = CreditPackage::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get()
+                $values['{{packages}}'] = CreditPackage::activePacks()
                     ->map(fn (CreditPackage $package) => '- '.(\Illuminate\Support\Facades\Lang::hasForLocale('help.package_price', app()->getLocale())
                         ? \App\Services\ArabicCount::label('help.package_price', [
                             'credits' => InterfaceFormat::number($package->credits),

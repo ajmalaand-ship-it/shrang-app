@@ -21,7 +21,10 @@ final class GiftController extends Controller
 {
     public function create(Request $request, CreditPackage $package): Response|RedirectResponse
     {
-        abort_unless(CreditGift::available() && $package->is_active, 404);
+        if (! $package->is_active) {
+            return PricingCheckoutController::unavailable();
+        }
+        abort_unless(CreditGift::available(), 404);
 
         if (app(CheckoutLocation::class)->blocked($request)) {
             return redirect()->route('credits');
@@ -47,7 +50,10 @@ final class GiftController extends Controller
 
     public function store(Request $request, CreditPackage $package, PaymentService $payments): RedirectResponse
     {
-        abort_unless(CreditGift::available() && $package->is_active, 404);
+        if (! $package->is_active) {
+            return PricingCheckoutController::unavailable();
+        }
+        abort_unless(CreditGift::available(), 404);
         $details = $request->validate([
             'recipient_email' => ['required', 'email', 'max:200'],
             'sender_name' => ['nullable', 'string', 'max:100'],

@@ -2,10 +2,15 @@
 @php $regionalHeading = \Illuminate\Support\Facades\Lang::get('seo.headings', fallback: false)['pricing'] ?? null; @endphp
 @section('title', __('seo.pricing_labels.title'))
 @section('head_extra')
+    @include('partials.pack-layout')
     @include('components.search-data')
 @endsection
 @section('content')
-<div class="sh-page-wrap sh-page-wrap--narrow">
+@php($packages = \App\Models\CreditPackage::activePacks())
+<div class="sh-page-wrap sh-page-wrap--narrow" @if($packages->count() === 3) data-three-packs @endif>
+    @if(session('choose_another_pack'))
+        <p class="sh-notice" role="status">{{ __('checkout.choose_another') }}</p>
+    @endif
     <div style="margin-bottom:2rem;">
         <h1 class="sh-heading">{{ $regionalHeading ?? __('pages.pricing.heading') }}</h1>
     </div>
@@ -20,7 +25,7 @@
     @include('partials.checkout-payment-notes')
     @include('partials.gift-price-note')
 <div class="credits-packages" style="margin-bottom:2rem;">
-@foreach(App\Models\CreditPackage::where('is_active',true)->orderBy('sort_order')->get() as $package)
+@foreach($packages as $package)
     @include('partials.credit-pack')
 @endforeach
 </div>

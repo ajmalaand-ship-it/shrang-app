@@ -22,7 +22,7 @@ class HomeController extends Controller
             'isHomepage' => true,
             'songLanguages' => $songLanguages,
             'highlightedLanguages' => $highlighted,
-            'packages' => CreditPackage::where('is_active', true)->orderBy('sort_order')->get(),
+            'packages' => CreditPackage::activePacks(),
         ]);
     }
 }
