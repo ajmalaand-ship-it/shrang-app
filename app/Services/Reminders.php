@@ -279,7 +279,7 @@ class Reminders
     }
 
     // Count reservations as soon as workers claim them, including in-flight messages.
-    private function remainingSlots(object $settings, Carbon $at): array
+    public function remainingSlots(object $settings, Carbon $at): array
     {
         $day = $at->copy()->utc()->startOfDay();
         $used = DB::table('email_sends')->whereIn('type', self::TYPES)
@@ -339,7 +339,7 @@ class Reminders
                 $pool[] = [$candidate[1]->timestamp, $u, $type, $candidate[0]];
             }
         }
-        $priority = array_flip(self::TYPES);
+        $priority = array_flip(['unfinished_purchase', 'first_song', 'we_miss_you']);
         usort($pool, fn ($a, $b) => ($priority[$a[2]] <=> $priority[$b[2]]) ?: ($b[0] <=> $a[0]));
         $selected = [];
         foreach ($pool as [, $u,$type,$ref]) {

@@ -10,7 +10,7 @@ return [
     'stop_rule' => 'Marketing pauses above 3% with at least 3 bounces in 7 days, or after one marketing spam complaint. Only an admin can restart it.',
     'undeliverable' => 'Undeliverable addresses (hard or repeated transient bounces)',
     'max_per_day' => 'Max per day:',
-    'shared_cap' => 'Shared by the 3 marketing reminders. First song goes first. Vital account emails are never limited.',
+    'shared_cap' => 'Shared by the 3 marketing reminders. Unfinished purchase goes first. Vital account emails are never limited.',
     'failure' => 'Vital email delivery failed',
     'alert'=>'Shrang reminders need attention',
     'stalled'=>'Eligible accounts today · :count. No reminders sent in the past 24 hours.',

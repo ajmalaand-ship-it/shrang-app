@@ -27,6 +27,7 @@ class ReminderTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['mail.from.address' => 'noreply@shrang.com']);
         config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]);
         Mail::fake();
         $this->app->instance(\App\Services\OwnerAlertState::class, new \App\Services\OwnerAlertState(storage_path('framework/testing/mail-'.Str::uuid())));
@@ -147,7 +148,7 @@ class ReminderTest extends TestCase
             ]);
         }
         $response = $this->actingAs($admin)->get(route('admin.email'))->assertOk();
-        $response->assertSee('Shared by the 3 marketing reminders. First song goes first. Vital account emails are never limited.')
+        $response->assertSee('Shared by the 3 marketing reminders. Unfinished purchase goes first. Vital account emails are never limited.')
             ->assertSee('Sent today 1')->assertSee('Sent today 0');
         $response->assertViewHas('summary', ['today' => 1, 'opened' => '50%', 'clicked' => '0%', 'unsubscribed' => 1]);
         $stats = $response->viewData('stats');
@@ -753,6 +754,41 @@ class ReminderTest extends TestCase
         $this->assertArrayNotHasKey('hours', app(Reminders::class)->report()['first_song']['skipped']);
     }
 
+    private function waitingBuyer(): void
+    {
+        $buyer = $this->user(['created_at' => now()->subDays(40), 'email_verified_at' => now()]);
+        DB::table('payment_orders')->insert(['id' => Str::uuid(), 'user_id' => $buyer->id, 'amount_cents' => 100,
+            'stripe_payment_intent_id' => Str::uuid(), 'status' => 'pending', 'created_at' => now()->subDay()]);
+    }
+
+    public function test_stalled_alert_respects_both_limits_but_not_a_missed_scan(): void
+    {
+        Queue::fake();
+        $this->user(['role' => 'admin']);
+        $this->user(['email_verified_at' => now()]);
+        $this->user(['created_at' => now()->subDays(45), 'email_verified_at' => now()->subDays(44), 'credit_balance' => 10]);
+        $this->waitingBuyer();
+        DB::table('reminder_settings')->update(['sending_enabled' => true, 'cutoff' => now()->subDays(2),
+            'cap' => 1, 'enabled' => json_encode(Reminders::TYPES)]);
+        $health = app(\App\Services\ReminderHealth::class);
+        $this->artisan('reminders:queue')->assertSuccessful();
+        $job = Queue::pushed(SendReminder::class)->sole();
+        $this->assertSame('unfinished_purchase', $job->type);
+        $job->handle(app(Reminders::class));
+        $health->check();
+        Mail::assertNotSent(ShrangTransactionalMail::class);
+
+        DB::table('reminder_settings')->update(['cap' => 10, 'enabled' => json_encode(['we_miss_you'])]);
+        DB::table('admin_settings')->updateOrInsert(['key' => Reminders::MISS_YOU_CAP_KEY], ['value' => '0', 'cast' => 'int', 'label' => 'Limit']);
+        $this->artisan('reminders:queue')->assertSuccessful();
+        $health->check();
+        Mail::assertNotSent(ShrangTransactionalMail::class);
+
+        $this->travel(1)->hour();
+        $health->check();
+        Mail::assertSent(ShrangTransactionalMail::class, 1);
+    }
+
     public function test_scheduler_age_and_stalled_alert(): void
     {
         $this->artisan('reminders:monitor')->assertSuccessful();
@@ -762,6 +798,8 @@ class ReminderTest extends TestCase
         $this->user(['role'=>'admin']);
         $this->user(['email_verified_at' => now()]);
         DB::table('reminder_settings')->update(['sending_enabled'=>true,'cutoff'=>now()->subDays(2)]);
+        Queue::fake();
+        $this->artisan('reminders:queue')->assertSuccessful();
         app(\App\Services\ReminderHealth::class)->check();
         app(\App\Services\ReminderHealth::class)->check();
         Mail::assertSent(ShrangTransactionalMail::class,1);
@@ -900,18 +938,16 @@ class ReminderTest extends TestCase
             'address' => '123 Sample Street', 'enabled' => json_encode(Reminders::TYPES)]);
         $this->user(['email_verified_at' => now(), 'created_at' => now()->subDays(29)]);
         $this->user(['email_verified_at' => now()]);
-        $buyer = $this->user(['created_at' => now()->subDays(40), 'email_verified_at' => now()]);
-        DB::table('payment_orders')->insert(['id' => Str::uuid(), 'user_id' => $buyer->id, 'amount_cents' => 100,
-            'stripe_payment_intent_id' => Str::uuid(), 'status' => 'pending', 'created_at' => now()->subDay()]);
+        $this->waitingBuyer();
         for ($i = 0; $i < 20; $i++) {
             $away = $this->user(['created_at' => now()->subDays(45), 'email_verified_at' => now()->subDays(44), 'credit_balance' => 10]);
         }
         Queue::fake();
         $service = app(Reminders::class);
-        $service->schedule();
-        $service->schedule();
+        $this->artisan('reminders:queue')->assertSuccessful();
+        $this->artisan('reminders:queue')->assertSuccessful();
         $jobs = Queue::pushed(SendReminder::class);
-        $this->assertSame(['first_song', 'first_song', 'unfinished_purchase', 'we_miss_you', 'we_miss_you'], $jobs->take(5)->pluck('type')->all());
+        $this->assertSame(['unfinished_purchase', 'first_song', 'first_song', 'we_miss_you', 'we_miss_you'], $jobs->take(5)->pluck('type')->all());
         foreach ($jobs as $job) {
             $job->handle($service);
         }
