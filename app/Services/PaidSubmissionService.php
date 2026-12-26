@@ -31,7 +31,7 @@ class PaidSubmissionService
             $mode = $kind === 'bed'
                 ? ($settings->get('lyria_bed_mode') ?: 'dev_pro_180')
                 : \App\Services\AI\LyriaModeResolver::songMode($settings->get('lyria_song_mode'), (string) ($input['language'] ?? $job->clip->language),
-                    isset($input['song_length']) ? \App\Services\AI\LyriaModeResolver::SONG_LENGTH_MODES[(int) $input['song_length']] : ($input['pashto_mode'] ?? null));
+                    isset($input['song_length']) ? \App\Services\AI\LyriaModeResolver::SONG_LENGTH_MODES[min(180, (int) $input['song_length'])] : ($input['pashto_mode'] ?? null));
             $duration = \App\Services\AI\LyriaModeResolver::resolve($mode, 'dev_pro_60')['duration_seconds'];
         } else {
             $duration = $job->clip->mediaAssets()->whereIn('type', ['song_audio', 'bed_audio', 'uploaded_audio'])->where('is_primary', true)->where('lifecycle_status', 'ready')->value('duration_seconds');

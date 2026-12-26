@@ -475,6 +475,9 @@ class CoreSmokeTest extends TestCase
         if (getenv('SHRANG_CORE_SMOKE_BROWSER') !== '1') {
             return;
         }
+        // The pricing browser uses an admin to buy a song at the regular member rate.
+        DB::table("admin_settings")->updateOrInsert(["key" => \App\Services\OwnerSongs::CREATE], ["value"=>"off","cast"=>"string","label"=>"Paid song smoke"]);
+        app(\App\Services\AdminSettingsService::class)->flush(\App\Services\OwnerSongs::CREATE);
         \Illuminate\Support\Facades\Route::get('/__smoke/legal/{enabled}', function (string $enabled) {
             $key = \App\Services\LegalSettings::LIVE;
             DB::table('admin_settings')->updateOrInsert(['key' => $key], [

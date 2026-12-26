@@ -444,8 +444,9 @@ final class CreateV2Test extends TestCase
         @$dom->loadHTML($response->getContent());
         $xpath = new \DOMXPath($dom);
         self::assertSame(1, $xpath->query('//*[@id="create-v2-pashto"]')->length);
-        self::assertSame(3, $xpath->query('//input[@name="song_length"]')->length);
-        self::assertSame(3, $xpath->query('//form[@id="create-v2-song-form"]//*[@id="create-v2-pashto"]//input[@name="song_length" and @type="radio"]')->length);
+        self::assertSame(4, $xpath->query('//input[@name="song_length"]')->length);
+        self::assertSame(1, $xpath->query('//input[@name="song_length" and @value="300"]')->length);
+        self::assertSame(4, $xpath->query('//form[@id="create-v2-song-form"]//*[@id="create-v2-pashto"]//input[@name="song_length" and @type="radio"]')->length);
         self::assertSame(1, $xpath->query('//input[@name="song_length" and @value="60"]')->length);
         self::assertSame(0, $xpath->query('//input[@name="generation_mode"] | //*[@id="create-song-form"]')->length);
         if ($fixture = getenv('SHRANG_DURATION_BROWSER_FIXTURE')) {

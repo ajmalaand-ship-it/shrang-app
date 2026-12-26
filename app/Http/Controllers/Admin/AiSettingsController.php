@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers\Admin;
 
+use App\Services\OwnerSongs;
 use App\Http\Controllers\Controller;
 use App\Models\AdminSetting;
 use App\Services\AdminSettingsService;
@@ -37,6 +38,16 @@ class AiSettingsController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
+        if (in_array($request->input('key'), [OwnerSongs::CREATE, OwnerSongs::FIX], true)) {
+            $value = $request->validate(['value' => 'required|in:off,admins'])['value'];
+            $key = $request->input('key');
+            \App\Models\AdminSetting::updateOrCreate(['key' => $key], [
+                'value' => $value, 'cast' => 'string', 'group' => 'ai', 'is_public' => false,
+                'label' => __('song_edit.'.$key, [], 'en'), 'updated_by' => $request->user()->id,
+            ]);
+            $this->settings->flush($key);
+            return redirect()->route('admin.ai.index')->with('success', __('pop.setting_saved'));
+        }
         if ($request->input('key') === LyriaModeResolver::PASHTO_FOUR) {
             $value = $request->validate(['value' => ['required', 'in:off,admins,everyone']])['value'];
             $this->settings->setPashtoFour($value, $request->user()->id);

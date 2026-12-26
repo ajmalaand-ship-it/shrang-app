@@ -24,11 +24,12 @@ final class SongPronunciation
         $detector = app(LyricsLanguageDetector::class);
         $detected = $detector->language($original, $selected);
         $source = SongShape::withoutHeading($original);
-        $language = $detector->route($selected, $detected);
+        $literal = $admin && ($metadata['owner_pronounce'] ?? true) === false;
+        $language = $literal ? $selected : $detector->route($selected, $detected);
         $this->language = $language;
         $this->detected = $detected;
         $eligible = in_array($language, ['ps', 'fa_af'], true);
-        $enabled = $eligible && SingingPipeline::applies($language, $seconds, $admin);
+        $enabled = !$literal && $eligible && SingingPipeline::applies($language, $seconds, $admin);
         if ($eligible && ! $enabled) {
             $settings = app(AdminSettingsService::class)->pashtoPronunciation($language);
             $this->issues[] = empty($settings['lengths'][$seconds])

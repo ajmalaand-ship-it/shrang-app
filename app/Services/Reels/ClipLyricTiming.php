@@ -19,6 +19,9 @@ final class ClipLyricTiming
 
     public static function lyrics(Clip $clip): string
     {
+        if (isset($clip->ai_metadata['kept_words'])) {
+            return $clip->ai_metadata['kept_words'];
+        }
         // Older clips and content retries may only have the order on the actual audio job.
         if ($clip->exists && $clip->language === 'ps' && $clip->lyrics_input) {
             $audio = $clip->mediaAssets()->where('type', 'song_audio')->where('is_primary', true)
@@ -172,6 +175,33 @@ final class ClipLyricTiming
         })) {
             throw new \RuntimeException('Lyric alignment no longer has an active job.');
         }
+    }
+
+    public function section(string $audio, string $directory, array $lines, string $language, int $index, float $duration): array
+    {
+        $wave = $directory.'/align.wav';
+        $this->run(['/usr/bin/ffmpeg', '-v', 'error', '-nostdin', '-y', '-i', $audio, '-vn',
+            '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', $wave], 20);
+        $cues = array_column($this->mms($wave, $directory, $lines, $language) ?? [], null, 'line_id');
+        $cue = $cues[$index + 1] ?? null;
+        if (!$cue || $cue['end'] <= $cue['start']) {
+            throw new \RuntimeException('Missing line timing');
+        }
+        $first = $last = $index;
+        if ($cue['end'] - $cue['start'] < 2 && count($lines) > 1) {
+            $first = min($index - $index % 2, count($lines) - 2);
+            $last = $first + 1;
+        }
+        if (!isset($cues[$first+1], $cues[$last+1])) {
+            throw new \RuntimeException('Missing pair timing');
+        }
+        $start = max(0, $cues[$first+1]['start'] - 0.35, $cues[$first]['end'] ?? 0);
+        $end = min($duration, $cues[$last+1]['end'] + 0.35, $cues[$last+2]['start'] ?? $duration);
+        if ($end - $start < 0.5) {
+            throw new \RuntimeException('Invalid section');
+        }
+
+        return compact('start','end','first','last');
     }
 
     private function mms(string $wave, string $directory, array $lines, string $language): ?array

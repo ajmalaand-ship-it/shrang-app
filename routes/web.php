@@ -168,6 +168,11 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/studio/{clip}/reuse-lyrics', [ClipController::class, 'reuseLyrics'])->name('studio.reuse-lyrics');
     Route::patch('/studio/{clip}/admin-song-visibility', [ClipController::class, 'changeAdminSongVisibility'])->name('studio.admin-song-visibility');
     Route::patch('/studio/{clip}/rename', [ClipController::class, 'rename'])->name('studio.rename');
+    Route::middleware(['verified.generation', \App\Http\Middleware\RequireCurrentLegalAcceptance::class,
+        \App\Http\Middleware\RequireClipFilesAvailable::class])->controller(\App\Http\Controllers\Studio\LineController::class)->group(function () {
+        Route::post('/studio/{clip}/line', 'sing')->name('studio.line.sing');
+        Route::post('/studio/{clip}/line/keep', 'keep')->name('studio.line.keep');
+    });
     Route::post('/studio/{clip}/audio/regenerate', [AudioController::class, 'regenerate'])->middleware(['verified.generation', \App\Http\Middleware\RequireCurrentLegalAcceptance::class])->middleware(\App\Http\Middleware\RequireClipFilesAvailable::class)->name('studio.audio.regenerate');
     Route::delete('/studio/{clip}', [ClipController::class, 'destroy'])->name('studio.delete');
     Route::post('/studio/{clip}/cover/automatic', [\App\Http\Controllers\Studio\CoverSelectionController::class,'automatic'])->middleware('verified.generation')->middleware(\App\Http\Middleware\RequireClipFilesAvailable::class)->name('studio.cover.automatic');

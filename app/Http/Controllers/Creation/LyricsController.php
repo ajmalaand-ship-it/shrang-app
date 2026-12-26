@@ -23,16 +23,21 @@ final class LyricsController extends Controller
             'topic' => ['required', 'string', \App\Services\LyricsCharacterCount::limit(app(\App\Services\AdminSettingsService::class)->lyricsTopicMaxChars()), function ($attribute, $value, $fail) { if (trim($value) === '') $fail(__('ui.writer_validation.describe_song')); }],
             'language' => ['required', Rule::in(LanguageService::SUPPORTED)],
             'occasion' => ['nullable', Rule::in(['auto', 'none', ...array_keys(\App\Services\SongOccasions::WORDS)])],
-            'song_length' => ['required', 'integer', Rule::in([30, 60, 180])],
+            'song_length' => ['required', 'integer', Rule::in(\App\Services\OwnerSongs::enabled($request->user()) ? [30, 60, 180, 300] : [30, 60, 180])],
             'style' => ['nullable', 'string', Rule::in(array_keys($styles))],
             'creative_direction' => ['nullable', 'string', 'max:500'],
         ]);
         if ((int) $input['song_length'] === 180 && ! app(\App\Services\AdminSettingsService::class)->threeMinuteAllowed($input['language'])) {
             throw \Illuminate\Validation\ValidationException::withMessages(['song_length' => __('ui.studio_text_labels.three_minute_songs_are_unavailable_for_this')]);
         }
+        // Keep the existing full-song writing budget for the longer musical arrangement.
+        $writing = $input;
+        if ((int) $writing['song_length'] === 300) {
+            $writing['song_length'] = 180;
+        }
         // Extend only this synchronous request; leave global PHP settings alone.
-        set_time_limit(app(\App\Services\AdminSettingsService::class)->lyricsTimeout((int) $input['song_length']) + \App\Services\AdminSettingsService::LYRICS_TIMEOUT_MARGIN);
-        $result = $writer->write($request->user(), $input);
+        set_time_limit(app(\App\Services\AdminSettingsService::class)->lyricsTimeout((int) $writing['song_length']) + \App\Services\AdminSettingsService::LYRICS_TIMEOUT_MARGIN);
+        $result = $writer->write($request->user(), $writing);
         if ($result['status'] === 200) {
             $result['lyrics_max_chars'] = app(\App\Services\AdminSettingsService::class)->lyricsMaxChars();
             $result['writer_link'] = \Illuminate\Support\Facades\Crypt::encrypt([

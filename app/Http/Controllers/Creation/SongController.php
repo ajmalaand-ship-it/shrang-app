@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Creation;
 
+use App\Services\OwnerSongs;
 use App\Actions\CreateClipAction;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\PreserveSongLyrics;
@@ -33,8 +34,10 @@ class SongController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $preview = OwnerSongs::enabled($request->user()) && ($request->has("pronounce") || $request->integer("song_length") === 300);
+        abort_if(!$preview && ($request->has('pronounce') || $request->integer('song_length') === 300), 403);
         $credits = app(\App\Services\CreditService::class);
-        if ($credits->spendableBalance($request->user()) < $credits->minimumSongCost()) {
+        if (!$preview && $credits->spendableBalance($request->user()) < $credits->minimumSongCost()) {
             return redirect()->route('create');
         }
 
@@ -63,7 +66,8 @@ class SongController extends Controller
             'style' => ['nullable', 'string', 'max:100'],
             'voice' => ['nullable', 'string', Rule::in($voices)],
             'creative_direction' => ['nullable', 'string', 'max:500'],
-            'song_length' => ['nullable', 'integer', Rule::in(array_keys(LyriaModeResolver::SONG_LENGTH_MODES))],
+            'song_length' => ['nullable', 'integer', Rule::in($preview ? [30,60,180,300] : array_keys(LyriaModeResolver::SONG_LENGTH_MODES))],
+            'pronounce' => ['sometimes','required','boolean'],
             'pashto_mode' => ['nullable', Rule::in(array_values(LyriaModeResolver::SONG_LENGTH_MODES))],
             'occasion' => ['nullable', Rule::in(['auto', 'none', ...array_keys(\App\Services\SongOccasions::WORDS)])],
             'writer_link' => ['nullable', 'string', 'max:100000'],
@@ -93,7 +97,7 @@ class SongController extends Controller
             $validated['song_length'] = $songLength;
         }
         if ($songLength === null) $songLength = LyriaModeResolver::song($settings->get('lyria_song_mode'), $validated['language'], $validated['pashto_mode'] ?? null)['duration_seconds'];
-        if ($songLength !== 180 && ($validated['style'] ?? '') === 'fast_ghazal') {
+        if ($songLength < 180 && ($validated['style'] ?? '') === 'fast_ghazal') {
             $validated['style'] = match ($validated['language']) {
                 'ps' => 'modern_ghazal', 'fa_af', 'fa' => 'dari_ghazal', 'ur' => 'ghazal', default => '',
             };
@@ -101,8 +105,14 @@ class SongController extends Controller
         if ($songLength === 180 && ! $settings->threeMinuteAllowed($validated['language'])) {
             throw ValidationException::withMessages(['song_length' => __('ui.validation_messages.three_minute_songs_are_unavailable_for_this')]);
         }
-        if ($request->has('quoted_cost') && (int)$request->input('quoted_cost') !== $settings->songCreditCost($songLength)) throw ValidationException::withMessages(['credits'=>__('ui.pricing_live.changed')]);
-        $generationMode = $songLength !== null ? LyriaModeResolver::SONG_LENGTH_MODES[$songLength] : ($validated['language'] === 'ps' ? 'dev_clip_30' : null);
+        if ($preview) {
+            $validated['pronounce'] = $request->boolean('pronounce', true);
+        }
+        if ($songLength === 300 && trim(OwnerSongs::whole($validated['lyrics'])) === '') {
+            throw ValidationException::withMessages(['lyrics' => __('song_edit.long')]);
+        }
+        if (!$preview && $request->has('quoted_cost') && (int)$request->input('quoted_cost') !== $settings->songCreditCost($songLength)) throw ValidationException::withMessages(['credits'=>__('ui.pricing_live.changed')]);
+        $generationMode = $songLength !== null ? LyriaModeResolver::SONG_LENGTH_MODES[min(180, $songLength)] : ($validated['language'] === 'ps' ? 'dev_clip_30' : null);
 
         if (($validated['style'] ?? '') === 'recitation' && ! in_array($validated['voice'] ?? null, ['male', 'female'], true)) {
             throw ValidationException::withMessages(['voice' => __('ui.create_v2.option_unavailable')]);
@@ -111,12 +121,12 @@ class SongController extends Controller
         if (!preg_match('/[\p{L}\p{N}]/u', preg_replace('/^\h*\[[^\]\r\n]+\]\h*$/mu', '', $singing))) {
             throw ValidationException::withMessages(['lyrics' => __('ui.create_v2_text_labels.please_add_your_lyrics_to_continue')]);
         }
-        if (SongShape::isChaharpareh($validated['style'] ?? null, $validated['language'])
+        if ($songLength !== 300 && SongShape::isChaharpareh($validated['style'] ?? null, $validated['language'])
             && ! SongShape::chaharparehInput(SongShape::withoutHeading($singing), $songLength, $settings->chaharparehLimits())['lines']) {
             throw ValidationException::withMessages(['lyrics' => __('ui.music_style_labels.chaharpareh_required')]);
         }
 
-        if ($validated['language'] === 'ps' && SongShape::isTappa($validated['style'] ?? null)
+        if ($songLength !== 300 && $validated['language'] === 'ps' && SongShape::isTappa($validated['style'] ?? null)
             && ! SongShape::tappaInput($singing, $validated['style'], $songLength, $settings->tappaSettings())['count']) {
             throw ValidationException::withMessages(['lyrics' => __('ui.music_style_labels.tappa_pair')]);
         }
@@ -210,6 +220,7 @@ class SongController extends Controller
         }
         $job->update(['request_metadata' => [...($job->request_metadata ?? []),
             'detected_language' => app(LyricsLanguageDetector::class)->language($validated['lyrics'], $validated['language']),
+            ...(isset($validated['pronounce']) ? ['owner_pronounce' => $validated['pronounce'], 'requested_duration' => $songLength] : []),
             'has_writer_source' => $writerSource !== null,
             ...isset($validated['narration']) ? [
                 'narration' => $validated['narration'],
@@ -219,7 +230,7 @@ class SongController extends Controller
         ]]);
         $result = ['job' => $job, 'clip' => $job->clip];
 
-        $billing = $this->billing->checkAndReserve($user, 'song', $result['job']->id, $songLength, $quote);
+        $billing = isset($validated['pronounce']) ? ['ok' => true] : $this->billing->checkAndReserve($user, 'song', $result['job']->id, $songLength, $quote);
 
         if (! $billing['ok']) {
             $code = $billing['error_code'] ?? 'billing_reservation_error';
@@ -241,6 +252,7 @@ class SongController extends Controller
                 'language' => $validated['language'], 'title' => $validated['title'] ?? '', 'style' => $validated['style'] ?? '',
                 'voice' => $validated['voice'] ?? 'no_preference', 'creative_direction' => $validated['creative_direction'] ?? '',
                 'generation_mode' => $generationMode,
+                ...(isset($validated['pronounce']) ? ['owner_pronounce' => $validated['pronounce'], 'owner_seconds' => $songLength] : []),
                 ...isset($validated['narration']) ? ['narration' => $validated['narration']] : [],
                 'occasion' => $theme,
                 'detected_script' => $detectedScript['script'] ?? null,

@@ -61,6 +61,8 @@
     $hideDuplicateLanguageName = $v2Languages[$lengthLanguage]['native'] === $v2Languages[$lengthLanguage]['english'];
 
     $threeMinuteLanguages = app(\App\Services\AdminSettingsService::class)->threeMinuteLanguages();
+    $ownerSong = \App\Services\OwnerSongs::enabled(auth()->user());
+    if ($ownerSong) $songLengthCosts = array_fill_keys([30,60,180,300], 0);
     $initialLength = (int) old('song_length', old('pashto_mode') ? array_search(old('pashto_mode'), \App\Services\AI\LyriaModeResolver::SONG_LENGTH_MODES, true) : ($lengthLanguage === 'ps' ? 30 : 60));
     if (! isset($songLengthCosts[$initialLength])) $initialLength = $lengthLanguage === 'ps' ? 30 : 60;
     if ($initialLength === 180 && ! in_array($lengthLanguage, $threeMinuteLanguages, true)) $initialLength = $lengthLanguage === 'ps' ? 30 : 60;
@@ -73,7 +75,7 @@
     $voices = ['no_preference'=>[__('ui.create_choices.any_voice'), __('ui.create_choices.shrang_picks_the_best_fit')], 'male'=>[__('ui.voices.options.male.0'), __('ui.create_choices.a_male_singing_voice')], 'female'=>[__('ui.voices.options.female.0'), __('ui.create_choices.a_female_singing_voice')]];
     $safeOld = fn ($key, $default = '') => is_scalar(old($key, $default)) ? old($key, $default) : $default;
 @endphp
-<div class="create-v2" id="create-v2" @if($newSteps) data-new-steps @endif
+<div class="create-v2" id="create-v2" @if($ownerSong) data-five="{{ __('music_lab.five') }}" data-five-limit="{{ \App\Services\OwnerSongs::LIMIT }}" @endif @if($newSteps) data-new-steps @endif
      data-labels="{{ json_encode([
         'review' => array_replace(__('ui.create_review', [], 'en'), __('ui.create_review')),
         'sound_examples' => $soundExamples,
@@ -321,8 +323,8 @@
                 @endif
             </section>
             <section class="create-v2__step" data-step="5" aria-labelledby="create-v2-heading-5" hidden>
-                <h2 id="create-v2-heading-5" tabindex="-1">{{ __('ui.create_v2_text_labels.song_length') }}</h2><p class="create-v2__subtitle">{{ __('ui.create_v2_text_labels.longer_songs_use_more_credits') }}</p>
-                <div class="create-v2__mismatch" id="create-v2-couplets" role="alert" hidden data-lengths="{{ json_encode(__('ui.song_studio.lengths')) }}">
+                <h2 id="create-v2-heading-5" tabindex="-1">{{ __('ui.create_v2_text_labels.song_length') }}</h2>@unless($ownerSong)<p class="create-v2__subtitle">{{ __('ui.create_v2_text_labels.longer_songs_use_more_credits') }}</p>@endunless
+                <div class="create-v2__mismatch" id="create-v2-couplets" role="alert" hidden data-lengths="{{ json_encode(__('ui.song_studio.lengths') + ($ownerSong ? [300=>__('music_lab.five')] : [])) }}">
                     <p></p>
                     <div class="create-v2__mismatch-actions">
                         <button type="button" class="sh-btn sh-btn--secondary" data-change-style>{{ __('create_start.check.style') }}</button>
@@ -341,7 +343,7 @@
                 </div>
                 <div id="create-v2-pashto" data-length-support="{{ $lengthSupport }}" data-old-length="{{ $oldLength }}">
                     <div class="create-v2__option-grid">
-                        @foreach([30 => [__('ui.create_lengths.short'), __('ui.create_lengths.short_hint')], 60 => [__('ui.create_lengths.recommended'), __('ui.create_lengths.recommended_hint')], 180 => [__('ui.create_lengths.full_song'), __('ui.create_lengths.full_song_hint')]] as $seconds => [$tag, $hint])
+                        @foreach([30 => [__('ui.create_lengths.short'), __('ui.create_lengths.short_hint')], 60 => [__('ui.create_lengths.recommended'), __('ui.create_lengths.recommended_hint')], 180 => [__('ui.create_lengths.full_song'), __('ui.create_lengths.full_song_hint')]] + ($ownerSong ? [300 => [__('ui.create_lengths.full_song'), __('song_edit.whole')]] : []) as $seconds => [$tag, $hint])
                             @php
                                 $experimentalTag = match ($seconds) {
                                     30 => $tag,
@@ -354,7 +356,7 @@
                             <label class="create-v2__option-card">
                                 <input type="radio" name="song_length" value="{{ $seconds }}" @checked($initialLength === $seconds)>
                                 <span class="create-v2__length-main">
-                                    <strong>{{ $seconds === 180 ? __('ui.create_lengths.three_minutes') : trans_choice('ui.create_lengths.seconds', $seconds) }}</strong>
+                                    <strong>{{ $seconds === 300 ? __('music_lab.five') : ($seconds === 180 ? __('ui.create_lengths.three_minutes') : trans_choice('ui.create_lengths.seconds', $seconds)) }}</strong>
                                     <span class="create-v2__length-tag" data-length-tag="{{ $seconds }}" data-experimental="{{ $experimentalTag }}" data-standard="{{ $tag }}">{{ $lengthSupport === 'experimental' ? $experimentalTag : $tag }}</span>
                                 </span>
                                 <span data-length-description="{{ $seconds }}" data-pashto="{{ $experimentalHint }}" data-experimental="{{ $experimentalHint }}" data-standard="{{ $hint }}">{{ $lengthLanguage === 'ps' ? $experimentalHint : ($lengthSupport === 'experimental' ? $experimentalHint : $hint) }}</span>
@@ -368,6 +370,13 @@
             <section class="create-v2__step" data-step="6" aria-labelledby="create-v2-heading-6" hidden>
                 <h2 id="create-v2-heading-6" tabindex="-1">{{ __('ui.create_v2_text_labels.ready_to_create') }}</h2><p data-review-fit role="alert" hidden></p><div class="create-v2__review">@foreach(['language','lyrics','style','voice','length'] as $index => $field)
                     @php($label = $stepLabels[$index])<div class="create-v2__review-row"><span>{{ $label }}</span><strong data-review-value="{{ $field }}" @if($field === 'lyrics') dir="auto" @endif @if(in_array($field, ['lyrics', 'style'], true)) data-ph-sensitive @endif></strong><button type="button" class="sh-btn sh-btn--ghost" data-edit-step="{{ $loop->iteration }}" aria-label="{{ __('ui.create_review.edit_'.$field) }}">{{ __('ui.common.edit') }}</button></div>@endforeach</div>
+                @if($ownerSong)
+                    <input type="hidden" name="pronounce" value="0">
+                    <label class="create-v2__review-row sh-song-text" style="display:flex;align-items:center;gap:.75rem;min-height:48px">
+                        <span>{{ __('song_edit.pronounce') }}</span>
+                        <input type="checkbox" name="pronounce" role="switch" value="1" style="width:24px;height:24px;accent-color:var(--sh-orange)" @checked(old('pronounce', true))>
+                    </label>
+                @endif
                 @if($autoCoverEnabled ?? app(\App\Services\AdminSettingsService::class)->autoCoverEnabled())<p class="create-v2__subtitle" data-cover-included>{{ __('ui.covers.review_included') }}</p>@endif
                 <details class="create-v2__more" id="create-v2-more-options" @if($errors->has('title')) open @endif><summary>{{ __('ui.create_v2.more_options') }}</summary><div class="create-v2__more-body">
                     <div class="sh-field"><label class="sh-label" for="create-v2-title">{{ __('ui.create.title_label') }} <span class="sh-label-opt">{{ __('ui.create.title_opt') }}</span></label><input id="create-v2-title" name="title" class="sh-input" maxlength="200" value="{{ $safeOld('title') }}"></div>

@@ -139,12 +139,32 @@ class LyriaProvider implements AIProviderInterface
         }
     }
 
-    private function singingInteraction(string $model, string $prompt, int $seconds): array
+    public function fixLine(string $id, string $previous, int $seconds, float $start, float $end, string $text, string $user): array
+    {
+        $model = 'lyria-4';
+        $key = hash('sha256', 'line:'.$id);
+        $prompt = sprintf('Edit only the section from %.2f to %.2f seconds. Sing this passage again, replacing only the vocal words within that interval. Match the original singer, melody, backing, tempo and timing. Keep everything else and the full duration unchanged. Sing exactly these words:', $start, $end)."\n".$text;
+        $before = hrtime(true);
+        $result = app(ProviderExposure::class)->invoke($key, 'developer_interactions', $model, 1,
+            fn () => fn () => $this->singingInteraction($model, $prompt, $seconds, $previous));
+        $ok = $result['status'] === 'done';
+        app(AIUsageTracker::class)->track([
+            'user_id' => $user, 'provider' => 'lyria', 'model' => $model, 'capability' => 'song',
+            'provider_exposure_key' => $key, 'status' => $ok ? 'success' : 'error',
+            'latency_ms' => (int) ((hrtime(true) - $before) / 1e6), 'duration_seconds' => $seconds,
+            'provider_cost_usd' => $ok ? app(LyriaPricing::class)->quote('developer_interactions', $model, 1)['micro_usd'] / 1000000 : null,
+        ]);
+
+        return $result;
+    }
+
+    private function singingInteraction(string $model, string $prompt, int $seconds, ?string $previous = null): array
     {
         $four = $model === 'lyria-4';
         $response = Http::withHeaders([
             'x-goog-api-key' => $this->apiKey, 'Api-Revision' => '2026-05-20',
         ])->connectTimeout(8)->timeout($four ? 300 : 240)->post('https://generativelanguage.googleapis.com/v1beta/interactions', [
+            ...($previous ? ['previous_interaction_id' => $previous] : []),
             'model' => $model, 'input' => $prompt, ...($four ? ['store' => true] : []),
         ]);
         $body = $response->json();

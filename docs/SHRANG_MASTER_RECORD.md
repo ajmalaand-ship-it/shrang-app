@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 25, 2026 · Admin song previews in Create and Studio
+
+Owner authorized deployment from cc6ed557. Two independent settings default to Admins only and allow Off. Everyone remains disabled. Regular member access and pricing stay unchanged. Admin Create offers a five-minute request with up to 300 words in complete blank-line-separated stanzas. Write for me retains the three-minute writing budget. Pashto, Dari and Iranian Persian admin songs from 60 seconds use Lyria 4. Pronunciation defaults on and can be disabled. Studio allows private comparison for saved interactions under 55 days old and restores saved audio and text together. Existing reel files stay unchanged. These previews use zero credits and retain provider cost tracking. The owner judges sound quality during normal use.
+
 ## December 25, 2026 · Owner Lyria lab
 
 The owner authorized replacing the Admin Music lab “Make a test” form and one paid 60-second Lyria 4 recording with invented Pashto words, plus marking checks for Pashto, Dari and Iranian Farsi. Lyria 3.5 covers 30, 60 and 180 seconds. Lyria 4 covers 60, 180 and 300 seconds. Both uses one reviewed input. Five minutes uses the full-song arrangement and an extended duration instruction. Both pronunciation switches off keeps the literal poem, including any section labels the owner typed. Pashto and Dari support both switches. Iranian Farsi supports Tehran marking only. Other languages have neither switch available.

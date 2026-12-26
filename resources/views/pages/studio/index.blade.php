@@ -150,14 +150,15 @@ $coverDefaults = session('progress_cover', []);
         ? $clip->generationJobs()->find($reel->generation_job_id)?->retry_request['input'] ?? []
         : [];
     $originalTemplate = $reel?->metadata['template'] ?? $original['template'] ?? null;
-    $reelUrl = $reel?->delivery_url;
+    $priorReel = $reel && isset($clip->ai_metadata['kept_words']) && $audioAsset && ($reel->metadata['audio_asset_id'] ?? null) !== $audioAsset->id;
+    $reelUrl = $priorReel ? null : $reel?->delivery_url;
     $reelPending = $reelJob && in_array($reelJob->status, ['pending', 'running']);
     $reelPrice = $pricing['credit_cost_reel'] === 0 ? __('ui.pricing_live.free') : \App\Services\ArabicCount::label('ui.pricing_live.credits', ['credits' => $pricing['credit_cost_reel']]);
     $makeReelLabel = __('ui.song_studio.make_reel', ['price' => $reelPrice]);
     $songLength = !$clip->isNarration() && $audioAsset?->type === 'song_audio' ? app(\App\Services\SongLengthResolver::class)->forAudio($audioAsset) : null;
     $seconds = (int) round($audioAsset?->duration_seconds ?? 0);
     $durationLabel = $songLength
-        ? __('ui.song_studio.lengths.'.$songLength)
+        ? (($clip->ai_metadata['owner_seconds'] ?? 0) === 300 ? __('music_lab.five') : __('ui.song_studio.lengths.'.$songLength))
         : ($seconds > 0 ? __('ui.song_studio.audio_time', ['minutes' => intdiv($seconds, 60), 'seconds' => sprintf('%02d', $seconds % 60)]) : null);
     $canRegenerate = !$clip->isNarration() && $audioAsset && $audioAsset->type !== 'uploaded_audio' && !$reel && !$reelPending;
     $creditLabel = fn ($cost) => $cost === null ? ''
@@ -170,7 +171,18 @@ $coverDefaults = session('progress_cover', []);
 <div class="song-studio-grid" id="studio-main-asset">
     @include('pages.studio.partials.studio-player')
     <div>
+        @if($audioAsset && \App\Services\OwnerSongs::enabled(auth()->user(), \App\Services\OwnerSongs::FIX))
+            @include('pages.studio.partials.line-fix')
+        @endif
+        @if($priorReel)
+            <details><summary class="sh-btn">{{ __('studio_design.reel_format') }}</summary>
+                <video controls playsinline preload="none" style="width:100%" src="{{ $reel->delivery_url }}"></video>
+            </details>
+        @endif
         <div class="studio-badges">
+            @if(isset($clip->ai_metadata['owner_pronounce']) && \App\Services\OwnerSongs::enabled(auth()->user()))
+                <span class="studio-badge">{{ __('song_edit.'.($clip->ai_metadata['owner_pronounce'] ? 'on' : 'off')) }}</span>
+            @endif
             @if($clip->status === 'ready')<span class="studio-badge studio-badge--ready">{{ __('studio_design.ready') }}</span>@endif
         </div>
         <div class="song-studio-identity">

@@ -1,0 +1,27 @@
+<?php
+
+return [
+    'song_pronunciation_preview' => 'Longer songs and pronunciation',
+    'song_line_preview' => 'Fix a line',
+    'pronounce' => 'Shrang pronunciation',
+    'on' => 'Pronunciation on',
+    'off' => 'Pronunciation off',
+    'whole' => 'Whole stanzas, up to 300 words',
+    'long' => 'Shorten the first stanza to 300 words or fewer.',
+    'fix' => 'Fix a line',
+    'tap' => 'Tap the line you want to hear again.',
+    'sing' => 'Sing again',
+    'may_pair' => 'For a very short line, the singer may sing both lines again.',
+    'pair' => 'The singer sang both lines again.',
+    'wait' => 'Singing your line again…',
+    'failed' => 'We couldn’t sing this part again. Your song is unchanged.',
+    'new' => 'New',
+    'old' => 'Old',
+    'part' => 'Play this part',
+    'whole_song' => 'Play the whole song',
+    'keep_new' => 'Keep the new one',
+    'keep_old' => 'Keep the old one',
+    'history' => 'Earlier versions',
+    'back' => 'Go back to this version',
+    'reel' => 'Your existing reel is unchanged. You can make a new reel.',
+];

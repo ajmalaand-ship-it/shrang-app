@@ -49,10 +49,10 @@ final class LabText
             $marking = $result['marking'];
         } elseif ($data['marks']) {
             $iran = $language === 'fa_ir';
-            $marking = app(Harakat::class)->apply($plain, $context, rules: [], sounds: [], language: $language,
-                providers: $this->settings->harakatProviders($iran ? 'fa_af' : $language, true),
-                base: $iran ? 'Add vowel marks for standard Tehran Iranian Persian pronunciation, including ezafe. Preserve all letters, spaces, punctuation and line breaks. Return only marked_lyrics.' : null,
-                safety: ['silent' => false, 'zwarakai-form' => false]);
+            $marking = $iran ? app(Harakat::class)->tehran($plain, $context)
+                : app(Harakat::class)->apply($plain, $context, rules: [], sounds: [], language: $language,
+                    providers: $this->settings->harakatProviders($language, true),
+                    safety: ['silent' => false, 'zwarakai-form' => false]);
             $marked = $marking['text'];
         }
         foreach ($marking['chunks'] ?? [] as $chunk) {

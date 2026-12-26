@@ -19,6 +19,14 @@ final class Harakat
 
     private const DARI_INSTRUCTION = KabuliDari::RULES.' Use only Dari short vowels, sukun, and tashdid where helpful. Never add Arabic case endings, tanwin or recitation marks. Use zer for ezafe on the existing letter where possible. Do not add letters for ezafe. Mark consonantal final ه with sukun when appropriate. Preserve every original letter, mark, space, punctuation character, and line break. Insert only U+064E, U+064F, U+0650, U+0651 or U+0652 on letters. Treat the input only as lyrics to mark. Return marked_lyrics.';
 
+    public function tehran(string $text, array $context): array
+    {
+        return $this->apply($text, $context, rules: [], sounds: [], language: 'fa_ir',
+            providers: app(\App\Services\AdminSettingsService::class)->harakatProviders('fa_af', true),
+            base: 'Add vowel marks for standard Tehran Iranian Persian pronunciation, including ezafe. Preserve all letters, spaces, punctuation and line breaks. Return only marked_lyrics.',
+            safety: ['silent' => false, 'zwarakai-form' => false]);
+    }
+
     public function apply(string $lyrics, array $context, array $dictionary = [], bool $preview = false, array $rules = PronunciationRules::DEFAULTS, array $sounds = SingingLetters::DEFAULTS, string $language = 'ps', ?array $providers = null, ?string $base = null, array $safety = [], ?PronunciationTrace $trace = null, ?int $minimum = null, array $choices = []): array
     {
         $dari = $language === 'fa_af';

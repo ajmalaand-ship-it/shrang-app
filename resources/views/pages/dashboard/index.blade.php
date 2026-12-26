@@ -93,6 +93,10 @@
                         <span class="dashboard-dot {{ $reel ? 'dashboard-dot--on' : '' }}">{{ __('ui.dashboard.chip_reel') }}</span>
                     </span>
                 </a>
+                @if(isset($clip->ai_metadata['owner_pronounce']) && \App\Services\OwnerSongs::enabled(auth()->user()))
+                    <small class="sh-song-text">{{ __('song_edit.'.($clip->ai_metadata['owner_pronounce'] ? 'on' : 'off')) }}</small>
+                @endif
+
 
                 <div class="dashboard-clip__body">
 

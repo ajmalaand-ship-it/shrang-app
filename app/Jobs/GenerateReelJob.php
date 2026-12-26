@@ -390,7 +390,9 @@ class GenerateReelJob implements ShouldQueue
                     'duration_seconds' => (int) round((float) $probeResult['format']['duration']),
                     'is_primary' => true,
                     'is_temp' => false,
-                    'metadata' => ['template' => $template],
+                    'metadata' => ['template' => $template,
+                        ...(isset($clip->ai_metadata['kept_words']) ? ['audio_asset_id' => $this->params['audio_asset_id'] ?? null] : []),
+                    ],
                 ]);
                 if ($genJob) {
                     $billing->completeAfterDurableOutput($genJob->id, 'reel_video');

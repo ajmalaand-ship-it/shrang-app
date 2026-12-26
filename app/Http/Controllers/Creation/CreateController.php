@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Creation;
 
+use App\Services\OwnerSongs;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\User;
@@ -35,7 +36,7 @@ class CreateController extends Controller
             && isset(\App\Services\StyleGuide::options($prefilledSongLanguage)[$requestedStyle])
             ? $requestedStyle : null;
 
-        if ($balance < $credits->minimumSongCost()
+        if ((!OwnerSongs::enabled($user) && $balance < $credits->minimumSongCost())
             || ($request->query('mode') === 'bed' && $balance < $settings->creditCost('bed'))) {
             return view('pages.create.shortage', [
                 'bonusNotice' => $this->withheldBonusNotice($user),

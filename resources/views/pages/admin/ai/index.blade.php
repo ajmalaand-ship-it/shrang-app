@@ -189,6 +189,21 @@
     </div>
     </section>
     <section data-model-panel="music" @if($section !== 'music') hidden @endif>
+    @foreach([\App\Services\OwnerSongs::CREATE, \App\Services\OwnerSongs::FIX] as $key)
+    <form method="POST" action="{{ route('admin.ai.update') }}" class="sh-card">
+        @csrf
+        <input type="hidden" name="key" value="{{ $key }}">
+        <div class="sh-card__body">
+            <label for="{{ $key }}" class="sh-label">{{ __('song_edit.'.$key) }}</label>
+            <select id="{{ $key }}" class="sh-input" name="value">
+                @foreach (['off'=>'pop.off', 'admins'=>'steps.admins', 'everyone'=>'steps.everyone'] as $value=>$label)
+                    <option value="{{ $value }}" @disabled($value === 'everyone') @selected($value === (\App\Services\OwnerSongs::enabled(auth()->user(),$key) ? 'admins' : 'off'))>{{ __($label) }}</option>
+                @endforeach
+            </select>
+            <button class="sh-btn sh-btn--primary" type="submit">{{ __('pop.save') }}</button>
+        </div>
+    </form>
+    @endforeach
     <form method="POST" action="{{ route('admin.ai.update') }}" class="sh-card">
         @csrf
         <input type="hidden" name="key" value="pashto_lyria_four">
