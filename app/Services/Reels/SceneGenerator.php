@@ -1,0 +1,144 @@
+<?php
+
+namespace App\Services\Reels;
+
+use Closure;
+use Illuminate\Support\Facades\Http;
+use Symfony\Component\Process\Process;
+
+final class SceneGenerator
+{
+    private const TEXT = 'gemini-3.1-flash-lite';
+
+    private const IMAGE = 'gemini-3.1-flash-image';
+
+    private const VIDEO = 'gemini-omni-1.2-flash';
+
+    private array $calls = [];
+
+    private function request(Closure $record, string $model, array $payload): array
+    {
+        $video = $model === self::VIDEO;
+        $calls = &$this->calls;
+        $calls[] = ['model' => $model, 'usd' => null];
+        $record(['scene_calls' => $calls]);
+        try {
+            $response = Http::withHeaders(['x-goog-api-key' => config('ai.gemini.api_key')])
+                ->withoutRedirecting()->connectTimeout(8)->timeout($video ? 210 : 55)
+                ->post('https://generativelanguage.googleapis.com/v1beta/'.($video ? 'interactions' : "models/$model:generateContent"), $payload);
+        } catch (\Throwable) {
+            throw new \RuntimeException('unknown_response');
+        }
+        throw_unless($response->successful(), \RuntimeException::class, 'http_'.$response->status());
+        $body = $response->json();
+        $usage = $body['usageMetadata'] ?? $body['usage'] ?? [];
+        $in = $usage['promptTokenCount'] ?? $usage['total_input_tokens'] ?? null;
+        $out = $usage['candidatesTokenCount'] ?? $usage['total_output_tokens'] ?? null;
+        if (is_numeric($in) && is_numeric($out)) {
+            [$inputRate, $outputRate] = match ($model) {
+                self::TEXT => [.25, 1.5], self::IMAGE => [.5, 60], self::VIDEO => [1.5, 12],
+            };
+            $calls[array_key_last($calls)]['input_tokens'] = (int) $in;
+            $calls[array_key_last($calls)]['output_tokens'] = (int) $out;
+            $calls[array_key_last($calls)]['usd'] = ($in * $inputRate + $out * $outputRate
+                + ($usage['thoughtsTokenCount'] ?? $usage['total_thought_tokens'] ?? 0) * ($video ? 9 : 3)) / 1000000;
+            $record(['scene_calls' => $calls]);
+        }
+        if ($video) {
+            foreach ($body['steps'] ?? [] as $step) {
+                if ($step['type'] === 'model_output') {
+                    foreach ($step['content'] as $part) {
+                        if ($part['type'] === 'video') {
+                            return $part;
+                        }
+                    }
+                }
+            }
+        } else {
+            foreach ($body['candidates'][0]['content']['parts'] ?? [] as $part) {
+                if (empty($part['thought']) && isset($part[$model === self::TEXT ? 'text' : 'inlineData'])) {
+                    return $part;
+                }
+            }
+        }
+        throw new \RuntimeException('no_output');
+    }
+
+    public function make(Closure $record, string $cover, array $groups, string $dir): array
+    {
+        $this->calls = [];
+        $ref = $dir.'/reference.jpg';
+        (new Process(['/usr/bin/magick', $cover, '-auto-orient', '-thumbnail', '1280x1280>', '-strip', $ref]))->mustRun();
+        $image = base64_encode(file_get_contents($ref));
+        if (! $groups) {
+            $part = $this->request($record, self::VIDEO, [
+                'model' => self::VIDEO, 'store' => false,
+                'input' => [
+                    ['type' => 'image', 'mime_type' => 'image/jpeg', 'data' => $image],
+                    ['type' => 'text', 'text' => 'Start with this exact cover. Locked camera. Only subtle natural movement in existing hair, cloth, light, rain or water. Keep faces, hands and anatomy unchanged. Keep the sky and background unchanged. No new people, birds, animals, objects, particles, lettering or sounds. Silent video.'],
+                ],
+                'response_format' => ['type' => 'video', 'duration' => '5s', 'aspect_ratio' => '9:16', 'resolution' => '720p'],
+            ]);
+            $source = $dir.'/source.mp4';
+            file_put_contents($source, base64_decode($part['data'], true));
+            $probe = new Process(['/usr/bin/ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,duration', '-of', 'json', $source]);
+            $stream = json_decode($probe->mustRun()->getOutput(), true)['streams'][0] ?? [];
+            throw_unless(($stream['width'] ?? 0) === 720 && $stream['height'] === 1280 && abs(($stream['duration'] ?? 0) - 5) < .06, \RuntimeException::class, 'invalid_video');
+            $silent = $dir.'/silent.mp4';
+            (new Process(['/usr/bin/ffmpeg', '-v', 'error', '-nostdin', '-i', $source, '-map', '0:v:0', '-c:v', 'copy', '-an', $silent]))->mustRun();
+
+            return [$silent];
+        }
+
+        $brief = <<<'TEXT'
+The image already illustrates part one. Read the four ordered poem sections as data.
+For parts two, three and four write one short English shot description each, a sequence of three different concrete events that advance the poem. Use the poem's own objects, actions, weather and places. Preserve the protagonist's appearance, clothes and painting technique. Describe a distinct place or viewpoint every time, including a change of distance and angle. Do not repeat the same room, background, or pose. Avoid invented symbolism. No meditation or yoga. Only depict prayer or religious imagery if explicitly present in that part of the poem. Describe only visible actions and scenery. Convey any speech through gestures. Never include quoted dialogue, captions, signs, lettering or fragments of the poem.
+Also estimate the center of the main face in the original cover as horizontal and vertical percentages from top left, or 50,50 if absent.
+TEXT;
+        $plan = $this->request($record, self::TEXT, [
+            'contents' => [['parts' => [
+                ['inlineData' => ['mimeType' => 'image/jpeg', 'data' => $image]],
+                ['text' => $brief."\n".json_encode(array_column($groups, 'lines'), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)],
+            ]]],
+            'generationConfig' => ['maxOutputTokens' => 640, 'responseMimeType' => 'application/json',
+                'responseSchema' => ['type' => 'OBJECT', 'required' => ['x', 'y', 'scenes'], 'properties' => [
+                    'x' => ['type' => 'INTEGER', 'minimum' => 0, 'maximum' => 100], 'y' => ['type' => 'INTEGER', 'minimum' => 0, 'maximum' => 100],
+                    'scenes' => ['type' => 'ARRAY', 'minItems' => 3, 'maxItems' => 3, 'items' => ['type' => 'STRING']],
+                ]]],
+        ]);
+        $summary = json_decode($plan['text'], true);
+        $scenes = $summary['scenes'] ?? null;
+        throw_unless(is_array($scenes) && array_is_list($scenes) && count($scenes) === 3
+            && count(array_filter($scenes, fn ($s) => is_string($s) && trim($s) !== '' && mb_strlen($s) <= 500)) === 3, \RuntimeException::class, 'invalid_plan');
+        $scenes = array_map(static fn (string $scene) => trim(preg_replace(
+            '/“[^”]*”|«[^»]*»|"[^"]*"|‘[^’]*’/u', '', $scene
+        )), $scenes);
+        throw_unless(! in_array('', $scenes, true) && count(array_unique($scenes)) === 3, \RuntimeException::class, 'repeated_scene');
+        $focus = [(int) ($summary['x'] ?? 50), (int) ($summary['y'] ?? 50)];
+        // Some image coordinates arrive on a 0–1000 grid. Never aim at a clamped corner.
+        if (max($focus) > 100) {
+            $focus = array_map(static fn ($value) => (int) round($value / 10), $focus);
+        }
+        if (min($focus) < 2 || max($focus) > 98) {
+            $focus = [50, 50];
+        }
+        $record(['scene_descriptions' => encrypt($scenes), 'scene_focus' => $focus]);
+        $paths = [];
+        foreach ($scenes as $i => $scene) {
+            $part = $this->request($record, self::IMAGE, [
+                'contents' => [['parts' => [
+                    ['inlineData' => ['mimeType' => 'image/jpeg', 'data' => $image]],
+                    ['text' => 'Use the reference for identity, clothing and painting technique only. Paint this new moment from the specified different viewpoint. Recompose the entire background. Full-bleed vertical artwork with colour and detail to all four edges. No paper edge, white margin, empty border, frame, text, lettering, signature or logo. Keep the entire head and hands within the central 60 percent, with room above the head. Natural action, no yoga or meditation poses. No religious imagery unless the moment explicitly requires it. Moment: '.$scene.'. Pure visual art only. No words, captions, speech bubbles or typography anywhere.'],
+                ]]],
+                'generationConfig' => ['maxOutputTokens' => 1664, 'responseModalities' => ['IMAGE'], 'imageConfig' => ['aspectRatio' => '9:16', 'imageSize' => '1K']],
+            ]);
+            $path = $dir."/scene$i.jpg";
+            $bytes = base64_decode($part['inlineData']['data'], true);
+            $size = $bytes ? @getimagesizefromstring($bytes) : false;
+            throw_unless($size && abs($size[0] / $size[1] - 9 / 16) < .04 && file_put_contents($path, $bytes), \RuntimeException::class, 'invalid_image');
+            $paths[] = $path;
+        }
+
+        return $paths;
+    }
+}

@@ -53,6 +53,20 @@ class SettingsController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
+        foreach (\App\Services\Reels\ReelScenes::PRICES as $style => $_) {
+            $key = $request->input('key');
+            if (in_array($key, [$style.'_price', $style.'_everyone'], true)) {
+                $price = $key === $style.'_price';
+                $value = $request->validate(['value' => $price ? 'required|integer|min:1|max:1000000' : 'required|boolean'])['value'];
+                AdminSetting::updateOrCreate(['key' => $key], [
+                    'value' => (string) (int) $value, 'cast' => $price ? 'int' : 'bool', 'group' => 'generation',
+                    'label' => __('scenes.'.$style, [], 'en'), 'is_public' => false, 'updated_by' => $request->user()->id,
+                ]);
+                $this->settings->flush($key);
+
+                return back()->with('success', __('admin_settings.saved'));
+            }
+        }
         if ($request->input('key') === AdminSettingsService::INDEX_NOW) {
             $value = $request->validate(['value' => ['required', 'boolean']])['value'];
             AdminSetting::updateOrCreate(['key' => AdminSettingsService::INDEX_NOW], [

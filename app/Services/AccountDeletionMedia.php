@@ -15,6 +15,11 @@ class AccountDeletionMedia
         $logo = \App\Services\Reels\ReelLogo::key($userId);
         $private = config('media.private_disk');
         $files = [];
+        foreach ($clipIds as $clipId) {
+            foreach (Storage::disk($private)->allFiles('reel-scenes/'.$clipId) as $key) {
+                $files[$private.':'.$key] = [$private, $key];
+            }
+        }
         if (Storage::disk($private)->exists($logo)) {
             $files[$private.':'.$logo] = [$private, $logo];
         }

@@ -235,6 +235,110 @@ def plates(r, directory, cover, square):
                   str(directory / "mask.png"), "-compose", "CopyOpacity", "-composite", "PNG32:" + str(shade))
 
 
+def story_shots(starts, duration):
+    """Keep the first appearance of each illustration on its lyric boundary."""
+    if len(starts) != 4 or starts[0] != 0:
+        raise ValueError("Missing scene timing")
+    shots = []
+    for part, (start, end) in enumerate(zip(starts, starts[1:] + [duration])):
+        if end - start < .1:
+            raise ValueError("Unusable scene timing")
+        count = max(1, round((end - start) / 8.4))
+        if (end - start) / count > 10.25:
+            count += 1
+        for take in range(count):
+            # Return to the opening image at the close when there is room for a coda.
+            source = 0 if part == 3 and count >= 3 and take == count - 1 else part
+            shots.append((start + (end - start) * take / count, source))
+    return shots
+
+
+def paper_edges(path):
+    """Measure continuous near-white margins on a thumbnail, not individual highlights."""
+    n = 160
+    raw = subprocess.check_output(["/usr/bin/magick", str(path), "-auto-orient",
+                                   "-background", "white", "-alpha", "remove", "-resize", f"{n}x{n}!",
+                                   "-colorspace", "Gray", "-depth", "8", "gray:-"], timeout=10)
+    rows = [raw[i:i+n] for i in range(0, n*n, n)]
+    columns = list(zip(*rows))
+
+    def depth(lines):
+        for i, line in enumerate(lines[:24]):
+            if sum(v >= 232 for v in line) < .73 * n:
+                return (i + 2) / n if i else 0
+        return 0  # A large light area can be open sky.
+
+    return depth(columns), depth(rows), depth(columns[::-1]), depth(rows[::-1])
+
+
+def illustration(r, directory, path, index, focus):
+    # Crop paper first, then frame the portrait around the subject, including square covers.
+    left, top, right, bottom = paper_edges(path)
+    info = r.command("/usr/bin/magick", str(path), "-auto-orient", "-format", "%w %h",
+                     "info:", stdout=subprocess.PIPE).stdout
+    width, height = map(int, info.split())
+    x, y = (width * focus[0] / 100, height * focus[1] / 100)
+    w = int(min(width * (1-left-right), height * (1-top-bottom) * 9/16))
+    h = int(w * 16/9)
+    a = round(max(width * left, min(x-w/2, width * (1-right)-w)))
+    b = round(max(height * top, min(y-h/2, height * (1-bottom)-h)))
+    target = directory / f"art-{index}.png"
+    r.command("/usr/bin/magick", str(path), "-auto-orient", "-crop", f"{w}x{h}+{a}+{b}",
+              "+repage", "-resize", "1440x2560!", "-strip", "PNG24:" + str(target))
+    return str(target), (max(0, min(1, (x-a)/w)), max(0, min(1, (y-b)/h)))
+
+
+def camera_move(i, frames, focus):
+    # Ease through alternating wide, detail, tracking and pullback shots.
+    moves = [(1.02, 1.17, .24, .72), (1.23, 1.08, .8, .18),
+             (1.13, 1.18, .10, .90), (1.20, 1.025, .78, .28),
+             (1.05, 1.21, .85, .24), (1.18, 1.11, .12, .85)]
+    z0, z1, x0, x1 = moves[i % len(moves)]
+    ease = f"(.5-.5*cos(PI*on/{frames-1}))"
+
+    def axis(dim, point, start, finish):
+        # Keep movement anchored at the face even on a cover with an off-centre subject.
+        room = min(.5, point, 1-point)
+        return (f"({dim}-{dim}/zoom)*({point:.5f}+{room:.5f}*"
+                f"({2*start-1:.4f}+({2*(finish-start):.4f})*{ease}))")
+    x = axis("iw", focus[0], x0, x1)
+    y = axis("ih", focus[1], .7 if i % 2 else .25, .28 if i % 2 else .72)
+    return (f"zoompan=z='{z0}+({z1-z0:.4f})*{ease}':x='{x}':y='{y}':"
+            f"d={frames}:s=810x1440:fps=30,setsar=1,settb=1/30")
+
+
+def scene_background(r, directory, cover, visuals, duration):
+    files, starts = visuals["files"], visuals["starts"]
+    if not starts:
+        # Reverse only the five-second source. Exclude both repeated endpoints.
+        return ["-i", files[0]], (
+            "[8:v]fps=30,scale=1080:1920,split[fwd][rev];"
+            "[rev]reverse,trim=start_frame=1:end_frame=149,setpts=PTS-STARTPTS[back];"
+            "[fwd][back]concat=n=2:v=1:a=0,loop=loop=-1:size=298:start=0,settb=1/30,setpts=N[moving];")
+    shots = story_shots(starts, duration)
+    cuts = [shot[0] for shot in shots] + [duration]
+    fades = [0] + [min(.75, (b-a)*.5, (c-b)*.5)
+                   for a, b, c in zip(cuts, cuts[1:], cuts[2:])] + [0]
+    inputs, graph, centers = [], [], []
+    for j, path in enumerate([cover, *files]):
+        focus = (visuals.get("focus") if not j else None) or [50, 50]
+        art, center = illustration(r, directory, path, j, focus)
+        centers.append(center)
+        inputs += ["-i", art]
+        labels = [f"[s{i}]" for i, (_, src) in enumerate(shots) if src == j]
+        graph.append(f"[{8+j}:v]scale=2160:3840,format=yuv444p,split={len(labels)}" + "".join(labels))
+    for i, (start, src) in enumerate(shots):
+        length = cuts[i+1]-start + (fades[i]+fades[i+1])/2
+        move = camera_move(i, int(length*30)+3, centers[src])
+        graph.append(f"[s{i}]{move}[p{i}]")
+    graph.append("[p0]null[m0]")
+    for i in range(1, len(shots)):
+        graph.append(f"[m{i-1}][p{i}]xfade=transition=fade:duration={fades[i]:.5f}:"
+                     f"offset={cuts[i]-fades[i]/2:.5f}[m{i}]")
+    graph.append(f"[m{len(shots)-1}]scale=1080:1920,setsar=1,format=yuv420p[moving]")
+    return inputs, ";".join(graph) + ";"
+
+
 def render_picture(r, directory, cover, audio, output, design):
     duration = float(design["duration"])
     square = design["template"] == "full_picture"
@@ -272,6 +376,10 @@ def render_picture(r, directory, cover, audio, output, design):
              "[moving][3:v]overlay[shaded];"
              "[4:v]scale=1080:1920,format=yuva420p[sparks];"
              "[shaded][sparks]overlay[scene];[scene][5:v]overlay=0:115[branded];")
+    extra = []
+    if design.get("visuals"):
+        extra, background = scene_background(r, directory, cover, design["visuals"], duration)
+        graph = background + "[moving][3:v]overlay[scene];[scene][5:v]overlay=0:115[branded];"
     end = intro_end(design)
     if end:
         fade = INTRO_FADE
@@ -282,11 +390,14 @@ def render_picture(r, directory, cover, audio, output, design):
         graph += "[branded]null[base];"
     graph += f"[base][7:v]overlay=0:{top}:eof_action=pass,format=yuv420p[v]"
     graph, audio_filter = r.finish(graph, design)
+    # Preserve the original free-style encode. Bound phone playback bursts for AI footage.
+    encode = (["-preset", "medium", "-crf", "23", "-maxrate", "1200k", "-bufsize", "2400k"]
+              if design.get("visuals") else ["-preset", "superfast", "-crf", "21"])
     r.command(r.FFMPEG, "-hide_banner", "-v", "error", "-nostdin", "-y", "-filter_complex_threads", "3",
               "-i", str(directory / "picture.jpg"), "-i", audio, "-i", str(directory / "warm.png"),
               "-i", str(directory / "shade.png"), "-stream_loop", "-1", "-i", str(Path(__file__).with_name("warm-sparks.mkv")),
               "-i", str(directory / "badge.png"), "-i", str(directory / "intro.png"),
-              "-f", "concat", "-safe", "0", "-i", str(words), "-filter_complex", graph,
+              "-f", "concat", "-safe", "0", "-i", str(words), *extra, "-filter_complex", graph,
               "-map", "[v]", "-map", "1:a:0", *audio_filter, "-t", str(duration),
-              "-c:v", "libx264", "-threads", "4", "-preset", "superfast", "-crf", "21",
+              "-c:v", "libx264", "-threads", "4", *encode,
               "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", output)

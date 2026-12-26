@@ -61,6 +61,18 @@
                             <button type="button" class="sh-btn sh-btn--ghost sh-btn--sm" aria-expanded="false"
                                     aria-controls="details-{{ $job->id }}">{{ __('admin_sections.details') }}</button>
                             <div style="font-weight:500;font-size:0.875rem;">{{ $job->clip?->title ?? '—' }}</div><div class="sh-text-muted" style="font-size:0.75rem;">{{ substr($job->id, 0, 8) }}…</div>
+                            @if(isset($job->request_metadata['scene_style']))
+                                <strong>{{ __('scenes.'.$job->request_metadata['scene_style']) }}</strong>
+                                @foreach($job->request_metadata['scene_calls'] ?? [] as $call)
+                                    <small class="job-fields">{{ $call['model'] }} · {{ $call['usd'] === null ? '—' : '$'.number_format($call['usd'], 6) }}</small>
+                                @endforeach
+                                @if(isset($job->request_metadata['scene_descriptions']))
+                                    @foreach(decrypt($job->request_metadata['scene_descriptions']) as $description)
+                                        <p data-private dir="auto">{{ $description }}</p>
+                                    @endforeach
+                                @endif
+                                <small>{{ $job->request_metadata['scene_failure'] ?? '' }}</small>
+                            @endif
                             @if($job->clip)
                                 @php
                                     $inFeed = $job->user && ! $job->user->is_test && ! $job->user->deletion_started_at
@@ -116,6 +128,9 @@
                         <td style="font-size:0.85rem;">@if($job->user)<a href="{{ route('admin.users.show', $job->user) }}">{{ $job->user->name }}</a><div class="sh-text-muted" style="font-size:0.75rem;">{{ $job->user->email }}</div>@else—@endif</td>
                         <td><span class="sh-badge">{{ $type === 'bed' ? 'Bed Music' : ($type ? ucfirst($type) : class_basename($job->job_class)) }}</span></td><td><span class="sh-badge">{{ $job->ai_provider ?: '—' }}</span>
                             <div>{{ $job->request_metadata['effective_model'] ?? $job->request_metadata['music_generation_attempts'][0]['requested_model_id'] ?? $job->request_metadata['song_outbound_attempts'][0]['mode']['model'] ?? '' }}</div>
+                            @if(isset($job->request_metadata['letter_singer']))
+                                <div>Letter sounds · {{ $job->request_metadata['letter_singer'] === 'four' ? 'New singer (Lyria 4)' : 'Old singer' }}</div>
+                            @endif
                         </td>
                         <td><span class="sh-badge sh-badge--status-{{ $job->status === 'done' ? 'ready' : ($job->status === 'failed' ? 'failed' : 'processing') }}">{{ $job->status === 'done' ? 'Completed' : ucfirst($job->status) }}</span>@if($job->attention_state)<div><span class="sh-badge sh-badge--status-failed" style="margin-top:0.35rem;">{{ $job->attention_state === 'stale' ? 'Stale' : 'Needs attention' }}</span></div>@endif</td>
                         <td>{{ $job->attempts }}

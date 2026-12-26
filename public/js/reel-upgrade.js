@@ -153,8 +153,26 @@
         });
     }
 
+    function updatePrice() {
+        const choice = current()?.dataset || {};
+        const submit = find('[type=submit]');
+        const renew = find('[data-renew]');
+        renew.hidden = !choice.newCost;
+        renew.querySelector('span').textContent = renew.hidden ? '' : choice.newLabel + ' · ' + choice.newPrice;
+        const fresh = !renew.hidden && fields.new_scenes.checked;
+        const price = (fresh ? choice.newPrice : choice.price) || submit.dataset.originalPrice;
+        fields.scene_quote.value = (fresh ? choice.newCost : choice.cost) || '0';
+        submit.dataset.charge = fields.scene_quote.value;
+        submit.textContent = submit.dataset.label + ' · ' + price;
+    }
+    form.addEventListener('change', event => {
+        if (event.target.name === 'template') fields.new_scenes.checked = false;
+        updatePrice();
+    });
+
     function show(number, scroll = true) {
         step = number;
+        updatePrice();
         form.dataset.step = step;
         form.querySelectorAll('[data-screen]').forEach(screen => screen.hidden = Number(screen.dataset.screen) !== step);
         form.querySelectorAll('.reel-track span').forEach((dot, index) => {

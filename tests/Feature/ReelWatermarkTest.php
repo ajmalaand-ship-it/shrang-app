@@ -322,6 +322,26 @@ final class ReelWatermarkTest extends TestCase
         $page->assertSee($clip->mediaAssets()->where('type', 'cover_image')->sole()->delivery_url);
     }
 
+    public function test_video_card_first_preserves_picture_default_and_uploaded_selection(): void
+    {
+        $owner = $this->owner();
+        $owner->forceFill(['role' => 'admin'])->save();
+        $clip = $this->ready($owner);
+        $url = route('studio.show', $clip);
+        $this->actingAs($owner)->get($url)->assertOk()
+            ->assertSeeInOrder(['data-another-song', 'data-pronunciation-note', 'data-video-card', 'value="full_picture" checked', 'value="moving_camera"'], false);
+
+        // The isolated SQLite enum predates video uploads. Supply the ready preview to the view.
+        view()->composer('pages.studio.index', static function ($view) {
+            $view->with('uploadedVideo', (object) ['id' => 1, 'delivery_url' => '/synthetic/video.mp4']);
+        });
+        $this->get($url)->assertOk()
+            ->assertSeeInOrder(['value="uploaded_video_basic"', 'value="full_picture" checked'], false);
+        $this->withSession(['reel_video_selected' => true])->get($url)->assertOk()
+            ->assertSee('value="uploaded_video_basic" checked', false)
+            ->assertDontSee('value="full_picture" checked', false);
+    }
+
     public function test_picture_styles_are_admin_first_and_use_the_same_gate_for_submissions(): void
     {
         $member = $this->owner();
@@ -340,6 +360,7 @@ final class ReelWatermarkTest extends TestCase
         $bed = $this->ready($admin);
         $bed->mediaAssets()->where('type', 'song_audio')->update(['type' => 'bed_audio']);
         $this->actingAs($admin)->get(route('studio.show', $bed))->assertOk()
+            ->assertDontSee('data-pronunciation-note', false)
             ->assertSeeInOrder(['value="full_picture" checked', 'value="moving_camera"', 'value="light_leaks"'], false);
         $this->submit($admin, $bed);
         $this->post(route('admin.settings.update'), ['key' => ReelTemplates::AUDIENCE, 'value' => '1'])
@@ -540,6 +561,139 @@ final class ReelWatermarkTest extends TestCase
             'value' => '1', 'cast' => 'bool', 'label' => ReelTemplates::LYRICS[$template],
         ]);
         app(AdminSettingsService::class)->flush($key);
+    }
+
+    public function test_scene_access_price_and_double_tap(): void
+    {
+        $member = $this->owner();
+        $clip = $this->ready($member);
+        $clip->update(['lyrics_input' => "1\n2\n3\n4\n5"]);
+        $this->actingAs($member)->get(route('studio.show', $clip))->assertDontSee('living_cover')->assertDontSee('story_reel');
+        foreach (['living_cover', 'story_reel'] as $template) {
+            $this->post(route('studio.reel', $clip), ['template' => $template, 'scene_quote' => 0])->assertSessionHasErrors('reel');
+        }
+        $admin = $this->owner();
+        $admin->forceFill(['role' => 'admin'])->save();
+        foreach (['story_reel_price' => 9, 'story_reel_everyone' => 1] as $key => $value) {
+            $this->actingAs($admin)->post(route('admin.settings.update'), compact('key', 'value'))->assertSessionHasNoErrors();
+        }
+        $this->actingAs($member)->get(route('studio.show', $clip))->assertSee('data-cost="9"', false)->assertDontSee('living_cover');
+        $this->post(route('studio.reel', $clip), ['template' => 'story_reel', 'scene_quote' => 0])->assertSessionHasErrors('reel');
+        $job = $this->submit($member, $clip, ['template' => 'story_reel', 'scene_quote' => 9]);
+        $this->submit($member, $clip, ['template' => 'story_reel', 'scene_quote' => 9]);
+        Bus::assertDispatchedTimes(GenerateReelJob::class, 1);
+        self::assertSame(9, (int) $job->credits_reserved);
+        self::assertSame(100, (int) $member->fresh()->credit_balance);
+        app(\App\Services\GenerationTerminalService::class)->fail($job->id, 'queue_dispatch_failed');
+        self::assertSame(100, app(\App\Services\CreditService::class)->spendableBalance($member->fresh()));
+    }
+
+    public function test_scene_private_storage_and_free_reuse_after_charge(): void
+    {
+        $admin = $this->owner();
+        $admin->forceFill(['role' => 'admin'])->save();
+        $clip = $this->ready($admin);
+        $job = $this->submit($admin, $clip, ['template' => 'living_cover', 'scene_quote' => 15]);
+        $disk = Storage::disk('media_private');
+        $disk->put('synthetic.mp4', 'silent');
+        \App\Services\Reels\ReelScenes::publish($job, $clip, $job->retry_request['input'], [$disk->path('synthetic.mp4')]);
+        $key = 'reel-scenes/'.$clip->id.'/'.$job->id.'/0';
+        $disk->assertExists($key);
+        Storage::disk(config('media.public_disk'))->assertMissing($key);
+        $clip->mediaAssets()->create(['user_id' => $admin->id, 'generation_job_id' => $job->id,
+            'type' => 'reel_video', 'storage_disk' => 'media_private', 'storage_key' => 'synthetic.mp4',
+            'file_size_bytes' => 6, 'is_temp' => false, 'lifecycle_status' => 'ready']);
+        $billing = app(\App\Services\GenerationBillingService::class);
+        $billing->completeAfterDurableOutput($job->id, 'reel_video');
+        $billing->completeAfterDurableOutput($job->id, 'reel_video');
+        self::assertSame(85, (int) $admin->fresh()->credit_balance);
+        $reuse = $this->submit($admin, $clip, ['template' => 'living_cover', 'scene_quote' => 0, 'opening_line_1' => 'Changed']);
+        self::assertSame(0, (int) $reuse->credits_reserved);
+        self::assertNotEmpty($reuse->retry_request['input']['scene_saved']);
+        app(\App\Services\MediaStorageService::class)->deleteClipAssets($clip);
+        $disk->assertMissing($key);
+        Http::assertNothingSent();
+    }
+
+    public function test_scene_timing_follows_sung_order(): void
+    {
+        $cues = array_map(fn ($i) => ['start' => $i * 3, 'words' => [['text' => (string) $i]]], range(1, 9));
+        $parts = \App\Services\Reels\ReelScenes::split($cues);
+        self::assertEquals([0, 9, 15, 21], array_column($parts, 'start'));
+        self::assertEquals(range(1, 9), array_merge(...array_column($parts, 'lines')));
+    }
+
+    public function test_scene_worker_renders_once_reuses_and_releases_on_unclear_response(): void
+    {
+        $owner = $this->owner();
+        $owner->forceFill(['role' => 'admin'])->save();
+        $clip = $this->ready($owner);
+        $audio = $clip->mediaAssets()->where('type', 'song_audio')->sole();
+        $cover = $clip->mediaAssets()->where('type', 'cover_image')->sole();
+        $disk = Storage::disk('media_private');
+        $disk->put($cover->storage_key, file_get_contents(public_path('images/nc-still.png')));
+        (new \Symfony\Component\Process\Process(['/usr/bin/ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=d=5', $disk->path($audio->storage_key)]))->mustRun();
+        $lyrics = "1\n2\n3\n4";
+        $lines = \App\Services\Reels\LyricTiming::lines($lyrics);
+        $clip->update(['lyrics_input' => $lyrics, 'ai_metadata' => ['reel_lyric_timing_v1' => [
+            'signature' => hash('sha256', json_encode([$audio->id, 'en', $lines, 5])),
+            'gemini' => array_map(fn ($n) => ['line_id' => $n, 'start' => $n-0.7, 'end' => $n], range(1, 4)),
+        ]]]);
+        $image = (new \Symfony\Component\Process\Process(['/usr/bin/magick', '-size', '360x640', 'xc:blue', 'png:-']))->mustRun()->getOutput();
+        $reply = fn ($part) => ['candidates' => [['content' => ['parts' => [$part]]]]];
+        $sequence = Http::sequence()->push($reply(['text' => '{"x":42,"y":31,"scenes":["one","two","three"]}']));
+        foreach (range(1, 3) as $i) {
+            $sequence->push($reply(['inlineData' => ['data' => base64_encode($image)]]));
+        }
+        Http::fake(['*' => $sequence->push([], 503)]);
+        foreach ([8, 0, 8] as $index => $cost) {
+            $job = $this->submit($owner, $clip, ['template' => 'story_reel', 'scene_quote' => $cost, 'new_scenes' => $index === 2]);
+            $worker = Bus::dispatched(GenerateReelJob::class)->last();
+            self::assertSame(1, $worker->tries);
+            $worker->handle(app(\App\Services\GenerationBillingService::class));
+            $job->refresh();
+            self::assertSame($index === 2 ? 'failed' : 'done', $job->status, $job->request_metadata['scene_failure'] ?? '');
+            if ($index < 2) {
+                $this->assertSame([42, 31], $index === 0 ? $job->request_metadata['scene_focus']
+                    : GenerationJob::findOrFail(basename($job->retry_request['input']['scene_saved']))->request_metadata['scene_focus']);
+            }
+            self::assertSame(92, app(\App\Services\CreditService::class)->spendableBalance($owner->fresh()));
+            Http::assertSentCount($index === 2 ? 5 : 4);
+        }
+    }
+
+    public function test_living_cover_blocks_shortfall_and_renders_a_silent_private_loop(): void
+    {
+        $user = $this->owner();
+        $user->forceFill(['role' => 'admin', 'credit_balance' => 14])->save();
+        $clip = $this->ready($user);
+        $clip->update(['lyrics_input' => '']);
+        $input = ['template' => 'living_cover', 'scene_quote' => 15];
+        $this->actingAs($user)->post(route('studio.reel', $clip), [...$input, 'submission_token' => (string) Str::uuid()])
+            ->assertSessionHasErrors('credits');
+        Bus::assertNotDispatched(GenerateReelJob::class);
+        Http::assertNothingSent();
+        $user->forceFill(['credit_balance' => 15])->save();
+        $audio = $clip->mediaAssets()->where('type', 'song_audio')->sole();
+        $cover = $clip->mediaAssets()->where('type', 'cover_image')->sole();
+        $disk = Storage::disk('media_private');
+        $disk->put($cover->storage_key, file_get_contents(public_path('images/nc-still.png')));
+        (new \Symfony\Component\Process\Process(['/usr/bin/ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=d=6', $disk->path($audio->storage_key)]))->mustRun();
+        (new \Symfony\Component\Process\Process(['/usr/bin/ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=blue:s=720x1280:r=24:d=5',
+            '-i', $disk->path($audio->storage_key), '-t', '5', '-threads', '2', $disk->path('sample.mp4')]))->mustRun();
+        Http::fake(['*' => Http::response(['steps' => [['type' => 'model_output', 'content' => [
+            ['type' => 'video', 'data' => base64_encode($disk->get('sample.mp4'))],
+        ]]], 'usage' => ['total_input_tokens' => 300, 'total_output_tokens' => 28960]])]);
+        $job = $this->submit($user, $clip, $input);
+        Bus::dispatched(GenerateReelJob::class)->sole()->handle(app(\App\Services\GenerationBillingService::class));
+        self::assertSame('done', $job->refresh()->status);
+        self::assertSame(0, (int) $user->fresh()->credit_balance);
+        $path = $disk->path('reel-scenes/'.$clip->id.'/'.$job->id.'/0');
+        $probe = new \Symfony\Component\Process\Process(['/usr/bin/ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', $path]);
+        self::assertSame('video', trim($probe->mustRun()->getOutput()));
+        Http::assertSentCount(1);
+        Http::assertSent(fn ($request) => $request['response_format'] === ['type' => 'video', 'duration' => '5s', 'aspect_ratio' => '9:16', 'resolution' => '720p']
+            && $request['input'][0]['type'] === 'image' && $request['store'] === false);
     }
 
     private function owner(): User

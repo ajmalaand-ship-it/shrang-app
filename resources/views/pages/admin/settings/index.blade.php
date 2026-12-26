@@ -39,6 +39,10 @@
         'credit_cost_song_30', 'credit_cost_song_60', 'credit_cost_song_180',
         'free_tier_bonus', 'signup_bonus_ip_limit', 'lyrics_max_chars', 'owner_alert_email',
     ];
+    foreach (\App\Services\Reels\ReelScenes::PRICES as $style => $_) {
+        $rows['reels'][$style.'_everyone'] = [__('scenes.'.$style), '', $service->get($style.'_everyone', false), 'buttons'];
+        $rows['reels'][$style.'_price'] = [__('scenes.'.$style), __('ui.studio_text_labels.cost'), \App\Services\Reels\ReelScenes::price($style), 'number', __('ui.studio_text_labels.credits'), 1];
+    }
     $rows['reels'][ReelTemplates::AUDIENCE] = [__('ui.reel_template_labels.switch'), __('steps.admins').' / '.__('steps.everyone'), $service->get(ReelTemplates::AUDIENCE, false), 'audience'];
     foreach (array_keys(ReelTemplates::LYRICS) as $i => $template) {
         $rows['reels'][ReelTemplates::setting($template)] = [ReelTemplates::LYRICS[$template], $help['template'], $lyricReelTemplates[$i], 'switch'];
@@ -94,12 +98,18 @@
                                 [$label, $hint, $value, $type] = $row;
                                 $id = isset($pricingSettings[$key]) ? 'pricing-'.$key : $key;
                             @endphp
-                            <form method="POST" action="{{ route('admin.settings.update') }}" data-edit @if($slug === 'prices') data-confirm-change @endif>
+                            <form method="POST" action="{{ route('admin.settings.update') }}" @if($type !== "buttons") data-edit @endif @if($slug === 'prices') data-confirm-change @endif>
                                 @csrf
                                 <input type="hidden" name="key" value="{{ $key }}">
                                 <div class="setting">
                                     <div><label for="{{ $id }}">{{ $label }}</label><small id="hint-{{ $id }}">{{ $hint }}</small></div>
-                                    @if($type === 'audience')
+                                    @if($type === 'buttons')
+                                        <div role="group" aria-label="{{ $label }}">
+                                            @foreach([0 => __('scenes.only'), 1 => __('steps.everyone')] as $choice => $caption)
+                                                <button type="submit" name="value" value="{{ $choice }}" class="sh-btn sh-btn--{{ (int)$value === $choice ? 'primary' : 'ghost' }}" aria-pressed="{{ (int)$value === $choice ? 'true' : 'false' }}">{{ $caption }}</button>
+                                            @endforeach
+                                        </div>
+                                    @elseif($type === 'audience')
                                         <select id="{{ $id }}" name="value" class="sh-input">
                                             <option value="0" @selected(!$value)>{{ __('steps.admins') }}</option>
                                             <option value="1" @selected($value)>{{ __('steps.everyone') }}</option>

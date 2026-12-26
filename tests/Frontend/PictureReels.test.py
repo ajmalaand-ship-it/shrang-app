@@ -76,6 +76,54 @@ class PictureReels(unittest.TestCase):
         r.context_destroy(art.context)
         r.surface_destroy(art.surface)
 
+    def test_story_directs_a_three_minute_song_in_lyric_order(self):
+        starts = [0, 42.3, 79.7, 114.6]
+        shots = picture.story_shots(starts, 180)
+        self.assertEqual([next(t for t, src in shots if src == j) for j in range(4)], starts)
+        self.assertEqual(shots[-1][1], 0)
+        times = [t for t, _ in shots] + [180]
+        for a, b in zip(times, times[1:]):
+            self.assertTrue(7 <= b-a <= 10)
+        self.assertEqual(len({picture.camera_move(i, 240, (.4, .25)) for i in range(6)}), 6)
+
+    def test_story_removes_paper_and_keeps_off_center_subject(self):
+        with tempfile.TemporaryDirectory() as temp:
+            d = Path(temp)
+            path = d / "border.png"
+            subprocess.run(["magick", "-size", "800x800", "xc:navy", "-fill", "red",
+                            "-draw", "circle 660,185 685,185", "-bordercolor", "white",
+                            "-border", "36", path], check=True)
+            self.assertTrue(all(.04 < n < .08 for n in picture.paper_edges(path)))
+            r = type("Reel", (), runpy.run_path(str(SCRIPTS / "lyric-wave.py")))
+            art, center = picture.illustration(r, d, path, 0, [80, 25])
+            self.assertEqual(picture.paper_edges(art), (0, 0, 0, 0))
+            self.assertTrue(.5 < center[0] < .85)
+            self.assertTrue(.12 < center[1] < .35)
+
+    def test_scene_rendering(self):
+        with tempfile.TemporaryDirectory() as temp:
+            d = Path(temp)
+            cover = ROOT / "public/images/default-reel-bg.png"
+            video = d / "silent.mp4"
+            audio = d / "silent.wav"
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=720x1280:rate=24",
+                            "-t", "5", "-threads", "2", "-preset", "ultrafast", video], check=True)
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "anullsrc", "-t", "11", audio], check=True)
+            for files, starts in [([str(cover)]*3, [0, 1, 2, 3]), ([str(video)], [])]:
+                work = d / str(len(files))
+                work.mkdir()
+                design = dict(template="moving_camera", title="Test", language="ps", direction="rtl",
+                              duration=4 if starts else 11, opening_lines=[], watermark={"mode": "clean"},
+                              cues=[], visuals=dict(files=files, starts=starts))
+                payload = work / "design.json"
+                payload.write_text(json.dumps(design))
+                output = work / "result.mp4"
+                subprocess.run([sys.executable, SCRIPTS / "lyric-wave.py", "render", work,
+                                cover, audio, output, payload], cwd=work, check=True, timeout=120)
+                duration = subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v:0",
+                            "-show_entries", "stream=duration", "-of", "csv=p=0", output])
+                self.assertAlmostEqual(float(duration), design["duration"], delta=.06)
+
     def test_render_without_lyrics_and_with_early_words(self):
         with tempfile.TemporaryDirectory() as temp:
             d = Path(temp)

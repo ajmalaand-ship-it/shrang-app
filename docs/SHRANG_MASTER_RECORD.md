@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 26, 2026 · Session save from 0264648f
+
+Unfinished purchases take reminder priority. Stalled alerts account for remaining limits. Create and Studio show a pronunciation note and Studio offers your own video first. Mini is hidden while inactive. Old pack links offer available choices. Admin letter rules follow the selected singer, including fallback. Story reel and Living cover have separate audience and price controls and reuse saved scenes. This records the existing session changes without a new deployment.
+
 ## December 25, 2026 · Admin song previews in Create and Studio
 
 Owner authorized deployment from cc6ed557. Two independent settings default to Admins only and allow Off. Everyone remains disabled. Regular member access and pricing stay unchanged. Admin Create offers a five-minute request with up to 300 words in complete blank-line-separated stanzas. Write for me retains the three-minute writing budget. Pashto, Dari and Iranian Persian admin songs from 60 seconds use Lyria 4. Pronunciation defaults on and can be disabled. Studio allows private comparison for saved interactions under 55 days old and restores saved audio and text together. Existing reel files stay unchanged. These previews use zero credits and retain provider cost tracking. The owner judges sound quality during normal use.

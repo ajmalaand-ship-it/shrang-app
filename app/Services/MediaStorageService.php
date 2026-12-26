@@ -467,7 +467,9 @@ final class MediaStorageService
 
     public function deleteClipAssets(Clip $clip): bool
     {
-        $ok = true;
+        $disk = Storage::disk(config('media.private_disk'));
+        $directory = \App\Services\Reels\ReelScenes::directory($clip);
+        $ok = ! $disk->directoryExists($directory) || $disk->deleteDirectory($directory);
         foreach ($clip->mediaAssets()->get() as $asset) {
             $ok = $this->deleteAsset($asset) && $ok;
         }

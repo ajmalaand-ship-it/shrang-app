@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Studio;
 use App\Http\Controllers\Controller;
 use App\Jobs\GenerateReelJob;
 use App\Models\Clip;
+use App\Services\Reels\ReelScenes;
 use App\Models\GenerationJob;
 use App\Models\MediaAsset;
 use App\Models\User;
@@ -95,6 +96,18 @@ class ReelController extends Controller
             return redirect()->route('progress.show', $existing);
         }
 
+        $quote = [];
+        if (isset(ReelScenes::PRICES[$template])) {
+            $saved = $coverPath ? ReelScenes::saved($clip, $template, $coverAsset->id, $audioAsset->id) : null;
+            $cost = $saved && ! $request->boolean('new_scenes') ? 0 : ReelScenes::price($template);
+            if (! $coverPath || (string) $request->input('scene_quote') !== (string) $cost) {
+                return back()->withErrors(['reel' => __('scenes.changed')]);
+            }
+            $quote = ['scene_quote' => $cost, 'new_scenes' => $request->boolean('new_scenes'),
+                'scene_cover' => $coverAsset->id, 'scene_audio' => $audioAsset->id,
+                'scene_saved' => $cost ? null : $saved];
+        }
+
         $watermark = app(ReelWatermark::class);
         $selection = $watermark->submitted($request);
         $fields = \App\Services\Reels\ReelHeader::FIELDS;
@@ -102,7 +115,7 @@ class ReelController extends Controller
             array_combine($fields, array_map(fn (string $field) => __('reel_photo.'.$field), $fields)));
         $interfaceLocale = $request->attributes->get('reel_interface_locale', app()->getLocale());
         // Create generation job record
-        $genJob = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $template, $source, $selection, $opening, $interfaceLocale, $clip) {
+        $genJob = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $template, $source, $selection, $opening, $interfaceLocale, $clip, $quote) {
             \App\Services\AccountWriteGuard::lock((string) $request->user()->id);
             $audioJob = $clip->generationJobs()->whereIn('job_class', [\App\Jobs\GenerateSongJob::class, \App\Jobs\GenerateBedMusicJob::class])
                 ->whereIn('status', ['pending', 'running'])->latest()->first();
@@ -111,13 +124,16 @@ class ReelController extends Controller
             }
 
             return app(PaidSubmissionService::class)->claim(
-                $request, ['template' => $template, 'source' => $source, ...$selection, ...$opening, 'interface_locale' => $interfaceLocale], GenerateReelJob::class, $clip, [GenerateReelJob::class],
+                $request, ['template' => $template, 'source' => $source, ...$selection, ...$opening, ...$quote, 'interface_locale' => $interfaceLocale], GenerateReelJob::class, $clip, [GenerateReelJob::class],
             );
         });
         if (! $genJob->wasRecentlyCreated) {
             return redirect()->route('progress.show', $genJob);
         }
-        $billing = $this->billing->checkAndReserve($request->user(), 'reel', $genJob->id);
+        if ($quote) {
+            $genJob->update(['request_metadata' => [...($genJob->request_metadata ?? []), 'scene_style' => $template]]);
+        }
+        $billing = $this->billing->checkAndReserve($request->user(), 'reel', $genJob->id, overrideCost: $quote['scene_quote'] ?? null);
         if (! $billing['ok']) {
             $code = $billing['error_code'] ?? 'billing_reservation_error';
             app(GenerationTerminalService::class)->fail($genJob->id, 'billing_reservation_failed', null,
@@ -140,7 +156,7 @@ class ReelController extends Controller
             GenerateReelJob::dispatch($clip->id, $genJob->id, [
                 'user_id' => $request->user()->id, 'audio_path' => $audioPath, 'cover_path' => $coverPath,
                 'video_path' => $videoPath, 'template' => $template, 'audio_asset_id' => $audioAsset->id,
-            ])->onQueue(isset(ReelTemplates::PICTURE[$template]) ? 'cover-generation' : 'default');
+            ])->onQueue($quote || isset(ReelTemplates::PICTURE[$template]) ? 'cover-generation' : 'default');
         } catch (\Throwable) {
             app(GenerationTerminalService::class)->fail($genJob->id, 'queue_dispatch_failed');
 

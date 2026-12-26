@@ -15,6 +15,9 @@ $language = $generationJob->clip->language === 'fa' ? 'fa_af' : $generationJob->
     <h1 data-title>{{ $state['title'] }}</h1>
     <p class="shrang-progress__subtitle" data-ph-sensitive><bdi class="sh-song-text" lang="{{ str_replace('_', '-', $generationJob->clip->language) }}" dir="auto">{{ $generationJob->clip->display_title }}</bdi> · {{ __('ui.progress.languages.'.$language) }}@if($duration) · {{ ($duration >= 60 && (! app()->isLocale('ar') || $duration % 60 === 0)) ? \App\Services\ArabicCount::label('ui.progress.minutes', ['minutes' => $duration / 60]) : \App\Services\ArabicCount::label('ui.progress.length', ['seconds' => $duration]) }}@endif</p>
     <div data-busy>
+        @if(isset($generationJob->request_metadata['scene_style']))
+            <p>{{ __('scenes.'.$generationJob->request_metadata['scene_style']) }}</p>
+        @endif
         <div class="shrang-progress__status"><span data-status role="status">{{ $state['status_text'] }}</span><time data-timer aria-label="{{ __('ui.progress.elapsed') }}">00:00</time></div>
         <div class="shrang-progress__bar" aria-hidden="true"><span></span></div>
     </div>
@@ -35,6 +38,9 @@ $language = $generationJob->clip->language === 'fa' ? 'fa_af' : $generationJob->
         @if(in_array($kind, ['song','bed'], true))
             <a data-recovery-clips hidden class="sh-btn sh-btn--primary sh-btn--full" href="{{ \App\Services\InterfaceLinks::route('dashboard') }}">{{ __('ui.progress.my_clips') }}</a>
         @endif
+        @if(isset($generationJob->request_metadata['scene_style']))
+            <a class="sh-btn sh-btn--ghost" href="{{ route('studio.show', $generationJob->clip_id) }}#studio-reel-creation">{{ __('scenes.free') }}</a>
+        @endif
         <form method="POST" action="{{ route('progress.retry', $generationJob) }}" data-retry hidden>
             @csrf
             @if($kind === 'song' && in_array((int) $duration, [30,60,180], true) && ($generationJob->request_metadata['progress_kind'] ?? 'song') === 'song')
@@ -44,7 +50,7 @@ $language = $generationJob->clip->language === 'fa' ? 'fa_af' : $generationJob->
             @elseif(in_array($kind, ['song','bed'], true))
                 <p>{{ __('recovery.new') }}</p>
             @endif
-            <button class="sh-btn sh-btn--primary sh-btn--full" type="submit">{{ __('ui.progress.retry') }}</button></form>
+            <button class="sh-btn sh-btn--primary sh-btn--full" type="submit">{{ __('ui.progress.retry') }}@if(isset($generationJob->request_metadata['scene_style'])) · {{ (int)$generationJob->credits_reserved ? \App\Services\ArabicCount::label('ui.pricing_live.credits', ['credits' => (int)$generationJob->credits_reserved]) : __('ui.pricing_live.free') }}@endif</button></form>
         @if($kind === 'song')
             <div data-known-work hidden>
                 @include('pages.progress.known-work', ['jobId' => $generationJob->id])

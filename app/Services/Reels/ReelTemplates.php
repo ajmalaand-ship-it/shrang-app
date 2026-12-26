@@ -47,7 +47,8 @@ final class ReelTemplates
 
         return ($preview ? self::PICTURE : []) + array_filter(self::LYRICS, fn (string $template) =>
             ($hasLyrics || self::supportsWithoutLyrics($template)) && $settings->reelTemplateEnabled($template),
-            ARRAY_FILTER_USE_KEY) + self::PHOTO;
+            ARRAY_FILTER_USE_KEY) + self::PHOTO + ($audio->type === 'song_audio' && $clip->mediaAssets()->where('type', 'cover_image')->where('lifecycle_status', 'ready')->where('is_primary', true)->exists()
+                ? ReelScenes::styles($clip, (bool) $viewer?->isAdmin(), $settings) : []);
     }
 
     public static function setting(string $template): string
