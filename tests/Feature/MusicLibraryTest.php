@@ -1,0 +1,306 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Jobs\GenerateSongJob;
+use App\Models\Clip;
+use App\Models\GenerationJob;
+use App\Models\MediaAsset;
+use App\Models\User;
+use App\Services\AdminSettingsService;
+use App\Services\MusicGuide;
+use App\Services\MusicLibrary;
+use App\Services\Reels\LyricTiming;
+use App\Services\SongTakes;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Process\Process;
+use Tests\TestCase;
+
+final class MusicLibraryTest extends TestCase
+{
+    private MusicLibrary $library;
+
+    private User $owner;
+
+    private string $path;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->assertIsolatedTestDatabase();
+        Http::preventStrayRequests();
+        $paths = array_filter(glob(database_path('migrations/*.php')), fn ($p) => ! str_ends_with($p, '2026_06_13_000000_add_uploaded_video_to_media_assets_type.php'));
+        Artisan::call('migrate', ['--realpath' => true, '--path' => array_values($paths)]);
+        Queue::fake();
+        $this->owner = User::factory()->create(['role' => 'admin', 'is_active' => true, 'credit_balance' => 200]);
+        $this->actingAs($this->owner);
+        $this->path = storage_path('framework/testing/'.Str::uuid());
+        File::ensureDirectoryExists($this->path.'/app');
+        app()->useStoragePath($this->path);
+        $this->library = app(MusicLibrary::class);
+    }
+
+    protected function tearDown(): void
+    {
+        if (isset($this->path)) {
+            File::deleteDirectory($this->path);
+        }
+        parent::tearDown();
+    }
+
+    private function addPiece(bool $approve = true): string
+    {
+        $file = $this->path.'/sample.mp3';
+        (new Process(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=36', '-metadata', 'title=private-tag', $file]))->mustRun();
+        $this->post(route('admin.library.store'), [
+            'recording' => new UploadedFile($file, 'sample.mp3', test: true), 'rights' => 'on', 'permission' => 'Private grant', 'instrumental' => 'on',
+            'date' => today()->toDateString(), 'name' => 'Private sample', 'style' => 'modern_ghazal',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        $id = array_key_last($this->library->catalog()['pieces']);
+        $this->library->change(function (&$catalog) use ($id) {
+            $catalog['pieces'][$id]['state'] = 'review';
+            $catalog['pieces'][$id]['review'] = false;
+            $dir = $this->library->root().'/'.$id;
+            copy("$dir/original.mp3", "$dir/music.mp3");
+        });
+        if ($approve) {
+            $this->post(route('admin.library.update', $id), ['action' => 'approve'])->assertRedirect();
+        }
+
+        return $id;
+    }
+
+    public function test_private_review_rights_rotation_and_deletion(): void
+    {
+        $this->get(route('admin.library'))->assertOk()->assertSeeText('Add music');
+        $this->post(route('admin.library.store'), [])->assertSessionHasErrors(['rights', 'recording', 'permission', 'date']);
+        $id = $this->addPiece(false);
+        $this->get(route('admin.library'))->assertOk()->assertSeeText('Good, use it');
+        $audio = route('admin.library.audio', [$id, 'original']);
+        $this->get($audio)->assertOk();
+        self::assertSame('empty', $this->library->choose('modern_ghazal', true)['reason']);
+        $this->actingAs(User::factory()->create(['role' => 'user', 'is_active' => true]));
+        $this->get($audio)->assertForbidden();
+        $this->get(route('admin.library'))->assertForbidden();
+        $this->post(route('admin.library.audience'), ['audience' => 'everyone'])->assertForbidden();
+        $this->actingAs($this->owner);
+        $url = route('admin.library.update', $id);
+        $this->post($url, ['action' => 'approve'])->assertRedirect();
+        $other = $this->addPiece();
+        self::assertSame('off', $this->library->choose('modern_ghazal', false)['reason']);
+        foreach ([$id, $other, $id] as $expected) {
+            self::assertSame($expected, $this->library->choose('modern_ghazal', true)['id']);
+        }
+        $this->post($url, ['action' => 'off']);
+        self::assertSame($other, $this->library->choose('modern_ghazal', true)['id']);
+        $this->post($url, ['action' => 'delete'])->assertSessionHasErrors('confirm');
+        $this->post($url, ['action' => 'delete', 'confirm' => 'on'])->assertRedirect();
+        $this->get($audio)->assertNotFound();
+        self::assertDirectoryDoesNotExist($this->library->root().'/'.$id);
+    }
+
+    public function test_owner_approved_admin_four_ghazal_payload_lock(): void
+    {
+        $words = implode("\n", array_map(fn ($n) => "Silver leaf $n", range(1, 12)));
+        $job = new GenerationJob;
+        $job->setRelation('user', $this->owner);
+        // Freeze every lead and colour without storing a recording or a production request.
+        $digests = [];
+        foreach ([false, true] as $recorded) {
+            if ($recorded) {
+                $this->addPiece();
+            }
+            foreach ([30 => 30, 60 => 55, 180 => 166, 300 => 266] as $maximum => $seconds) {
+                self::assertSame(['third' => $maximum >= 180, 'seconds' => $seconds], MusicGuide::plan($words, $maximum));
+                $lyrics = MusicGuide::classicalLyrics($words, $words, $maximum);
+                $odd = $words."\nUnpaired leaf";
+                self::assertSame($lyrics, MusicGuide::classicalLyrics($odd, $odd, $maximum));
+                foreach (['male', 'female'] as $lead) {
+                    foreach (range(0, 5) as $colour) {
+                        $header = MusicGuide::header(null, $seconds, true, compact('lead', 'colour'), '');
+                        $digests[] = hash('sha256', $header."Lyrics:\n".$lyrics);
+                    }
+                }
+                $job->request_metadata = [];
+                $prompt = $header."Lyrics:\n".$lyrics;
+                $params = app(MusicGuide::class)->prepare($job, 'modern_ghazal', $seconds, true, compact('lyrics', 'prompt'));
+                self::assertSame($recorded, isset($params['music_reference']));
+                $params['song_retry_request'] = compact('prompt');
+                self::assertSame($lyrics, MusicGuide::guard($params, $words, $words, $maximum));
+                self::assertSame($prompt, $params['song_retry_request']['prompt']);
+                self::assertSame($prompt, $params['prompt']);
+                self::assertSame($lyrics, $params['lyrics']);
+            }
+        }
+        self::assertSame('1cd9815c20415acc242a09e47cd16f36d20fd0b564c3b5f6913a52886a7cea59', hash('sha256', implode('', $digests)));
+    }
+
+    public function test_same_classical_text_with_library_off_or_empty(): void
+    {
+        $words = implode("\n", range(1, 10));
+        $job = new GenerationJob;
+        $job->setRelation('user', $this->owner);
+        $params = ['lyrics' => MusicGuide::classicalLyrics($words, $words, 300)];
+        $params['prompt'] = MusicGuide::header(null, 266, true, [], 'male')."Lyrics:\n".$params['lyrics'];
+        foreach (['empty', 'off'] as $state) {
+            $job->request_metadata = [];
+            if ($state === 'off') {
+                $this->addPiece();
+                $this->post(route('admin.library.audience'), ['audience' => 'off'])->assertSessionHasNoErrors();
+            }
+            self::assertSame($params, app(MusicGuide::class)->prepare($job, 'modern_ghazal', 266, true, $params));
+        }
+    }
+
+    public static function pronunciationModes(): array
+    {
+        return [[true], [false]];
+    }
+
+    #[DataProvider('pronunciationModes')]
+    public function test_both_modes_and_refusal_in_one_reservation(bool $marks): void
+    {
+        $id = $this->addPiece();
+        $settings = app(AdminSettingsService::class);
+        $settings->savePashtoPronunciation(array_fill_keys([30, 60, 180], $marks), 'eastern', $this->owner->id);
+        $this->post(route('admin.ai.update'), ['key' => 'pashto_lyria_four', 'value' => 'admins'])->assertRedirect();
+        $sent = [];
+        config(['ai.pashto.openai_enabled' => true, 'ai.pashto.providers' => ['main' => 'openai', 'backup' => 'gemini'], 'ai.pashto.openai_key' => 'synthetic']);
+        Http::fake(['https://api.openai.com/*' => fn ($r) => Http::response(['output' => [['content' => [['text' => json_encode(['marked_lyrics' => $r['input']])]]]]]), '*/v1beta/interactions' => function ($request) use (&$sent) {
+            $sent[] = $request->data()['input'];
+            if (count($sent) === 1) {
+                return Http::response(['error' => ['code' => 'INVALID_ARGUMENT', 'message' => 'Vocals detected. Private material.']], 400);
+            }
+
+            return Http::response(['steps' => [['type' => 'model_output', 'content' => [['type' => 'audio', 'data' => base64_encode('fixture')]]]]]);
+        }]);
+        foreach (['style', 'direct'] as $mode) {
+            $this->post(route('admin.library.update', $id), ['action' => 'save', 'mode' => $mode, 'start' => 2])->assertSessionHasNoErrors();
+            $this->post(route('create.song'), ['visibility' => 'private', 'submission_token' => (string) Str::uuid(), 'language' => 'ps',
+                'song_length' => 180, 'style' => 'modern_ghazal', 'voice' => 'female', 'lyrics' => "د سهار رڼا\nپه باغ کې ګلونه\nد سیند څپې\nد غرونو لارې"])->assertSessionHasNoErrors();
+            app()->call([Queue::pushed(GenerateSongJob::class)->last(), 'handle']);
+            $job = GenerationJob::where('request_metadata->music_library->mode', $mode)->sole();
+            $meta = $job->request_metadata;
+            if ($mode === 'style') {
+                self::assertSame('voice_found', $meta['song_outbound_attempts'][0]['recording_reason']);
+                self::assertSame(400, $meta['song_outbound_attempts'][0]['http_status']);
+                self::assertStringNotContainsString('Private material', json_encode($meta));
+            }
+            self::assertSame($mode === 'style' ? 'declined' : null, $meta['music_library']['reason'] ?? null);
+            self::assertSame($mode === 'style' ? 2 : 1, count($meta['song_outbound_attempts']));
+            self::assertSame(1, DB::table('credit_reservations')->where('generation_job_id', $job->id)->count());
+        }
+        self::assertCount(3, $sent);
+        self::assertIsString($sent[1]);
+        self::assertSame($sent[0][0]['text'], $sent[1]);
+        foreach ([0, 2] as $i) {
+            self::assertSame('audio/mpeg', $sent[$i][1]['mime_type']);
+            self::assertStringNotContainsString('private-tag', base64_decode($sent[$i][1]['data']));
+            self::assertStringNotContainsString('Private', json_encode($sent[$i]));
+            $prompt = $sent[$i][0]['text'];
+            foreach (['About 105 seconds.', 'A woman', 'soft tabla', 'rubab', 'harmonium', '[Refrain]', '[Closing]'] as $token) {
+                self::assertStringContainsString($token, $prompt);
+            }
+            self::assertDoesNotMatchRegularExpression('/aaa|\[Intro\]|180 seconds|BPM|behind the beat|clipped|bluesy|free timing|piano|guitar/i', $prompt);
+        }
+    }
+
+    public function test_classical_only_for_admin_four_and_complete_couplets(): void
+    {
+        foreach (['slow_ghazal', 'fast_ghazal', 'tappa', 'modern_tappa'] as $style) {
+            self::assertTrue(MusicGuide::locked($style));
+        }
+        self::assertTrue(MusicGuide::classical(true, 'lyria-4', 'ps', 'modern_ghazal'));
+        self::assertFalse(MusicGuide::classical(false, 'lyria-4', 'ps', 'modern_ghazal'));
+        self::assertFalse(MusicGuide::classical(true, 'lyria-3.5', 'ps', 'modern_ghazal'));
+        $words = implode("\n", range(1, 12));
+        foreach ([30 => [1, 2, 1, 2], 60 => [1, 2, 1, 2], 180 => [1, 2, 3, 3, 3, 4, 2, 11, 11, 12, 2, 1, 2], 300 => [1, 2, 3, 3, 4, 2, 5, 5, 5, 6, 2, 7, 7, 8, 2, 11, 11, 12, 2, 1, 2]] as $seconds => $order) {
+            $lyrics = MusicGuide::classicalLyrics($words, $words, $seconds);
+            preg_match_all('/^\d+$/m', $lyrics, $m);
+            self::assertSame($order, array_map('intval', $m[0]));
+            self::assertSame(intdiv(count($order), 4), substr_count($lyrics, '[Instrumental]'));
+            $captions = MusicGuide::captions($words, $words, $seconds);
+            $clip = new Clip(['language' => 'ps']);
+            $clip->ai_metadata = ['shortened_song' => ['lyrics' => $captions]];
+            $job = new GenerationJob;
+            $job->created_at = now();
+            $snapshot = SongTakes::snapshot($clip, new MediaAsset, $job);
+            self::assertSame($captions, $snapshot['words']);
+            self::assertSame($m[0], array_column(LyricTiming::lines($captions), 'text'));
+        }
+    }
+
+    public function test_long_preview_keeps_the_last_pair(): void
+    {
+        $text = implode("\n\n", array_map(fn ($n) => ($n - 1)."\n".$n, range(2, 302, 2)));
+        $preview = MusicGuide::previewSource($text, $text);
+        self::assertSame("1\n2\n\n3\n4\n\n5\n6\n\n7\n8\n\n301\n302", $preview);
+    }
+
+    public function test_guard_repairs_repeats_missing_lines_and_breaks_without_changing_the_header(): void
+    {
+        $words = "1\n2\n3َ\n4\n5\n6";
+        $expected = MusicGuide::classicalLyrics($words, $words, 300);
+        $break = '[Instrumental]';
+        self::assertStringContainsString("1\n2\n\n$break\n\n[Verse 2]\n3َ\n3َ\n3َ\n4\n\n[Refrain]\n2\n\n$break\n\n[Verse 3]\n5\n5\n6\n\n[Refrain]\n2\n\n$break\n\n[Closing]\n1\n2", $expected);
+        $header = MusicGuide::header('style', 300, true, [], 'female')."Lyrics:\n";
+        foreach (["3َ\n3َ" => '3َ', $break => '', "\n6\n" => "\n", '[Refrain]' => $break] as $needle => $replacement) {
+            $broken = str_replace($needle, $replacement, $expected);
+            $params = ['voice' => 'female', 'prompt' => $header.$broken, 'lyrics' => $broken, 'song_retry_request' => ['prompt' => $header.$broken]];
+            self::assertSame($expected, MusicGuide::guard($params, $words, $words, 300));
+            self::assertSame($header.$expected, $params['prompt']);
+            self::assertSame($params['prompt'], $params['song_retry_request']['prompt']);
+        }
+    }
+
+    public function test_middle_repeat_uses_only_spare_time_and_all_profiles_keep_time(): void
+    {
+        $words = implode("\n", range(1, 8));
+        self::assertSame([30 => 1, 60 => 1, 180 => 3, 300 => 5], MusicGuide::limits());
+        self::assertSame([1 => 55, 2 => 105, 3 => 166, 4 => 216, 5 => 266], MusicGuide::estimates()[300]);
+        foreach ([3, 4, 5] as $count) {
+            $words = implode("\n", range(1, 2 * $count));
+            $lyrics = MusicGuide::classicalLyrics($words, $words, 300);
+            self::assertSame(3, preg_match_all('/^'.(2 * intdiv($count, 2) + 1).'$/m', $lyrics));
+            self::assertStringContainsString((2 * $count)."\n\n[Refrain]", $lyrics);
+            self::assertDoesNotMatchRegularExpression('/^\\[.*[-,].*\\]$/m', $lyrics);
+            self::assertSame(LyricTiming::lines($lyrics), LyricTiming::lines(MusicGuide::captions($words, $words, 300)));
+        }
+        foreach (['male', 'female'] as $lead) {
+            $headers = [];
+            foreach (range(0, 5) as $colour) {
+                $header = MusicGuide::header('style', 300, true, compact('lead', 'colour'), '');
+                self::assertStringContainsString($lead === 'male' ? 'A man' : 'A woman', $header);
+                self::assertLessThanOrEqual(45, count(preg_split('/\s+/', trim(explode('. ', $header, 2)[1]))));
+                self::assertDoesNotMatchRegularExpression('/behind the beat|clipped|bluesy|free timing|syncopation/i', $header);
+                $headers[] = $header;
+            }
+            self::assertCount(6, array_unique($headers));
+        }
+    }
+
+    public function test_classical_sample_and_manual_zero_only_override_the_intended_start(): void
+    {
+        $id = $this->addPiece();
+        $this->library->change(function (&$catalog) use ($id) {
+            $catalog['audience'] = 'everyone';
+            $catalog['pieces'][$id]['start'] = 2;
+            $catalog['pieces'][$id]['ghazal_start'] = 5;
+        });
+        self::assertSame(2, $this->library->choose('modern_ghazal', false)['start']);
+        self::assertSame(5, $this->library->choose('modern_ghazal', true)['start']);
+        $this->library->change(function (&$catalog) use ($id) {
+            $catalog['pieces'][$id]['ghazal_start'] = null;
+        });
+        self::assertSame('empty', $this->library->choose('modern_ghazal', true)['reason']);
+        $this->post(route('admin.library.update', $id), ['action' => 'save', 'mode' => 'style', 'start' => 0])->assertSessionHasNoErrors();
+        self::assertSame(0, $this->library->choose('modern_ghazal', true)['start']);
+    }
+}

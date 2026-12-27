@@ -670,8 +670,20 @@ final class SongShape
         return max(2, $limit - (int) ($syllables > 16 * count($lines)));
     }
 
+    public static function ghazalPairs(array $lines, int $limit): array
+    {
+        $pairs = array_chunk(array_slice($lines, 0, count($lines) - count($lines) % 2), 2);
+        if ($limit === 1 && $pairs) {
+            $pairs = [$pairs[0]];
+        } elseif (count($pairs) > $limit) {
+            $pairs = [...array_slice($pairs, 0, $limit - 1), end($pairs)];
+        }
+
+        return $pairs;
+    }
+
     public static function ghazal(string $marked, string $language = 'ps', string $style = 'slow_ghazal',
-        ?string $source = null, array $limits = AdminSettingsService::GHAZAL_LIMITS): string
+        ?string $source = null, array $limits = AdminSettingsService::GHAZAL_LIMITS, bool $singlePair = false, bool $answer = false, bool $triple = false): string
     {
         $lines = self::poemLines(preg_replace('/ {2,}/', ' ', $marked) ?? $marked);
         if (count($lines) < 2) {
@@ -683,11 +695,8 @@ final class SongShape
 
         $modern = $language === 'ps' && $style === 'modern_ghazal';
         $fast = $modern || $style === 'fast_ghazal';
-        $limit = self::ghazalLimit($source ?? $marked, $limits[$fast ? 'fast' : 'slow']);
-        $pairs = array_chunk(array_slice($lines, 0, count($lines) - count($lines) % 2), 2);
-        if (count($pairs) > $limit) {
-            $pairs = [...array_slice($pairs, 0, $limit - 1), end($pairs)];
-        }
+        $limit = $answer ? $limits['slow'] : ($singlePair ? 1 : self::ghazalLimit($source ?? $marked, $limits[$fast ? 'fast' : 'slow']));
+        $pairs = self::ghazalPairs($lines, $limit);
 
         $intro = '[Intro - short vocal alaap "aaa", about 3 seconds]';
         if ($modern) {
@@ -702,14 +711,32 @@ final class SongShape
 
         $matla = implode("\n", $pairs[0]);
         $break = '[Instrumental - harmonium and tabla solo, about '.($fast ? 4 : 8).' seconds]';
-        $sections = [$intro, "[Verse 1]\n".$matla, $break];
+        if ($answer) {
+            $break = '[Instrumental]';
+            $third = $triple ? intdiv(count($pairs), 2) : null;
+        }
+        $sections = ["[Verse 1]\n".$matla, $break];
+        if (!$answer) {
+            array_unshift($sections, $intro);
+        }
         foreach (array_slice($pairs, 1) as $index => $pair) {
+            if ($answer) {
+                array_unshift($pair, $pair[0]);
+                if ($index + 1 === $third) {
+                    array_unshift($pair, $pair[0]);
+                }
+            }
             $sections[] = '[Verse '.($index + 2)."]\n".implode("\n", $pair);
             $sections[] = "[Refrain]\n".$lines[1];
+            if ($answer) {
+                $sections[] = $break;
+            }
         }
-        $sections[] = $break;
+        if (!$answer) {
+            $sections[] = $break;
+        }
         $sections[] = "[Closing]\n".$matla;
-        $sections[] = '[Outro - gentle fade, at most 5 seconds]';
+        $sections[] = $answer ? '[Outro]' : '[Outro - gentle fade, at most 5 seconds]';
 
         return implode("\n\n", $sections);
     }

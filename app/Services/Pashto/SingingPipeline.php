@@ -238,7 +238,7 @@ final class SingingPipeline
         return [
             'original' => $original, 'lyrics' => $lyrics, 'line_readings' => $readings->snapshot + ($alternate->snapshot ?? []),
             ...($paired ? ['alternate_lyrics' => $alternateLyrics, 'alternate_lines' => $alternateText] : []),
-            ...(!empty($context['lab']) ? ['sung_lines' => $dari ? $lyrics : $letterText] : []),
+            ...(!empty($context['lab']) || !empty($context['classical']) ? ['sung_lines' => $dari ? $lyrics : $letterText] : []),
             ...(isset($social) ? ['social_sections' => $social['sections']] : []),
             'prompt' => $dari ? $this->prompts->buildSongPrompt([
                 'language' => $language, 'lyrics' => $lyrics, 'style' => $style, 'voice' => $voice,
