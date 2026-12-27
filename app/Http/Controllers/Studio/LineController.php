@@ -23,13 +23,17 @@ final class LineController extends Controller
     {
         $this->check($request, $clip);
         $data = $request->validate(['audio'=>'required|uuid','token'=>'required|uuid','index'=>'required|integer|min:0',
-            'words'=>['required','string','max:1000','not_regex:/[\r\n\[\]\x{2028}\x{2029}]/u','regex:/[\pL\pN]/u']]);
+            'last'=>'sometimes|integer|gte:index',
+            'words'=>['required','string','max:5000','not_regex:/[\[\]]/u']]);
+        $words = array_map('trim',preg_split('/\R/u',$data['words']));
+        abort_unless(count($words) === ($data['last'] ?? $data['index']) - $data['index'] + 1,422);
+        foreach ($words as $word) abort_unless(preg_match('/[\pL\pN]/u',$word) && mb_strlen($word)<=1000,422);
         $work = null;
         SongTakes::write($clip->user_id, $clip->id, $data['audio'], function ($current,$audio,$job,$state) use ($data,&$work) {
             $take = SongTakes::snapshot($current,$audio,$job);
-            abort_unless(SongTakes::interaction($take), 404);
+            abort_unless(($job->request_metadata['effective_model'] ?? '') === 'lyria-4' && SongTakes::interaction($take), 404);
             $lines = LyricTiming::lines($take['words']);
-            abort_unless(isset($lines[$data['index']]), 422);
+            abort_unless(isset($lines[$data['last'] ?? $data['index']]), 422);
             if (in_array($state['status'] ?? '', ['working','ready'], true) || in_array($data['token'], $state['used'] ?? [], true)) {
                 return $state;
             }

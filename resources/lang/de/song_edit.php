@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'fix' => 'Zeilen ändern',
+    'song_line_preview' => 'Zeilen ändern',
+    'tap' => 'Wähle eine oder mehrere aufeinanderfolgende Zeilen.',
+    'stanza' => 'Ganze Strophe',
+    'another' => 'Weitere Version dieses Songs',
+    'version' => 'Version :number',
+    'help' => 'Jede Version wird separat in „Meine Songs“ gespeichert. Das Original bleibt unverändert.',
+    'sing' => 'Neu singen',
+    'wait' => 'Der Abschnitt wird neu gesungen…',
+    'old' => 'Alt',
+    'new' => 'Neu',
+    'part' => 'Abschnitt abspielen',
+    'whole_song' => 'Ganzen Song abspielen',
+    'keep_new' => 'Neue Fassung behalten',
+    'keep_old' => 'Alte Fassung behalten',
+    'history' => 'Frühere Versionen',
+    'back' => 'Zu dieser Version zurück',
+    'reel' => 'Dein Reel bleibt unverändert. Du kannst ein neues erstellen.',
+    'failed' => 'Erneutes Singen fehlgeschlagen. Dein Song bleibt unverändert.',
+    'on' => 'Aussprache an',
+    'off' => 'Aussprache aus',
+    'correction' => 'Ändere den Text oder lass ihn so. Behalte die Anzahl der Zeilen bei.',
+];

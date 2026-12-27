@@ -51,10 +51,11 @@ final class SingLine implements ShouldQueue, ShouldBeEncrypted
             $original = $media->path($audio);
             $duration = $validation->probeMp3($original)['duration_seconds'];
             $dir = $workspace->directory;
-            $span = $timing->section($original,$dir,$lines,$clip->language,$this->index,$duration);
+            $changes = array_map('trim',preg_split('/\R/u',$this->words));
+            $span = $timing->section($original,$dir,$lines,$clip->language,$this->index,$duration,$this->index+count($changes)-1);
             $snapshot['poem'] = $this->replace($snapshot['poem'], $lines);
             $snapshot['words'] = $this->replace($snapshot['words'], $lines);
-            $lines[$this->index]['text'] = $this->words;
+            foreach ($changes as $offset=>$word) $lines[$this->index+$offset]['text'] = $word;
             $passage = array_slice($lines,$span['first'],$span['last']-$span['first']+1);
             $text = OwnerSongs::readings(implode("\n",array_column($passage,'text')), $clip->language,
                 $clip->ai_metadata['owner_pronounce'] ?? true, $this->user, $job->request_metadata['requested_duration'] ?? 180);
@@ -110,14 +111,16 @@ final class SingLine implements ShouldQueue, ShouldBeEncrypted
 
     private function replace(string $text, array $lines): string
     {
-        $old = $lines[$this->index]['text'];
-        $nth = array_count_values(array_column(array_slice($lines,0,$this->index+1),'text'))[$old];
         $parts = preg_split('/(\R)/u',$text,-1,PREG_SPLIT_DELIM_CAPTURE);
-        $matches = array_keys(array_map('trim',$parts), $old, true);
-        if (!$matches) {
-            throw new \RuntimeException('No matching line');
+        $original = array_map('trim',$parts);
+        foreach (preg_split('/\R/u',$this->words) as $offset=>$word) {
+            $index = $this->index + $offset;
+            $old = $lines[$index]['text'];
+            $nth = array_count_values(array_column(array_slice($lines,0,$index+1),'text'))[$old];
+            $matches = array_keys($original, $old, true);
+            // A repeated chorus may exist only in the singing copy.
+            if (isset($matches[$nth-1])) $parts[$matches[$nth-1]] = trim($word);
         }
-        $parts[$matches[$nth-1] ?? $matches[0]] = $this->words;
 
         return implode('', $parts);
     }

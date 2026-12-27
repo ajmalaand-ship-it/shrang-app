@@ -61,6 +61,9 @@
                             <button type="button" class="sh-btn sh-btn--ghost sh-btn--sm" aria-expanded="false"
                                     aria-controls="details-{{ $job->id }}">{{ __('admin_sections.details') }}</button>
                             <div style="font-weight:500;font-size:0.875rem;">{{ $job->clip?->title ?? '—' }}</div><div class="sh-text-muted" style="font-size:0.75rem;">{{ substr($job->id, 0, 8) }}…</div>
+                            @if(isset($job->request_metadata['performance']))
+                                <div data-performance style="white-space:normal;overflow-wrap:anywhere;color:var(--sh-orange);font-weight:600">@if(($job->request_metadata['effective_model'] ?? 'lyria-4') !== 'lyria-4')Lyria 4 · @endif{{ \App\Services\Pashto\Performance::summary($job->request_metadata['performance']) }}</div>
+                            @endif
                             @if(isset($job->request_metadata['scene_style']))
                                 <strong>{{ __('scenes.'.$job->request_metadata['scene_style']) }}</strong>
                                 @foreach($job->request_metadata['scene_calls'] ?? [] as $call)
@@ -143,6 +146,12 @@
                     </tr>
                     <tr id="details-{{ $job->id }}" hidden>
                         <td colspan="10"><div class="job-detail-body">
+                            @if($pick = $job->request_metadata['performance'] ?? null)
+                                <p class="sh-card" style="padding:1rem;white-space:normal"><strong>{{ \App\Services\Pashto\Performance::summary($pick) }}</strong></p>
+                            @endif
+                            @if(isset($job->request_metadata['owner_pronounce']))
+                                <p>{{ __('song_edit.'.($job->request_metadata['owner_pronounce'] ? 'on' : 'off')) }}</p>
+                            @endif
                             <div>{{ __('admin_sections.job_id') }}: {{ $job->id }}</div>
                             @if($job->ai_provider === 'gemini_tts' && $job->clip)
                                 <p>{{ __('narration.original') }}</p><pre dir="auto">{{ $job->clip->lyrics_input }}</pre>
@@ -164,7 +173,7 @@
                                     <summary>Provider attempt notes ({{ $notes->count() }})</summary>
                                     <ul>
                                         @foreach($notes as $note)
-                                            <li>{{ $note->created_at?->format('H:i:s') }} UTC · {{ $note->provider }} · {{ \App\Services\FailurePresentationService::safeFailureCode($note->error_code ?? $note->status) }}</li>
+                                            <li>{{ $note->created_at?->format('H:i:s') }} UTC · {{ $note->model ?? $note->provider }} · {{ $note->finish_reason }} · {{ \App\Services\FailurePresentationService::safeFailureCode($note->error_code ?? $note->status) }}</li>
                                         @endforeach
                                     </ul>
                                 </details>

@@ -62,6 +62,7 @@ final class FailurePresentationService
     {
         $value = strtolower(trim((string) $evidence));
 
+        if (preg_match('/^reading_(?:http_[1-5][0-9]{2}|transport|blocked(?:_safety|_blocklist|_prohibited_content|_image_safety|_other)?|finish|missing|json|theme|energy|speaker|world)$/D', $value)) return $value;
         if (in_array($value, self::SAFE_FAILURE_CODES, true) || isset(GenerationErrorCatalog::MESSAGES[$value])) {
             return $value;
         }

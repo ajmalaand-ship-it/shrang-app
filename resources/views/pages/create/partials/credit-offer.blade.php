@@ -131,21 +131,18 @@
             if (el.matches('[data-get-credits]')) {
                 window.shrangConversion?.('invite_selected', 'studio');
                 source = 'studio';
-            } else if (el.name === 'full_song' && balance < @js(app(\App\Services\AdminSettingsService::class)->songCreditCost(180))) source = 'version';
-            else if (el.closest('[data-reel-flow]') && balance < Number(el.dataset.charge)) source = 'reel';
+            } else if (el.closest('[data-reel-flow]') && balance < Number(el.dataset.charge)) source = 'reel';
             else if (balance < Number(el.dataset.charge)) source = (el.dataset.changeCard || el.dataset.changeKind) === 'studio-cover' ? 'cover' : 'version';
-            else if (((entering || el.form?.id === 'studio-reuse-lyrics') && balance < @js($minimum))
+            else if ((entering && balance < @js($minimum))
                 || (bed && balance < @js($bedCost))) {
                 source = @js($studio) ? 'studio' : 'create';
             }
             if (!source || !offer.showModal) return;
             event.preventDefault();
             event.stopImmediatePropagation();
-            const full = el.name === 'full_song';
-            const amount = full ? @js(app(\App\Services\AdminSettingsService::class)->songCreditCost(180))
-                : bed ? @js($bedCost) : el.dataset.charge;
+            const amount = bed ? @js($bedCost) : el.dataset.charge;
             window.showCreditOffer(source, entering && !@js($studio) ? url.pathname + url.search : here,
-                full ? 180 : bed ? 'bed' : null, amount);
+                bed ? 'bed' : null, amount);
         }, true);
         function remember(event) {
             const source = offer.dataset.source || 'create';

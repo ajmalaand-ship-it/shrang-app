@@ -58,7 +58,7 @@ class JobMonitorController extends Controller
 
         $attemptNotes = AiUsageLog::query()->whereIn('generation_job_id', $jobs->getCollection()->modelKeys())
             ->whereIn('status', ['error', 'timeout'])->orderBy('created_at')
-            ->get(['generation_job_id', 'provider', 'capability', 'status', 'error_code', 'latency_ms', 'created_at'])
+            ->get(['generation_job_id', 'provider', 'model', 'finish_reason', 'capability', 'status', 'error_code', 'latency_ms', 'created_at'])
             ->groupBy('generation_job_id');
 
         return response()->view('pages.admin.jobs.index', [

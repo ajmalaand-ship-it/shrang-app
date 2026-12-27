@@ -79,6 +79,14 @@ class GenerateSongJob implements ShouldQueue
 
             return;
         }
+        $this->performSong($job, $aiService, $promptService, $creditService, $audioValidation, $billing, $mediaStorage);
+    }
+
+    private function performSong(GenerationJob $job, AIService $aiService, PromptService $promptService,
+        CreditService $creditService, AudioValidationService $audioValidation, ?GenerationBillingService $billing,
+        ?MediaStorageService $mediaStorage, bool $oldFallback = false): void
+    {
+        $controls = app(\App\Services\SongControls::class);
         $settings = app(AdminSettingsService::class);
         $storedMode = $settings->get('lyria_song_mode');
         $language = (string) ($this->params['language'] ?? 'en');
@@ -91,11 +99,29 @@ class GenerateSongJob implements ShouldQueue
             return;
         }
         $long = $preview && $this->params['owner_seconds'] === 300;
-        $exact = $preview && (!$this->params['owner_pronounce'] || $long || $language === 'fa_ir');
-        $selected = $language;
+        $duration = $long ? 300 : $mode['duration_seconds'];
+        $admin = $job->user?->isAdmin() ?? false;
+        if ($long && !$controls->allowed($language, true, 300)) {
+            $this->failed(new \RuntimeException('Unavailable'));
+            return;
+        }
         $singing = LyricsFormatting::forSinging($original);
+        $detector = app(\App\Services\LyricsLanguageDetector::class);
+        $readingLanguage = $preview && (!$this->params['owner_pronounce'] || $long || $language === 'fa_ir')
+            ? $language : $detector->route($language, $detector->language($singing, $language));
+        $legacyFour = $long || ($duration >= 60 && ($preview && in_array($language, ['ps','fa_af','fa_ir'], true)
+            || $readingLanguage === 'ps' && $language === 'ps' && in_array($settings->pashtoFourAudience(), $admin ? ['everyone','admins'] : ['everyone'], true)));
+        $expectedFour = !$oldFallback && $controls->useFour($readingLanguage, $duration, $admin, $legacyFour);
+        if (!$expectedFour && !$controls->allowed($readingLanguage, false, $duration)) {
+            $this->failed(new \RuntimeException('Unavailable'));
+            return;
+        }
+        $mix = $controls->profile($readingLanguage, $expectedFour);
+        $plain = $mix !== null && !array_filter($mix);
+        $exact = $plain || ($mix !== null && $language === 'fa_ir') || $preview && (!$this->params['owner_pronounce'] || $long || $language === 'fa_ir');
+        $selected = $exact ? $readingLanguage : $language;
         $pronunciation = new SongPronunciation($singing, $selected, $mode['duration_seconds'], $job->user?->isAdmin() ?? false,
-            ['user_id' => $job->user_id, 'generation_job_id' => $job->id], $exact ? ['owner_pronounce' => false] : ($job->request_metadata ?? []));
+            ['user_id' => $job->user_id, 'generation_job_id' => $job->id], $exact ? ['owner_pronounce' => false] : ($job->request_metadata ?? []), $exact, $mix['marks'] ?? true);
         $sourceLyrics = $pronunciation->source;
         $detected = $pronunciation->detected;
         $language = $pronunciation->language;
@@ -118,7 +144,7 @@ class GenerateSongJob implements ShouldQueue
         $occasionDirection = ! $ghazal && empty($this->params['style']) && empty($this->params['creative_direction'])
             ? $occasion->direction($language, $theme === 'auto' ? $occasion->detect($sourceLyrics) : $theme)
             : null;
-        $retry = $job->request_metadata['song_content_retry'] ?? null;
+        $retry = $oldFallback ? null : ($job->request_metadata['song_content_retry'] ?? null);
         if ($retry !== null && (int) $job->attempts !== $retry['attempt']) {
             $this->handleFailure($job, 'recitation_copyright', $creditService);
 
@@ -131,6 +157,11 @@ class GenerateSongJob implements ShouldQueue
         $route = $retry['mode'] ?? LyriaModeResolver::songRoute($mode, $language, $skipPashto, $enabled);
         if ($preview && ($long || ($mode['duration_seconds'] >= 60 && in_array($selected, ['ps','fa_af','fa_ir'], true)))) {
             $route = ['provider'=>'developer_interactions','model'=>'lyria-4','duration_seconds'=>$this->params['owner_seconds'],'hint'=>''];
+        }
+        if ($retry === null) {
+            $four = !$oldFallback && $controls->useFour($language, $duration, $admin, $route['model'] === 'lyria-4');
+            $route = $four ? ($route['model'] === 'lyria-4' ? $route : ['provider'=>'developer_interactions','model'=>'lyria-4','duration_seconds'=>$duration,'hint'=>''])
+                : LyriaModeResolver::songRoute($mode, $language, $skipPashto, false);
         }
         $four = $route['model'] === 'lyria-4';
         if ($retry === null) {
@@ -195,10 +226,10 @@ class GenerateSongJob implements ShouldQueue
                 $source = $long ? OwnerSongs::whole($original) : $original;
                 $selection = ['lyrics' => $source];
                 $prepared = app(\App\Services\AI\LabText::class)->prepare([
-                    'language'=>$selected, 'poem'=>$source, 'seconds'=>$this->params['owner_seconds'],
-                    'voice'=>$this->params['voice'], 'style'=>$styleKey, 'marks'=>false, 'system'=>false,
+                    'language'=>$selected, 'poem'=>$source, 'seconds'=>$duration,
+                    'voice'=>$this->params['voice'] ?? null, 'style'=>$styleKey, 'marks'=>false, 'system'=>false,
                 ], $job->user_id);
-                $providerParams['lyrics'] = OwnerSongs::readings($source, $selected, $this->params['owner_pronounce'], $job->user_id, $this->params['owner_seconds']);
+                $providerParams['lyrics'] = OwnerSongs::readings($source, $selected, !$plain && ($this->params['owner_pronounce'] ?? true), $job->user_id, $duration, $four);
                 $prompt = $prepared['music']."\n".PromptService::creativeDirectionLine((string) ($providerParams['creative_direction'] ?? ''))."\n\nLyrics:\n".$providerParams['lyrics'];
             } elseif ($retry !== null) {
                 $pronunciation->reuse($job->request_metadata);
@@ -208,7 +239,10 @@ class GenerateSongJob implements ShouldQueue
                 $prompt = $retry['prompt'];
             } elseif ($usePashtoPipeline) {
                 $metadata = $job->request_metadata ?? [];
-                $prepared = $metadata['pashto_singing'] ?? [];
+                $prepared = $oldFallback ? [] : $metadata['pashto_singing'] ?? [];
+                if (($prepared['letter_singer'] ?? null) !== null && $prepared['letter_singer'] !== ($four ? 'four' : 'old')) {
+                    $prepared = [];
+                }
                 if (empty($prepared['lyrics']) || ($prepared['preparation_input'] ?? $prepared['original'] ?? null) !== $sourceLyrics) {
                     $prepared = $pronunciation->prepare($sourceLyrics, $seconds, $style, $voice, [
                         'user_id' => $job->user_id, 'generation_job_id' => $job->id,
@@ -221,7 +255,7 @@ class GenerateSongJob implements ShouldQueue
                     }
                     $prepared['letter_singer'] = $four ? 'four' : 'old';
                     unset($prepared['prompt'], $prepared['after_harakat'], $prepared['alternate_lines']);
-                    if (($metadata['source'] ?? null) !== GenerationOutcome::EXPERIMENT) {
+                    if (($mix['dictionary'] ?? true) && ($metadata['source'] ?? null) !== GenerationOutcome::EXPERIMENT) {
                         try {
                             DB::transaction(fn () => app(WordDictionary::class)->recordAI($job->id, $prepared['preparation_input'] ?? $original,
                                 $prepared['ai_harakat'], $prepared['dictionary_words'], fullPoem: $original), 3);
@@ -247,14 +281,14 @@ class GenerateSongJob implements ShouldQueue
                 if ($language === 'fa_af') {
                     $dariInput = $tappa['input'] ?? $sourceLyrics;
                     $metadata = $job->request_metadata ?? [];
-                    $prepared = $metadata['dari_pronunciation'] ?? [];
+                    $prepared = $oldFallback ? [] : $metadata['dari_pronunciation'] ?? [];
                     if ($useDariPipeline && (empty($prepared['lyrics']) || ($prepared['input_hash'] ?? null) !== hash('sha256', 'kabuli-4:'.$dariInput))) {
                         try {
                             $prepared = $pronunciation->prepare(
                                 $dariInput, $mode['duration_seconds'], '', $providerParams['voice'] ?? null,
                                 ['user_id' => $job->user_id, 'generation_job_id' => $job->id], language: 'fa_af', four: $four,
                             );
-                            if (($metadata['source'] ?? null) !== GenerationOutcome::EXPERIMENT) {
+                            if (($mix['dictionary'] ?? true) && ($metadata['source'] ?? null) !== GenerationOutcome::EXPERIMENT) {
                                 try {
                                     (new WordDictionary('fa_af'))->recordAI(
                                         $job->id, $dariInput, $prepared['ai_harakat'], $prepared['dictionary_words'], $original,
@@ -298,7 +332,7 @@ class GenerateSongJob implements ShouldQueue
                 }
                 if ($pashtoStyle !== null) {
                     $marked = $language === 'ps'
-                        ? $pronunciation->localReadings(Marks::normaliseZwarakai(Clean::withoutTatweel($tappa['input'] ?? $sourceLyrics)))
+                        ? $pronunciation->localReadings(Marks::normaliseZwarakai(Clean::withoutTatweel($tappa['input'] ?? $sourceLyrics)), four: $four)
                         : $providerParams['lyrics'];
                     $social = SongShape::pashto($sourceLyrics, $marked, $pashtoStyle, $seconds, $settings->lyricWordLimits()[$seconds] ?? 0, $settings->ghazalLimits(), $tappa);
                     $providerParams['lyrics'] = $social['lyrics'];
@@ -348,18 +382,31 @@ class GenerateSongJob implements ShouldQueue
                 $metadata['song_outbound_attempts'][] = [...$outbound, 'attempt' => (int) $job->attempts];
                 $job->update(['request_metadata' => $metadata]);
             };
-            $providerParams['pashto_fallback'] = false;
+            $providerParams['pashto_fallback'] = $oldFallback;
             $providerParams['pashto_four'] = $route['model'] === 'lyria-4';
             $providerParams['provider_retry_number'] = $job->request_metadata['provider_retry_number'] ?? 1;
             $providerParams['prompt'] = $prompt;
-            if ($providerParams['pashto_four'] && $pashtoStyle === 'modern_emotional' && !$retry) {
-                $providerParams['prompt'] = self::popDescription($prompt, true);
+            if ($four && !$retry && !$skipPashto && $language === 'ps') {
+                $shape = $pashtoStyle ?? SongShape::pashtoStyle($styleKey,$sourceLyrics,min(180,$duration));
+                $providerParams['prompt'] = app(\App\Services\Pashto\Performance::class)->forJob(
+                    $job,$route['model'],$language,$shape,$prompt,$sourceLyrics,$styleKey,
+                    $this->params['voice'] ?? null,(string)($this->params['creative_direction'] ?? ''),
+                    (bool)($this->params['is_regeneration'] ?? false)
+                );
             }
-            if ($preview) {
+            $intro = $controls->intro($duration);
+            [$providerParams['prompt'], $outboundLyrics] = \App\Services\SongOpening::apply($providerParams['prompt'], $providerParams['lyrics'], $intro);
+            $providerParams['lyrics'] = $outboundLyrics;
+            if ($preview || $four || $intro !== null) {
                 $providerParams['song_retry_request'] = ['mode' => $route, 'prompt' => $providerParams['prompt']];
             }
             $result = $this->sendSong($aiService, $job, $providerParams);
-            $fallback = !$preview && $providerParams['pashto_four'] && $this->technicalFailure($result);
+            $fallback = !$preview && $controls->allowed($language, false, $duration) && $providerParams['pashto_four'] && $this->technicalFailure($result);
+            if ($fallback && (($retry && isset($job->request_metadata['performance'])) || $mix !== null || $controls->profile($language, false) !== null || $language !== 'ps')) {
+                // Prepare again from source without starting a second job or credit reservation.
+                $this->performSong($job, $aiService, $promptService, $creditService, $audioValidation, $billing, $mediaStorage, true);
+                return;
+            }
             if ($fallback) {
                 // Retry the saved performance once, in the same job and credit reservation.
                 $providerParams['pashto_four'] = false;
@@ -375,6 +422,11 @@ class GenerateSongJob implements ShouldQueue
                     ));
                 }
                 unset($providerParams['song_retry_request']);
+                if ($intro !== null) {
+                    [$providerParams['prompt'], $outboundLyrics] = \App\Services\SongOpening::apply($providerParams['prompt'], $providerParams['lyrics'], $intro);
+                    $providerParams['lyrics'] = $outboundLyrics;
+                    $providerParams['song_retry_request'] = ['mode'=>LyriaModeResolver::songRoute($mode, $language, $skipPashto, false), 'prompt'=>$providerParams['prompt']];
+                }
                 $result = $this->sendSong($aiService, $job, $providerParams);
             }
             if (is_string($result['lyrics'] ?? null) && $result['lyrics'] !== '') {
@@ -385,7 +437,7 @@ class GenerateSongJob implements ShouldQueue
             if ($result['status'] !== 'done') {
                 $error = $result['error'] ?? 'AI provider returned non-done status';
                 $diagnostics = GenerationFailureDiagnostics::fromResult($result, $error, (int) $job->attempts, song: true);
-                if (!$preview && !$fallback && $retry === null && $outbound !== null && SongContentRetry::eligible($diagnostics)
+                if (!$oldFallback && !$preview && !$fallback && $retry === null && $outbound !== null && SongContentRetry::eligible($diagnostics)
                         && $this->scheduleContentRetry($job, $outbound, $diagnostics)) {
                     return;
                 }

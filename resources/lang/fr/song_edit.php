@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'fix' => 'Corriger des vers',
+    'song_line_preview' => 'Corriger des vers',
+    'tap' => 'Choisissez un ou plusieurs vers consécutifs.',
+    'stanza' => 'Strophe entière',
+    'another' => 'Autre version de cette chanson',
+    'version' => 'Version :number',
+    'help' => 'Chaque version est enregistrée séparément dans « Mes chansons ». La chanson originale reste intacte.',
+    'sing' => 'Chanter à nouveau',
+    'wait' => 'Nouvel enregistrement du passage…',
+    'old' => 'Avant',
+    'new' => 'Après',
+    'part' => 'Écouter ce passage',
+    'whole_song' => 'Écouter toute la chanson',
+    'keep_new' => 'Garder la nouvelle version',
+    'keep_old' => 'Garder l’ancienne version',
+    'history' => 'Versions précédentes',
+    'back' => 'Revenir à cette version',
+    'reel' => 'Votre reel reste intact. Vous pouvez en créer un autre.',
+    'failed' => 'Impossible de chanter ce passage à nouveau. Votre chanson reste intacte.',
+    'on' => 'Prononciation activée',
+    'off' => 'Prononciation désactivée',
+    'correction' => 'Modifiez les mots ou gardez-les. Conservez le même nombre de vers.',
+];

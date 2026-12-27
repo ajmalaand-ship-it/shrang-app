@@ -1,0 +1,17 @@
+<div class="song-improvements">
+    @if($editor)
+        @include('pages.studio.partials.change-card', ['charge'=>0, 'panel'=>'fix-line', 'title'=>__('song_edit.fix'),
+            'description'=>__('song_edit.tap'), 'price'=>$creditLabel(0), 'icon'=>'pencil'])
+    @endif
+        @if($canRegenerate)
+            @include('pages.studio.partials.change-card', [
+                'charge' => $regenerationCost, 'panel' => 'studio-audio-regenerate', 'title' => __($audioAsset->type === 'song_audio' ? 'song_edit.another' : 'ui.song_studio.new_version'), 'icon' => 'refresh',
+                'description' => __('ui.song_studio.version_options'), 'price' => $creditLabel($regenerationCost),
+            ])
+        @endif
+        @include('pages.studio.partials.change-card', [
+            'charge' => $freeRetry ? 0 : $coverNewCost, 'panel' => 'studio-cover', 'title' => __('ui.covers.new_cover'), 'icon' => 'picture',
+            'description' => __('ui.song_studio.cover_options'),
+            'price' => $creditLabel($freeRetry ? 0 : $coverNewCost),
+        ])
+</div>

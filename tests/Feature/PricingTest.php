@@ -400,7 +400,12 @@ class PricingTest extends TestCase
         $clip->generationJobs()->first()->update(['request_metadata' => [
             'requested_duration' => 60, 'style' => 'acoustic', 'voice' => 'female',
         ]]);
-        $this->actingAs($member)->get(route('studio.show', $clip))->assertOk()->assertSee(__('checkout.make_full'));
+        $this->actingAs($member)->get(route('studio.show', $clip))->assertOk()
+            ->assertSeeText(__('song_edit.another'))
+            ->assertSee('value="acoustic"  selected',false)
+            ->assertSee('value="female" selected',false)
+            ->assertSee('value="60" data-cost="8" data-price="8 credits" selected',false)
+            ->assertSee('value="180" data-cost="10"',false);
         foreach (['1', '0'] as $free) {
             $this->post(route('studio.reuse-lyrics', $clip), ['full_song' => 1])
                 ->assertSessionHasInput('lyrics', 'Synthetic words')->assertSessionHasInput('language', 'en')

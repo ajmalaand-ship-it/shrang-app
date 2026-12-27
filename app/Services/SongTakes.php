@@ -29,11 +29,23 @@ final class SongTakes
             return Crypt::decrypt($audio->metadata['take']);
         }
 
+        $words = ClipLyricTiming::lyrics($clip);
+        $attempt = collect($job->request_metadata['song_outbound_attempts'] ?? [])->last();
+        if (!isset($clip->ai_metadata['kept_words']) && !empty($attempt['social_sections'])) {
+            $original = \App\Services\LyricsFormatting::forSinging((string)$clip->lyrics_input);
+            if ($clip->language === 'ps') $original = \App\Services\Pashto\SongShape::withoutHeading($original);
+            $ordered = \App\Services\Pashto\SongShape::captions($original,$attempt['social_sections']);
+            if ($ordered && count(LyricTiming::lines($ordered)) === count(LyricTiming::lines($attempt['lyrics'] ?? ''))
+                && count(LyricTiming::lines($words)) !== count(LyricTiming::lines($ordered))) {
+                $words = $ordered;
+            }
+        }
+
         return [
             'edit' => $job->request_metadata['lyria_edit'] ?? null,
             'date' => ($job->completed_at ?? $job->created_at)->timestamp,
             'poem' => (string) $clip->lyrics_input,
-            'words' => ClipLyricTiming::lyrics($clip),
+            'words' => $words,
         ];
     }
 
@@ -56,11 +68,29 @@ final class SongTakes
             return null;
         }
         $job = $clip->generationJobs()->where('user_id', $clip->user_id)->where('status', 'done')->find($audio->generation_job_id);
-        if (!$job || empty($job->request_metadata['lyria_edit'])) {
+        if (!$job || ($job->request_metadata['effective_model'] ?? '') !== 'lyria-4' || empty($job->request_metadata['lyria_edit'])) {
             return null;
         }
         $snapshot = self::snapshot($clip, $audio, $job);
         $lines = self::interaction($snapshot) ? LyricTiming::lines($snapshot['words']) : [];
+        if (!$lines) return null;
+        $offset = 0;
+        foreach (preg_split('/(?:\R\s*\R|\[[^\[\]\r\n]+\])/u', $snapshot['words']) as $group=>$stanza) {
+            foreach (LyricTiming::lines($stanza) as $_) {
+                $lines[$offset++]['group'] = $group;
+            }
+        }
+        // Caption text flattens repeated choruses. Use the actual sung section boundaries when available.
+        $attempt = collect($job->request_metadata['song_outbound_attempts'] ?? [])->last();
+        $groups = [];
+        foreach ($attempt['social_sections'] ?? [] as $group=>$section) {
+            if (preg_match('/^\[[^]]+\] ([0-9, ]+)$/', $section, $matched)) {
+                foreach (explode(',', $matched[1]) as $_) $groups[] = $group;
+            }
+        }
+        if (count($groups) === count($lines)) {
+            foreach ($groups as $offset=>$group) $lines[$offset]['group'] = $group;
+        }
         $state = $job->request_metadata['line_fix'] ?? [];
         $new = isset($state['candidate']) ? self::songs($clip)->find($state['candidate']) : null;
         $history = self::songs($clip)->where('generation_job_id', $job->id)->where('is_primary', false)

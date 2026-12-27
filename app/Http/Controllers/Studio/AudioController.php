@@ -28,10 +28,6 @@ class AudioController extends Controller
     {
         $this->authorize('update', $clip);
         abort_if($clip->isNarration(), 404);
-        if ($clip->reelPreventsAudioRemake()) {
-            return redirect()->route('studio.show', $clip)->withErrors(['reel' => __('ui.song_studio.remake_blocked')]);
-        }
-
         $audioAsset = $clip->mediaAssets()
             ->whereIn('type', ['song_audio', 'bed_audio', 'uploaded_audio'])
             ->where('is_primary', true)
@@ -51,6 +47,7 @@ class AudioController extends Controller
         }
 
         $rules = [
+            'song_length' => ['sometimes','integer','in:30,60,180,300'],
             'lyrics' => ['nullable', 'string', 'max:5000'],
             'style' => ['nullable', 'string', 'max:100'],
             'voice' => ['nullable', 'string', Rule::in($availableVoices)],
@@ -90,10 +87,24 @@ class AudioController extends Controller
         }
 
         $user = $request->user();
-        $lyricsForRegeneration = $validated['lyrics'] ?? ($clip->lyrics_input ?? '');
+        $lyricsForRegeneration = $audioAsset->type === 'song_audio' ? (string) $clip->lyrics_input : ($validated['lyrics'] ?? $clip->lyrics_input ?? '');
+        if ($audioAsset->type === 'song_audio') unset($validated['lyrics']);
         $isBedMusic = $audioAsset->type === 'bed_audio';
-        $songLength = $isBedMusic ? null : app(\App\Services\SongLengthResolver::class)->forAudio($audioAsset);
+        $songLength = $isBedMusic ? null : (int) ($validated['song_length'] ?? app(\App\Services\SongLengthResolver::class)->forAudio($audioAsset));
+        $preview = !$isBedMusic && \App\Services\OwnerSongs::enabled($user) && ($songLength === 300 || isset($clip->ai_metadata['owner_pronounce']));
+        if ($songLength === 300 && (!$preview || !app(\App\Services\SongControls::class)->feature('five'))) {
+            throw ValidationException::withMessages(['song_length'=>__('ui.create_v2.option_unavailable')]);
+        }
+        if ($isBedMusic && $clip->reelPreventsAudioRemake()) {
+            throw ValidationException::withMessages(['reel'=>__('ui.song_studio.remake_blocked')]);
+        }
+        if (!$isBedMusic && $songLength && $request->has('quoted_cost') && $request->integer('quoted_cost') !== ($preview ? 0 : app(AdminSettingsService::class)->songCreditCost($songLength))) {
+            throw ValidationException::withMessages(['credits'=>__('ui.pricing_live.changed')]);
+        }
         if (!$isBedMusic && !$songLength) throw ValidationException::withMessages(['credits'=>__('ui.pricing_live.duration_unknown')]);
+        if (!$isBedMusic && !app(\App\Services\SongControls::class)->available((string)$clip->language, $songLength, $user->isAdmin())) {
+            throw ValidationException::withMessages(['lyrics'=>__('ui.create_v2.option_unavailable')]);
+        }
         if ($songLength === 180 && ! app(AdminSettingsService::class)->threeMinuteAllowed((string) $clip->language)) {
             throw ValidationException::withMessages(['lyrics' => __('ui.studio_text_labels.three_minute_songs_are_unavailable_for_this')]);
         }
@@ -109,22 +120,51 @@ class AudioController extends Controller
 
         $genJob = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $validated, $jobClass, $clip) {
             \App\Services\AccountWriteGuard::lock((string) $request->user()->id);
-            if ($clip->reelPreventsAudioRemake()) {
+            if ($jobClass !== GenerateSongJob::class && $clip->reelPreventsAudioRemake()) {
                 throw ValidationException::withMessages(['reel' => __('ui.song_studio.remake_blocked')]);
             }
-
+            if ($jobClass === GenerateSongJob::class) {
+                $pending = \App\Models\GenerationJob::where('user_id',$clip->user_id)
+                    ->where('request_metadata->version_source',$clip->id)
+                    ->whereIn('status',['pending','running'])->lockForUpdate()->first();
+                if ($pending) return $pending;
+            }
             return app(PaidSubmissionService::class)->claim(
                 $request, $validated, $jobClass, $clip, [GenerateSongJob::class, GenerateBedMusicJob::class],
+                $jobClass !== GenerateSongJob::class ? null : function (string $id) use ($clip) {
+                    $root = $clip->ai_metadata['version_root'] ?? $clip->id;
+                    $last = Clip::where('user_id',$clip->user_id)->where('ai_metadata->version_root',$root)
+                        ->get(['ai_metadata'])->max(fn ($row) => $row->ai_metadata['version_number'] ?? 1);
+                    $result = app(\App\Actions\CreateClipAction::class)->execute([
+                        'job_id'=>$id,'user_id'=>$clip->user_id,'language'=>$clip->language,
+                        'title'=>$clip->title ?? '', 'lyrics'=>$clip->lyrics_input,
+                        'visibility'=>'private','job_class'=>GenerateSongJob::class,
+                    ]);
+                    $child = $result['clip'];
+                    $child->update(['ai_metadata'=>[...$child->ai_metadata, 'version_root'=>$root,
+                        'version_number'=>max(1,(int)$last)+1, 'version_source'=>$clip->id]]);
+                    $result['job']->update(['request_metadata'=>['version_source'=>$clip->id]]);
+                    return $result['job'];
+                },
             );
         });
         if (! $genJob->wasRecentlyCreated) {
             return redirect()->route('progress.show', $genJob);
         }
 
-        $billing = $this->billing->checkAndReserve($user, $billingType, $genJob->id, $songLength);
+        if ($preview) {
+            $genJob->update(['request_metadata'=>[...$genJob->request_metadata,
+                'owner_pronounce'=>$clip->ai_metadata['owner_pronounce'] ?? true, 'requested_duration'=>$songLength]]);
+        }
+        $billing = $preview ? ['ok'=>true] : $this->billing->checkAndReserve($user, $billingType, $genJob->id, $songLength);
 
         if (! $billing['ok']) {
-            $genJob->delete();
+            \Illuminate\Support\Facades\DB::transaction(function () use ($genJob,$clip) {
+                $genJob->delete();
+                if ($genJob->clip_id !== $clip->id) {
+                    Clip::whereKey($genJob->clip_id)->where('status','processing')->whereDoesntHave('mediaAssets')->delete();
+                }
+            });
 
             return redirect()
                 ->route('studio.show', $clip)
@@ -159,7 +199,8 @@ class AudioController extends Controller
                     'voice' => $validated['voice'] ?? 'no_preference',
                     'creative_direction' => $validated['creative_direction'] ?? '',
                     'is_regeneration' => true,
-                    'generation_mode' => \App\Services\AI\LyriaModeResolver::SONG_LENGTH_MODES[$songLength],
+                    ...($preview ? ['owner_pronounce'=>$clip->ai_metadata['owner_pronounce'] ?? true,'owner_seconds'=>$songLength] : []),
+                    'generation_mode' => \App\Services\AI\LyriaModeResolver::SONG_LENGTH_MODES[min(180,$songLength)],
                 ])->onQueue('ai-generation');
             }
         } catch (\Throwable) {

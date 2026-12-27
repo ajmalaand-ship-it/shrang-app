@@ -102,9 +102,9 @@ final class SongEditTest extends TestCase
         }
         $this->post($url,$data)->assertForbidden();
         $this->post(route('admin.ai.update'),['key'=>OwnerSongs::FIX,'value'=>'admins'])->assertRedirect();
-        $this->get(route('studio.show',$clip))->assertOk()->assertSee('Fix a line')->assertDontSee('private-plan');
+        $this->get(route('studio.show',$clip))->assertOk()->assertSee('data-change-card="fix-line"',false)->assertSeeText(__('song_edit.fix'))->assertDontSee('private-plan');
         $this->travel(55)->days();
-        $this->get(route('studio.show',$clip))->assertOk()->assertDontSee('Fix a line');
+        $this->get(route('studio.show',$clip))->assertOk()->assertDontSee('data-change-card="fix-line"',false)->assertDontSeeText(__('song_edit.fix'));
         $this->post($url,$data)->assertNotFound();
         Queue::assertNotPushed(SingLine::class);
     }

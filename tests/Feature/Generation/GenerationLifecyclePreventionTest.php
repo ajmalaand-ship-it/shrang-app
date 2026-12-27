@@ -190,6 +190,7 @@ class GenerationLifecyclePreventionTest extends TestCase
         $instance = new GenerateSongJob($job, ['user_id' => DB::table('generation_jobs')->where('id', $job)->value('user_id')]);
         $settings = $this->mock(AdminSettingsService::class);
         $settings->shouldReceive('get')->with('lyria_song_mode')->andReturn('dev_pro_60');
+        $settings->shouldReceive('get')->with(\App\Services\SongControls::KEY, [])->andReturn([]);
 
         $settings->shouldReceive('lyricWordLimits')->andReturn(AdminSettingsService::DEFAULT_LYRIC_WORD_LIMITS);
         $instance->withFakeQueueInteractions();
@@ -214,6 +215,7 @@ class GenerationLifecyclePreventionTest extends TestCase
         $instance = new GenerateSongJob($job, ['user_id' => DB::table('generation_jobs')->where('id', $job)->value('user_id')]);
         $settings = $this->mock(AdminSettingsService::class);
         $settings->shouldReceive('get')->with('lyria_song_mode')->andReturn('dev_pro_60');
+        $settings->shouldReceive('get')->with(\App\Services\SongControls::KEY, [])->andReturn([]);
 
         $settings->shouldReceive('lyricWordLimits')->andReturn(AdminSettingsService::DEFAULT_LYRIC_WORD_LIMITS);
         $instance->withFakeQueueInteractions();

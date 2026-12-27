@@ -2,14 +2,14 @@
 
 return [
     'song_pronunciation_preview' => 'Longer songs and pronunciation',
-    'song_line_preview' => 'Fix a line',
+    'song_line_preview' => 'Fix lines',
     'pronounce' => 'Shrang pronunciation',
     'on' => 'Pronunciation on',
     'off' => 'Pronunciation off',
     'whole' => 'Whole stanzas, up to 300 words',
     'long' => 'Shorten the first stanza to 300 words or fewer.',
-    'fix' => 'Fix a line',
-    'tap' => 'Tap the line you want to hear again.',
+    'fix' => 'Fix lines',
+    'tap' => 'Choose one line or adjacent lines.',
     'sing' => 'Sing again',
     'may_pair' => 'For a very short line, the singer may sing both lines again.',
     'pair' => 'The singer sang both lines again.',
@@ -24,4 +24,9 @@ return [
     'history' => 'Earlier versions',
     'back' => 'Go back to this version',
     'reel' => 'Your existing reel is unchanged. You can make a new reel.',
+    'stanza' => 'Whole stanza',
+    'another' => 'Another version of this song',
+    'version' => 'Version :number',
+    'help' => 'Each version is saved separately in My songs. The original stays unchanged.',
+    'correction' => 'Edit the words or keep them. Keep the same number of lines.',
 ];

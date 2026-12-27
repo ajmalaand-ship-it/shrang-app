@@ -88,6 +88,9 @@ final class GenerationRetryService
         $replay->attributes->set('writer_source', $input['writer_source'] ?? null);
         $replay->attributes->set(SongVoices::class, $input['voice'] ?? null);
         $clip = $job->clip;
+        if ($route === 'studio.audio.regenerate' && isset($job->request_metadata['version_source'])) {
+            $clip = \App\Models\Clip::where('user_id',$job->user_id)->find($job->request_metadata['version_source']);
+        }
         abort_unless($clip && $clip->user_id === $request->user()->id, 404);
 
         return match ($route) {

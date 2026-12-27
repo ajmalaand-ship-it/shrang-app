@@ -246,6 +246,10 @@ class GenerationProgressTest extends TestCase
             $job->completed_at = in_array($stage, ['done', 'failed']) ? now() : null;
             $job->save();
             $response = $this->get(route('progress.show', $job))->assertOk();
+            $response->assertSee('data-song-back', false);
+            $ready = $job->clip->status === 'ready' || $stage === 'done';
+            $response->assertSee('href="'.($ready ? route('studio.show', $job->clip) : route('dashboard')).'"', false)
+                ->assertSee('<span>'.__($ready ? 'workspace.back' : 'workspace.songs').'</span></a>', false);
             $this->assertStringNotContainsString($input['lyrics'], $response->getContent());
             if ($dir) {
                 if (! is_dir($dir)) {
@@ -450,10 +454,10 @@ class GenerationProgressTest extends TestCase
             $previous = GenerationJob::create(['user_id'=>$user->id, 'clip_id'=>$clip->id, 'job_class'=>GenerateSongJob::class,
                 'status'=>'done', 'request_metadata'=>['voice'=>$recorded]]);
             $clip->mediaAssets()->where('type','song_audio')->update(['generation_job_id'=>$previous->id]);
-            $this->actingAs($user)->get(route('studio.show',$clip))->assertOk()->assertSee('name="voice" value="'.$expected.'" checked', false);
+            $this->actingAs($user)->get(route('studio.show',$clip))->assertOk()->assertSee('<option value="'.$expected.'" selected', false);
             $this->post($url,$input)->assertSessionHasNoErrors()->assertRedirect();
             Bus::assertDispatched(GenerateSongJob::class, fn ($job) => $this->jobVoice($job) === $expected);
-            self::assertSame($expected, $clip->generationJobs()->where('status','pending')->where('job_class',GenerateSongJob::class)->sole()->retry_request['input']['voice']);
+            self::assertSame($expected, GenerationJob::where('request_metadata->version_source',$clip->id)->where('clip_id','!=',$clip->id)->where('status','pending')->where('job_class',GenerateSongJob::class)->sole()->retry_request['input']['voice']);
         }
     }
 

@@ -74,7 +74,7 @@ with sync_playwright() as p:
         page.evaluate('window.editorState=document.querySelector("[data-song-rename]")')
         new=ctx.new_page()
         new.goto(origin+studio)
-        new.click('[name=full_song]')
+        new.click('[data-change-card=studio-audio-regenerate]')
         new.click('[data-other-packs]')
         new.locator('form[action$="/credits/buy"] button').first.click()
         new.wait_for_url('**/__smoke/checkout')

@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'fix' => 'Corregir versos',
+    'song_line_preview' => 'Corregir versos',
+    'tap' => 'Elige un verso o varios seguidos.',
+    'stanza' => 'Estrofa completa',
+    'another' => 'Otra versión de esta canción',
+    'version' => 'Versión :number',
+    'help' => 'Cada versión se guarda por separado en «Mis canciones». La original no cambia.',
+    'sing' => 'Volver a cantar',
+    'wait' => 'Cantando de nuevo esta parte…',
+    'old' => 'Anterior',
+    'new' => 'Nueva',
+    'part' => 'Escuchar esta parte',
+    'whole_song' => 'Escuchar toda la canción',
+    'keep_new' => 'Conservar la nueva',
+    'keep_old' => 'Conservar la anterior',
+    'history' => 'Versiones anteriores',
+    'back' => 'Volver a esta versión',
+    'reel' => 'Tu reel no cambia. Puedes crear otro.',
+    'failed' => 'No se pudo volver a cantar esta parte. Tu canción sigue igual.',
+    'on' => 'Pronunciación activada',
+    'off' => 'Pronunciación desactivada',
+    'correction' => 'Cambia las palabras o déjalas como están. Mantén el número de versos.',
+];
