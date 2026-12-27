@@ -185,6 +185,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/studio/branding/logo', [\App\Http\Controllers\Studio\ReelLogoController::class, 'show'])->name('studio.logo');
     Route::match(['post', 'delete'], '/studio/branding/logo', [\App\Http\Controllers\Studio\ReelLogoController::class, 'update'])
         ->middleware('throttle:10,1,media-upload:')->name('studio.logo.update');
+    Route::get('/studio/{clip}/sample/{style}', [ReelController::class, 'sample'])->name('studio.sample');
     Route::post('/studio/{clip}/reel', [ReelController::class, 'store'])->middleware('verified.generation')->middleware(\App\Http\Middleware\RequireClipFilesAvailable::class)->name('studio.reel');
     Route::delete('/studio/{clip}/reel', [ReelController::class, 'destroy'])->name('studio.reel.delete');
     Route::post('/studio/{clip}/video/upload', [UploadedVideoController::class, 'upload'])->middleware('throttle:10,1,media-upload:')->middleware(\App\Http\Middleware\RequireClipFilesAvailable::class)->name('studio.video.upload');

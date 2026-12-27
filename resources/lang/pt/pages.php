@@ -2,15 +2,15 @@
 
 return [
     'studio_help' => [
-        'downloading-your-song' => 'Abra sua música em Meus clipes. No Estúdio, escolha **Baixar música (MP3)** ou **Baixar vídeo (MP4)**. Os reels são baixados como vídeos MP4. No Estúdio, você vê até quando seus arquivos ficam disponíveis. Baixe o que quiser guardar.',
+        'downloading-your-song' => 'Abra sua música em Meus clipes. No Estúdio, escolha **Baixar música (MP3)** ou **Baixar reel (MP4)**. Os reels são baixados como vídeos MP4. No Estúdio, você vê até quando seus arquivos ficam disponíveis. Baixe o que quiser guardar.',
         'making-a-reel' => 'Abra sua música em Meus clipes e escolha **Criar reel** no Estúdio. Escolha um modelo ou use **Usar seu próprio vídeo**. Reels são vídeos verticais. Você pode criar até {{reels_per_day}} reels por dia. Músicas sem canto podem usar Vinil girando ou Tocando agora. Os modelos de foto usam a capa da música, inclusive uma foto que você enviou como capa. Você pode adicionar até 2 linhas de abertura, com 60 caracteres cada.
 
-Escolha **Novo estilo de reel** para experimentar outro modelo ou usar uma nova capa. Se o reel estiver pronto, ele será reproduzido no Estúdio. Você também pode renomear a música ou copiar a letra. Se a música já tem um reel ou um reel está sendo criado, não é possível criar uma nova versão da música.
+Escolha **Novo estilo de reel** para experimentar outro modelo ou usar uma nova capa. Se o reel estiver pronto, ele será reproduzido no Estúdio. Você também pode renomear a música ou copiar a letra. Cada versão é salva separadamente em “Minhas músicas”. A original não muda.
 
 Os reels de contas grátis incluem uma pequena marca shrang.com e um cartão de encerramento depois da música. Depois de qualquer compra, você pode escolher um reel sem marca ou mostrar seu nome.
 
-Com qualquer pacote de créditos, escolha **Seu logo**. Envie um PNG, JPG ou WebP de até 5 MB. O Shrang guarda o arquivo em privado para seu próximo reel. Você pode trocá-lo ou excluí-lo ali. Para compartilhar uma música ou um reel, baixe o arquivo ou envie para um app como o WhatsApp.',
-        'song-privacy' => 'Escolha Pública para todos ouvirem ou Privada para somente você ouvir. Altere essa opção no Estúdio ou em Meus clipes. Para publicar, verifique seu e-mail. As músicas públicas ficam no Shrang até você excluí-las ou torná-las privadas. Nas contas gratuitas, as músicas privadas são mantidas por 90 dias. Se você comprou créditos, elas ficam guardadas até você excluí-las. Para compartilhar uma música ou um reel, baixe o arquivo ou envie para um app como o WhatsApp.',
+Com qualquer pacote de créditos, escolha **Seu logo**. Envie um PNG, JPG ou WebP de até 5 MB. O Shrang guarda o arquivo em privado para seu próximo reel. Você pode trocá-lo ou excluí-lo ali. Para uma música pública, escolha “Copiar link” no Estúdio. Qualquer pessoa pode abrir o link sem entrar na conta. Músicas privadas não têm link.',
+        'song-privacy' => 'Escolha Pública para todos ouvirem ou Privada para somente você ouvir. Altere essa opção no Estúdio ou em Meus clipes. Para publicar, verifique seu e-mail. As músicas públicas ficam no Shrang até você excluí-las ou torná-las privadas. Nas contas gratuitas, as músicas privadas são mantidas por 90 dias. Se você comprou créditos, elas ficam guardadas até você excluí-las. Para uma música pública, escolha “Copiar link” no Estúdio. Qualquer pessoa pode abrir o link sem entrar na conta. Músicas privadas não têm link.',
         'error-message' => 'A mensagem de erro explica o que aconteceu e o que fazer. Se a música falhar, os créditos serão devolvidos. Se continuar acontecendo, fale com nossa equipe e informe o título da música e o horário aproximado da criação.',
     ],
     'legal' => [

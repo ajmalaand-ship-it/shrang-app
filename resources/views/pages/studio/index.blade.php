@@ -2,6 +2,7 @@
 @section('title', __('seo.titles.studio_title', ['title' => $clip->display_title]))
 
 @section('head_extra')
+@include('pages.studio.partials.actions-assets')
 <script defer src="{{ asset('js/studio-credit-return.js') }}?v={{ filemtime(public_path('js/studio-credit-return.js')) }}"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,6 +12,9 @@
 <script src="{{ asset('js/song-covers.js') }}?v={{ filemtime(public_path('js/song-covers.js')) }}" defer></script>
 <script src="{{ asset('js/reel-upgrade.js') }}?v={{ filemtime(public_path('js/reel-upgrade.js')) }}" defer></script>
 <script src="{{ asset('js/song-studio.js') }}?v={{ filemtime(public_path('js/song-studio.js')) }}" defer></script>
+@if($newStudio ?? false)
+@include('pages.studio.partials.workspace-assets')
+@endif
 @endsection
 
 @section('content')
@@ -38,7 +42,7 @@ $automaticPending = $songCoverState['automatic_pending'];
 $freeRetry = $songCoverState['automatic_failed'] && $songCoverState['can_make_free'];
 $coverDefaults = session('progress_cover', []);
 @endphp
-<div class="studio-wrap song-studio" data-song-page
+<div class="studio-wrap song-studio" data-song-page @if($newStudio ?? false) data-compact @endif
     @if($clip->status === 'ready') data-cover-widget data-status-url="{{ route('studio.clip.status', $clip) }}"
     data-state='@json([...$songCoverState, 'cost' => $coverNewCost, 'spendable' => $coverSpendable])'
     data-labels='@json($coverText)' @endif>
@@ -48,10 +52,10 @@ $coverDefaults = session('progress_cover', []);
 
 {{-- Studio context --}}
 <div class="studio-context">
-    <a href="{{ \App\Services\InterfaceLinks::route('dashboard') }}" class="studio-context__back">@include('pages.studio.partials.icon', ['icon' => 'back']) {{ trim(str_replace(['←', '→'], '', __('ui.studio.back_my_clips'))) }}</a>
+    <a data-song-back href="{{ \App\Services\InterfaceLinks::route('dashboard') }}" class="studio-context__back song-back">@include('pages.studio.partials.icon', ['icon' => 'back']) <span>{{ __('workspace.songs') }}</span></a>
     <div class="studio-context__text">
         <span class="studio-context__label">{{ __('ui.studio.heading') }}</span>
-        <span class="studio-context__sub">{{ __('ui.studio.context_sub') }}</span>
+
     </div>
 </div>
 
@@ -160,43 +164,51 @@ $coverDefaults = session('progress_cover', []);
     $durationLabel = $songLength
         ? (($clip->ai_metadata['owner_seconds'] ?? 0) === 300 ? __('music_lab.five') : __('ui.song_studio.lengths.'.$songLength))
         : ($seconds > 0 ? __('ui.song_studio.audio_time', ['minutes' => intdiv($seconds, 60), 'seconds' => sprintf('%02d', $seconds % 60)]) : null);
-    $canRegenerate = !$clip->isNarration() && $audioAsset && $audioAsset->type !== 'uploaded_audio' && !$reel && !$reelPending;
+    $canRegenerate = !$clip->isNarration() && $audioAsset && $audioAsset->type !== 'uploaded_audio' && ($audioAsset->type === 'song_audio' || (!$reel && !$reelPending));
     $creditLabel = fn ($cost) => $cost === null ? ''
         : ($cost === 0 ? __('ui.pricing_live.free') : \App\Services\ArabicCount::label('ui.pricing_live.credits', ['credits' => $cost]));
+    $editor = $audioAsset && \App\Services\OwnerSongs::enabled(auth()->user(), \App\Services\OwnerSongs::FIX)
+        ? \App\Services\SongTakes::panel($clip,$audioAsset) : null;
+    $lengthPrices = [];
+    if ($canRegenerate && $audioAsset->type === 'song_audio') {
+        $settings = app(\App\Services\AdminSettingsService::class);
+        $controls = app(\App\Services\SongControls::class);
+        $songLength = $clip->ai_metadata['owner_seconds'] ?? $songLength;
+        foreach ([30,60,180,300] as $length) {
+            if (!$controls->available($clip->language,$length,auth()->user()->isAdmin())
+                || ($length===180 && !$settings->threeMinuteAllowed($clip->language))) continue;
+            $preview = \App\Services\OwnerSongs::enabled(auth()->user()) && ($length===300 || isset($clip->ai_metadata['owner_pronounce']));
+            $lengthPrices[$length] = $preview ? 0 : $settings->songCreditCost($length);
+        }
+        $canRegenerate = count($lengthPrices)>0;
+        if (!isset($lengthPrices[$songLength])) $songLength = array_key_first($lengthPrices);
+        $regenerationCost = $lengthPrices[$songLength] ?? null;
+    }
     $audioDownload = $clip->allow_download ? $audioAsset?->download_url : null;
     $reelDownload = $clip->allow_download ? $reel?->download_url : null;
-    $sendAsset = $clip->allow_download ? ($reel ?: $audioAsset) : null;
-    $sendExtension = $reel ? 'mp4' : ($sendAsset?->mime_type === 'audio/wav' ? 'wav' : 'mp3');
 @endphp
+@if($newStudio ?? false)
+    @include('pages.studio.partials.compact')
+@else
 <div class="song-studio-grid" id="studio-main-asset">
     @include('pages.studio.partials.studio-player')
     <div>
-        @if($audioAsset && \App\Services\OwnerSongs::enabled(auth()->user(), \App\Services\OwnerSongs::FIX))
-            @include('pages.studio.partials.line-fix')
-        @endif
+
         @if($priorReel)
             <details><summary class="sh-btn">{{ __('studio_design.reel_format') }}</summary>
                 <video controls playsinline preload="none" style="width:100%" src="{{ $reel->delivery_url }}"></video>
             </details>
         @endif
         <div class="studio-badges">
-            @if(isset($clip->ai_metadata['owner_pronounce']) && \App\Services\OwnerSongs::enabled(auth()->user()))
-                <span class="studio-badge">{{ __('song_edit.'.($clip->ai_metadata['owner_pronounce'] ? 'on' : 'off')) }}</span>
-            @endif
+
             @if($clip->status === 'ready')<span class="studio-badge studio-badge--ready">{{ __('studio_design.ready') }}</span>@endif
         </div>
         <div class="song-studio-identity">
             <h1 class="studio-hero__title{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="auto">{{ $displayTitle }}</h1>
+            @include('pages.studio.partials.version-label')
             <button type="button" class="sh-btn sh-btn--ghost sh-btn--sm" data-song-edit aria-controls="song-title-form" aria-expanded="{{ $errors->has('title') ? 'true' : 'false' }}" aria-label="{{ __('ui.song_studio.rename') }}">@include('pages.studio.partials.icon', ['icon' => 'pencil'])</button>
         </div>
-        <form id="song-title-form" method="POST" action="{{ route('studio.rename', $clip) }}" data-song-rename @if(!$errors->has('title')) hidden @endif>
-            @csrf
-            @method('PATCH')
-            <label class="sh-label" for="song-title">{{ __('ui.studio.clip_name_label') }}</label>
-            <input class="sh-input{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif id="song-title" name="title" maxlength="200" required value="{{ old('title', $clip->title) }}">
-            @error('title')<p class="sh-field-error">{{ $message }}</p>@enderror
-            <button class="sh-btn sh-btn--ghost" type="submit">{{ __('ui.studio.save_name') }}</button>
-        </form>
+    @include('pages.studio.partials.rename')
         <ul class="studio-detail-labels">
             <li>{{ $langLabel }}</li>
             @if($typeLabel !== __('ui.media_display.song')) <li>{{ $typeLabel }}</li> @endif
@@ -219,44 +231,13 @@ $coverDefaults = session('progress_cover', []);
                             @include('pages.studio.partials.icon', ['icon' => 'video']) {{ __('reel_photo.make') }}
                         </a>
                     @endif
-                    @if($songLength === 60 && $reuseCost !== null && app(\App\Services\AdminSettingsService::class)->threeMinuteAllowed($clip->language === 'fa' ? 'fa_af' : $clip->language))
-                        <form method="POST" action="{{ route('studio.reuse-lyrics', $clip) }}">
-                            @csrf
-                            <button name="full_song" value="1" class="studio-next-action">@include('pages.studio.partials.icon', ['icon' => 'plus']) {{ __('checkout.make_full') }}</button>
-                        </form>
-                    @endif
+
                     <a href="#studio-cover" class="studio-next-action" data-open-cover data-change-kind="studio-cover" data-charge="{{ $freeRetry ? 0 : $coverNewCost }}">
                         @include('pages.studio.partials.icon', ['icon' => 'picture']) {{ __('reel_photo.cover') }}
                     </a>
-                    @if($sendAsset)
-                        <button type="button" class="studio-next-action" data-send-file="{{ $sendAsset->delivery_url }}" data-send-fallback data-filename="{{ $displayTitle }}.{{ $sendExtension }}" data-mime="{{ $sendAsset->mime_type ?? ($reel ? 'video/mp4' : 'audio/mpeg') }}" data-ready-label="{{ __('ui.song_studio.send_ready') }}">@include('pages.studio.partials.icon', ['icon' => 'upload']) {{ __('reel_photo.share') }}</button>
-                    @endif
                 </div>
             </section>
-            <div class="studio-secondary-actions">
-                @if($reelDownload)
-                    <a href="{{ $reelDownload }}" class="sh-btn sh-btn--primary" download data-download-reel>{{ __('studio_design.download_video') }}</a>
-                @endif
-                @if($audioDownload)
-                    <a href="{{ $audioDownload }}" class="sh-btn sh-btn--ghost" download>{{ $clip->isNarration() || $audioAsset->mime_type === 'audio/wav' ? __('ui.common.download') : __('ui.song_studio.download_song') }}</a>
-                @endif
-            </div>
-            @if($reel && !$reelPending && $audioAsset)
-                @if($inShowcase && $clip->visibility === 'public' && $clip->slug)
-                    @php $playerLink = \App\Services\InterfaceLinks::route('player.show', $clip->slug); @endphp
-                    <div class="studio-secondary-actions">
-                        <a class="sh-btn sh-btn--ghost" href="https://wa.me/?text={{ rawurlencode($playerLink) }}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-                        <button class="sh-btn sh-btn--ghost" type="button" data-copy-player="{{ $playerLink }}" data-copied="{{ __('ui.player_javascript.copied') }}">{{ __('ui.dialog_messages.copy_link') }}</button>
-                    </div>
-                @endif
-                @unless($reelWatermarkPaid)
-                    <div class="reel-invite">
-                        {{ __('reel_photo.gentle') }}
-                        <button type="button" class="sh-btn sh-btn--ghost" data-clean-download data-template="{{ $originalTemplate }}"
-                            data-first="{{ $original['opening_line_1'] ?? '' }}" data-second="{{ $original['opening_line_2'] ?? '' }}">{{ __('offer.packs') }}</button>
-                    </div>
-                @endunless
-            @endif
+    @include('pages.studio.partials.downloads')
                 @if(!$clip->isNarration() && $clip->status === 'ready' && $audioAsset?->type === 'song_audio')
                     @include('pages.studio.partials.another-song', ['song' => $clip, 'available' => $coverSpendable])
                 @endif
@@ -266,60 +247,20 @@ $coverDefaults = session('progress_cover', []);
                     <form method="POST" action="{{ route('studio.reel.delete', $clip) }}" onsubmit="return !!window.ShrangDialog && ShrangDialog.confirmForm(this, this.dataset.confirm);" data-confirm="{{ __('ui.studio.delete_reel_confirm') }}">
                         @csrf
                         @method('DELETE')
+                        <input type="hidden" name="reel_id" value="{{ $reel->id }}">
                         <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm studio-cover-delete-btn">
                             {{ __('ui.studio.delete_reel_btn') }}
                         </button>
                     </form>
                 </details>
             @endif
-            @if($sendAsset)<p role="alert" data-send-error hidden>{{ __('ui.song_studio.send_failed') }}</p>@endif
+
         </div>
-        @if($clip->moderation_status === 'hidden')
-            <p role="status">{{ __('publication.removed') }}</p>
-        @endif
-        @php
-            $retention = app(\App\Services\FileRetention::class);
-            $deadline = $retention->availableUntil($clip);
-        @endphp
-        @if($deadline && !$clip->file_expiry_started_at && $retention->options()['enabled'] && !$retention->protectedOwner($clip->user))
-            @php $days = max(0, (int) ceil(now()->diffInDays($deadline, false))); @endphp
-            <div class="sh-card studio-saving-card"><div class="sh-card__body">
-                <p>{{ trans_choice('studio_design.private_countdown', $days, ['days' => $days]) }}</p>
-            </div></div>
-        @endif
+    @include('pages.studio.partials.retention')
     </div>
 </div>
 <div class="song-studio-below">
-    @if($audioAsset?->type === 'song_audio')
-        @php
-            $tagLanguage = [
-                'ps' => 'Pashto', 'fa' => 'Dari', 'fa_af' => 'Dari', 'fa_ir' => 'Farsi',
-                'ur' => 'Urdu', 'ar' => 'Arabic', 'hi' => 'Hindi', 'en' => 'English',
-                'es' => 'Spanish', 'pt' => 'Portuguese', 'fr' => 'French', 'de' => 'German',
-                'ja' => 'Japanese', 'ko' => 'Korean',
-            ][$clip->language] ?? null;
-        @endphp
-        <section class="studio-post-section" aria-labelledby="studio-post-heading">
-            <h2 id="studio-post-heading">{{ __('studio_design.ready_to_post') }}</h2>
-            <div class="sh-card studio-caption-card"><div class="sh-card__body">
-                <div data-studio-caption data-ph-sensitive>
-                    <p class="studio-caption-title sh-song-text" lang="{{ str_replace('_', '-', $clip->language) }}" dir="auto">{{ $displayTitle }}</p>
-                    <p>{{ $clip->isNarration() ? __('narration.name').' · shrang.com' : __('studio_design.caption') }}</p>
-                    <p class="studio-caption-tags" dir="ltr">#{{ in_array(app()->getLocale(), ['fa', 'fa-ir'], true) ? __('ui.home.brand') : 'Shrang' }}{{ $clip->isNarration() ? ' #Narration' : ($tagLanguage ? ' #'.$tagLanguage.'Music' : ' #Music') }}</p>
-                </div>
-                <div class="studio-caption-actions">
-                    @if($reel)
-                        <ul class="studio-detail-labels">
-                            <li>{{ __('studio_design.vertical') }}</li>
-                            <li>{{ __('studio_design.fits') }}</li>
-                        </ul>
-                    @endif
-                    <button class="sh-btn sh-btn--ghost" type="button" data-copy-caption data-copied-label="{{ __('ui.player_javascript.copied') }}">{{ __('studio_design.copy_caption') }}</button>
-                    <span class="studio-caption-status" role="status" data-caption-status></span>
-                </div>
-            </div></div>
-        </section>
-    @endif
+    @include('pages.studio.partials.caption')
     <h2>{{ __($clip->isNarration() ? 'ui.song_studio.more' : 'studio_design.make_more') }}</h2>
     <div class="song-studio-change-cards">
         @if($reel)
@@ -328,26 +269,10 @@ $coverDefaults = session('progress_cover', []);
                 'description' => __('ui.song_studio.reel_options'), 'price' => $reelPrice,
             ])
         @endif
-        @include('pages.studio.partials.change-card', [
-            'charge' => $freeRetry ? 0 : $coverNewCost, 'panel' => 'studio-cover', 'title' => __('ui.covers.new_cover'), 'icon' => 'picture',
-            'description' => __('ui.song_studio.cover_options'),
-            'price' => $creditLabel($freeRetry ? 0 : $coverNewCost),
-        ])
-        @if($canRegenerate)
-            @include('pages.studio.partials.change-card', [
-                'charge' => $regenerationCost, 'panel' => 'studio-audio-regenerate', 'title' => __('ui.song_studio.new_version'), 'icon' => 'refresh',
-                'description' => __('ui.song_studio.version_options'), 'price' => $creditLabel($regenerationCost),
-            ])
-        @endif
-        @if(!$clip->isNarration() && $reuseCost !== null)
-            <form id="studio-reuse-lyrics" hidden method="POST" action="{{ route('studio.reuse-lyrics', $clip) }}">@csrf</form>
-            @include('pages.studio.partials.change-card', [
-                'title' => __('studio_design.reuse_title'), 'icon' => 'plus',
-                'description' => __('studio_design.reuse_description'),
-                'price' => '',
-            ])
-        @endif
+    @include('pages.studio.partials.improvements')
     </div>
+@endif
+    @if($editor) @include('pages.studio.partials.line-fix') @endif
     @include('pages.studio.partials.covers')
 @if($audioAsset)
     @php
@@ -363,8 +288,8 @@ $coverDefaults = session('progress_cover', []);
     @if(!session('reel_video_selected') && !$errors->has('reel') && !$errors->hasAny(\App\Services\Reels\ReelHeader::FIELDS) && !$errors->has('video_file') && !$errors->has(\App\Services\Reels\ReelWatermark::CHOICE) && !$errors->has(\App\Services\Reels\ReelWatermark::NAME)) hidden @endif>
     <div class="sh-card__body">
         <header class="reel-top">
+            <button type="button" class="song-back" data-close-reel autofocus>@include('pages.studio.partials.icon', ['icon' => 'back']) <span>{{ __('workspace.back') }}</span></button>
             <h2 id="reel-builder-title">{{ __('reel_photo.make') }}</h2>
-            <button type="button" data-close-reel aria-label="{{ __('ui.common.close') }}" autofocus>×</button>
         </header>
         @if($reel && $coverAsset?->updated_at?->gt($reel->created_at))
             <p>{{ __('ui.song_studio.cover_changed') }}</p>
@@ -452,9 +377,12 @@ $coverDefaults = session('progress_cover', []);
     </div>
 </dialog>
 @endif
-@if($canRegenerate)
+@if($canRegenerate && $audioAsset->type === 'song_audio')
+    @include('pages.studio.partials.version')
+@elseif($canRegenerate)
 {{-- AUDIO REGENERATION --}}
 <div class="sh-card studio-audio-regenerate-card" id="studio-audio-regenerate" data-change-panel @if(!$errors->has('credits') && !$errors->has('accept_legal') && !$errors->has('lyrics') && !$errors->has('voice') && !$errors->has('style') && !$errors->has('creative_direction')) hidden @endif>
+    <button type="button" class="song-back" data-panel-back>@include('pages.studio.partials.icon', ['icon' => 'back']) <span>{{ __('workspace.back') }}</span></button>
     <div class="sh-card__header studio-section-header">
         <span class="studio-section-title">
             <svg class="studio-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
@@ -605,25 +533,43 @@ $coverDefaults = session('progress_cover', []);
     </div>
 </div>
 @endif
+    @if(!($newStudio ?? false) && $finishedReels->isNotEmpty())
+        <details class="sh-card">
+            <summary>{{ __('workspace.reels') }}</summary>
+            @foreach($finishedReels as $savedReel)
+                <div class="sh-card">
+                    <video controls playsinline preload="none" width="240" style="max-width:100%" src="{{ $savedReel->delivery_url }}"></video>
+                    @if($clip->allow_download)
+                        <a class="sh-btn sh-btn--ghost" download href="{{ $savedReel->download_url }}">{{ __('workspace.mp4') }}</a>
+                    @endif
+                    <form method="POST" action="{{ route('studio.reel.delete', $clip) }}" onsubmit="return !!window.ShrangDialog && ShrangDialog.confirmForm(this,this.dataset.confirm)" data-confirm="{{ __('ui.studio.delete_reel_confirm') }}">
+                        @csrf @method('DELETE')
+                        <input type="hidden" name="reel_id" value="{{ $savedReel->id }}">
+                        <button class="sh-btn sh-btn--danger">{{ __('ui.studio.delete_reel_btn') }}</button>
+                    </form>
+                </div>
+            @endforeach
+        </details>
+    @endif
     @if($clip->lyrics_input && $audioAsset?->type !== 'bed_audio')
         <details id="studio-lyrics" class="sh-card" open>
             <summary>{{ __($clip->isNarration() ? 'narration.body' : 'ui.studio.lyrics_heading') }}</summary>
-            <div class="studio-lyrics{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="auto" data-song-lyrics>{{ $clip->lyrics_input }}</div>
+    @include('pages.studio.partials.words')
+@unless($newStudio ?? false)
             <button type="button" class="sh-btn sh-btn--ghost" data-copy-lyrics>{{ __($clip->isNarration() ? 'ui.player.copy' : 'ui.song_studio.copy_lyrics') }}</button>
             <span role="status" data-lyrics-copied hidden>{{ __('ui.common.copied') }}</span>
+@endunless
         </details>
     @endif
+@unless($newStudio ?? false)
     @if($canSetAdminSongVisibility ?? false)
         @include('components.internal-visibility')
     @endif
     <details class="sh-card">
         <summary>{{ __('ui.song_studio.more') }}</summary>
-        <form method="POST" action="{{ route('studio.delete', $clip) }}" data-confirm-message="{{ __('ui.studio.delete_clip_confirm') }}" onsubmit="return !!window.ShrangDialog && ShrangDialog.confirmForm(this, this.dataset.confirmMessage);">
-            @csrf
-            @method('DELETE')
-            <button type="submit" class="sh-btn sh-btn--danger">{{ __($clip->isNarration() ? 'narration.delete' : 'ui.song_studio.delete') }}</button>
-        </form>
+    @include('pages.studio.partials.remove')
     </details>
+@endunless
 </div>
 @endif
 </div>

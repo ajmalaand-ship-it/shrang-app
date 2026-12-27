@@ -17,7 +17,7 @@ final class InterfaceCatalogue
         return $group === 'ui' && (
             preg_match('/\Acreate_v2\.languages\.[a-z_]+_native\z/', $key) === 1
             || in_array($key, [
-                'home.brand', 'layouts_labels.shrang', 'player.whatsapp', 'player.facebook',
+                'home.brand', 'layouts_labels.shrang',
                 'song_studio.audio_time', 'dashboard_text_labels.rarr', 'create_smart.occasion_tag',
                 'interface_language_labels.pashto', 'interface_language_labels.dari',
                 'interface_language_labels.urdu', 'interface_language_labels.hindi',

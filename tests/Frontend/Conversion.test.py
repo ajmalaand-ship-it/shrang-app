@@ -33,13 +33,13 @@ with sync_playwright() as p:
                     assert not page.evaluate("dataLayer.some(e=>e[1]==='invite_visible' && e[2].surface==='home')")
                 else:
                     page.wait_for_function("dataLayer.some(e=>e[1]==='invite_visible' && e[2].surface==='home')")
-                media=page.locator('[data-showcase-card] [data-showcase-media]').first
+                media=page.locator('.ws-public [data-row-play]').first
                 if loc=='en':
-                    page.locator('.home-featured__play').first.click()
-                    page.wait_for_function("!document.querySelector('[data-showcase-card] [data-showcase-media]').paused")
+                    media.click()
+                    expect(media).to_have_attribute('aria-pressed','true')
                 link.click()
                 if loc=='en':
-                    assert media.evaluate('el=>!el.paused')
+                    expect(media).to_have_attribute('aria-pressed','true')
                     print('PASS uninterrupted sample',width,flush=True)
                 assert page.evaluate("dataLayer.filter(e=>e[1]==='invite_selected' && e[2].surface==='home').length===1")
                 page.wait_for_url('**/#home-pricing' if loc=='en' else '**/ps#home-pricing')
@@ -161,6 +161,9 @@ with sync_playwright() as p:
                 expect(page.locator('[data-another-song] a')).to_have_count(1)
                 expect(page.locator('[data-get-credits]')).to_have_count(0)
                 print('PASS prices',balance,width,flush=True)
+            visit("/")
+            expect(page.locator("[data-invite=home]")).to_have_count(0)
+            ctx.clear_cookies()
             ctx.add_cookies([dict(name='shrang_measurement_consent',value='denied',url=origin)])
             visit('/')
             page.click('[data-invite=home]')

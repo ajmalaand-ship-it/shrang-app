@@ -64,6 +64,36 @@ final class ClipSharingPrivacyTest extends TestCase
             'file_size_bytes' => 23, 'is_temp' => false, 'is_primary' => true, 'lifecycle_status' => 'ready']);
     }
 
+    public function test_playable_song_without_reel_has_one_guest_link_until_withdrawn(): void
+    {
+        [$clip, $owner] = $this->clip('public');
+        $audio = $this->asset($clip);
+        $this->placeOnDiscover($clip);
+        $clip->update(['allow_download'=>true, 'title'=>'د سهار رڼا']);
+        $url = route('player.show', $clip->slug);
+        $studio = route('studio.show', $clip);
+        foreach (['user', 'admin'] as $role) {
+            $owner->forceFill(['role'=>$role, 'is_test'=>true])->save();
+            $page = $this->actingAs($owner)->get($studio)->assertOk()
+                ->assertSee('data-copy-player="'.$url.'"', false)->assertSee('My songs')
+                ->assertDontSee('data-send-file')->assertDontSee('wa.me/')->assertDontSee('Share and download');
+            self::assertSame(1, substr_count($page->getContent(), 'data-copy-player='));
+            if ($dir = getenv('SHRANG_PLAYBACK_FIXTURE_DIR')) {
+                if (! is_dir($dir)) mkdir($dir, 0700, true);
+                file_put_contents($dir.'/link-'.$role.'.html', $page->getContent());
+            }
+            $this->get($url)->assertOk()->assertSee('Back to Studio')->assertSee($studio, false);
+            $file = $this->get($audio->download_url)->assertOk()->assertDownload();
+            self::assertStringContainsString("filename*=utf-8''".rawurlencode($clip->title.'.mp3'), $file->headers->get('content-disposition'));
+            self::assertSame('synthetic-media-content', file_get_contents($file->getFile()->getPathname()));
+            auth()->logout();
+            $this->get($url)->assertOk()->assertSee('Back to Discover')->assertDontSee('Back to Studio');
+        }
+        $clip->update(['visibility'=>'private']);
+        $this->get($url)->assertNotFound();
+        $this->actingAs($owner)->get($studio)->assertOk()->assertDontSee('data-copy-player')->assertDontSee($url, false);
+    }
+
     public function test_studio_and_its_media_are_owner_only_and_old_share_mutations_are_gone(): void
     {
         [$clip, $owner] = $this->clip();
@@ -108,6 +138,7 @@ final class ClipSharingPrivacyTest extends TestCase
             ->assertSessionHas('_old_input.language', 'en')
             ->assertSessionHas('_old_input._progress_step', 3);
         $this->get(route('create', ['lang' => 'en']))->assertOk()
+            ->assertSee('data-reuse-back', false)->assertSee(route('studio.show', $clip), false)
             ->assertSee('data-prefill-step="3"', false)->assertSee('Synthetic words to reuse');
 
         $job->update(['request_metadata' => []]);
@@ -116,6 +147,56 @@ final class ClipSharingPrivacyTest extends TestCase
             ->assertSee('id="studioAudio"', false)->assertDontSee('id="studioReelVideo"', false)
             ->assertViewHas('songVoice', fn ($value) => $value === null)
             ->assertViewHas('songStyle', fn ($value) => $value === null);
+    }
+
+    public function test_private_song_download_uses_a_unicode_name_and_safe_fallback_without_explicit_title(): void
+    {
+        [$clip,$owner]=$this->clip();
+        $clip->update(['title'=>'','lyrics_input'=>"[Verse 1]\nد سهار رڼا",'allow_download'=>true]);
+        $file=$this->asset($clip);
+        $this->get($file->download_url)->assertNotFound();
+        $response=$this->actingAs($owner)->get($file->download_url)->assertOk()->assertDownload();
+        $name=$response->headers->get('content-disposition');
+        self::assertStringContainsString("filename*=utf-8''".rawurlencode('د سهار رڼا.mp3'),$name);
+        self::assertMatchesRegularExpression('/filename="?[\x20-\x7e]+\.mp3"?;/',$name);
+    }
+
+    public function test_only_valid_four_allows_multiple_adjacent_lines_and_padding_preserves_repeats(): void
+    {
+        Bus::fake();
+        [$clip,$admin]=$this->clip();
+        $admin->update(['role'=>'admin']);
+        $clip->update(['lyrics_input'=>"One\nTwo\n\nOne\nTwo",'language'=>'en']);
+        $audio=$this->asset($clip);
+        $meta=['effective_model'=>'lyria-4','lyria_edit'=>\Illuminate\Support\Facades\Crypt::encrypt(['id'=>'synthetic'])];
+        $job=$clip->generationJobs()->create(['user_id'=>$admin->id,'job_class'=>GenerateSongJob::class,
+            'status'=>'done','request_metadata'=>$meta]);
+        $audio->update(['generation_job_id'=>$job->id,'duration_seconds'=>60]);
+        $this->actingAs($admin)->get(route('studio.show',$clip))->assertOk()->assertSee('data-stanza',false)
+            ->assertSee('data-group="1" data-line="2"',false)->assertSeeText('Sing again · Free');
+        $input=['audio'=>$audio->id,'token'=>(string) Str::uuid(),'index'=>2,'last'=>3,'words'=>"Two\nThree"];
+        $url=route('studio.line.sing',$clip);
+        $this->post($url,['last'=>2]+$input)->assertStatus(422);
+        $this->post($url,$input)->assertRedirect();
+        $this->post($url,$input)->assertRedirect();
+        Bus::assertDispatchedTimes(\App\Jobs\SingLine::class,1);
+        Bus::assertDispatched(\App\Jobs\SingLine::class,function ($work) use ($clip) {
+            $result=(new \ReflectionMethod($work,'replace'))->invoke($work,$clip->lyrics_input,
+                \App\Services\Reels\LyricTiming::lines($clip->lyrics_input));
+            return $result==="One\nTwo\n\nTwo\nThree";
+        });
+        $cues=[];
+        for ($i=1;$i<=6;$i++) $cues[$i]=['start'=>3*$i-3,'end'=>3*$i];
+        $span=\App\Services\Reels\ClipLyricTiming::span($cues,6,2,3,18);
+        self::assertGreaterThanOrEqual(10,$span['end']-$span['start']);
+        self::assertLessThanOrEqual(2,$span['first']);
+        self::assertGreaterThanOrEqual(3,$span['last']);
+        $job->update(['request_metadata'=>['effective_model'=>'old']+$meta]);
+        $this->get(route('studio.show',$clip))->assertOk()->assertDontSee('data-change-card="fix-line"',false);
+        $this->post($url,$input)->assertNotFound();
+        $job->update(['request_metadata'=>$meta,'completed_at'=>now()->subDays(56)]);
+        $this->get(route('studio.show',$clip))->assertOk()->assertDontSee('data-change-card="fix-line"',false);
+        $this->assertDatabaseCount('credit_reservations',0);
     }
 
     public function test_admin_recitation_is_available_for_regeneration_only_with_one_voice(): void
@@ -236,7 +317,7 @@ final class ClipSharingPrivacyTest extends TestCase
         $this->assertSame('media_private', $file->fresh()->storage_disk);
     }
 
-    public function test_pending_and_ready_reels_hide_and_block_audio_remakes_before_credits_are_reserved(): void
+    public function test_pending_and_ready_reels_stay_with_the_source_when_a_new_version_is_requested(): void
     {
         [$clip, $owner] = $this->clip();
         $audio = $this->asset($clip);
@@ -245,21 +326,25 @@ final class ClipSharingPrivacyTest extends TestCase
         $reelJob = GenerationJob::create([
             'user_id' => $owner->id, 'clip_id' => $clip->id, 'job_class' => GenerateReelJob::class, 'status' => 'running',
         ]);
-        $this->get(route('studio.show', $clip))->assertOk()->assertDontSee('id="audio-regeneration-open"', false);
-        $this->post(route('studio.audio.regenerate', $clip), ['submission_token' => (string) Str::uuid()])
-            ->assertSessionHasErrors('reel');
+        $this->get(route('studio.show', $clip))->assertOk()->assertSee('id="audio-regeneration-open"', false);
         $reelJob->update(['status' => 'done']);
         $reel = $this->asset($clip, 'reel_video');
         $reel->update(['mime_type' => 'video/mp4']);
         $this->get(route('studio.show', $clip))->assertOk()->assertSee('studioReelVideo')
-            ->assertDontSee('id="audio-regeneration-open"', false);
-        $this->post(route('studio.audio.regenerate', $clip), ['submission_token' => (string) Str::uuid()])
-            ->assertSessionHasErrors('reel');
+            ->assertSee('id="audio-regeneration-open"', false);
+        $input = ['submission_token'=>(string) Str::uuid(), 'song_length'=>60];
+        $this->post(route('studio.audio.regenerate',$clip),$input)->assertSessionHasNoErrors();
+        $this->post(route('studio.audio.regenerate',$clip),$input)->assertSessionHasNoErrors();
+        $child = Clip::where('ai_metadata->version_source',$clip->id)->sole();
+        self::assertSame(2,$child->ai_metadata['version_number']);
+        self::assertSame('private',$child->visibility);
+        self::assertSame(0,$child->mediaAssets()->count());
+        self::assertSame(2,$clip->mediaAssets()->where('is_primary',true)->count());
         $this->get($audio->delivery_url, ['Range' => 'bytes=5-12'])->assertStatus(206);
         $this->get($reel->delivery_url, ['Range' => 'bytes=5-12'])->assertStatus(206)
             ->assertHeader('Content-Type', 'video/mp4')->assertHeader('Content-Range', 'bytes 5-12/23');
-        $this->assertSame(0, DB::table('credit_reservations')->count());
-        Bus::assertNothingDispatched();
+        $this->assertSame(1, DB::table('credit_reservations')->count());
+        Bus::assertDispatchedTimes(GenerateSongJob::class,1);
     }
 
     public function test_missing_choice_and_unverified_publication_are_rejected(): void

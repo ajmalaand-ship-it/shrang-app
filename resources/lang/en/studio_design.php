@@ -9,8 +9,6 @@ return [
     'more_credits' => 'Get more credits',
     'songs_left' => '{1} You have :credits — enough for about 1 more song.|[2,*] You have :credits — enough for about :count more songs.',
     'ready' => 'Ready',
-    'download_video' => 'Download video (MP4)',
-    'send' => 'Send to an app',
     'ready_to_post' => 'Ready to post',
     'caption' => 'A new song made with Shrang · shrang.com',
     'vertical' => 'Vertical 9:16',

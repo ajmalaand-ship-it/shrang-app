@@ -1,54 +1,73 @@
-"""Check that the Studio native share adapter passes a File and no URL."""
-import argparse
-import mimetypes
-import os
+"""Run against the isolated ClipSharingPrivacyTest fixture directory."""
+import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright, expect
 
-parser = argparse.ArgumentParser()
-parser.add_argument('fixture', type=Path)
-args = parser.parse_args()
-root = Path(__file__).resolve().parents[2]
-with sync_playwright() as p:
-    browser = p.chromium.launch(executable_path=os.environ['SHRANG_BROWSER_EXECUTABLE'],
-                                headless=True, args=['--no-sandbox', '--disable-gpu'])
-    for width in (390, 1440):
-        for supported in (True, False):
-            page = browser.new_page(viewport={'width': width, 'height': 1000})
-            page.add_init_script(f"""
-            window.sent = [];
-            Object.defineProperty(navigator, 'canShare', {{value: () => {str(supported).lower()}}});
-            Object.defineProperty(navigator, 'share', {{value: async data => {{
-                const file = data.files[0];
-                window.sent.push({{keys: Object.keys(data), type: file.type, size: file.size}});
-            }}}});
+fixtures = Path(sys.argv[1])
+assets = Path(__file__).resolve().parents[2] / 'public'
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(args=['--no-sandbox', '--disable-gpu'])
+    for role in ('admin', 'user'):
+        for width in (390, 1440):
+            page = browser.new_page(viewport={'width': width, 'height': 844})
+            page.set_default_timeout(3500)
+            def serve(route):
+                url = urlsplit(route.request.url)
+                if url.hostname != 'localhost' or route.request.method != 'GET':
+                    return route.abort()
+                if url.path == '/studio-fixture':
+                    return route.fulfill(path=fixtures / ('link-' + role + '.html'))
+                if url.path == '/dashboard':
+                    return route.fulfill(body='Dashboard')
+                if url.path.startswith('/storage/'):
+                    return route.fulfill(path=fixtures / 'audio.mp3')
+                path = assets / url.path.lstrip('/')
+                if path.suffix in ('.css', '.js', '.woff2', '.png', '.svg') and path.is_file():
+                    return route.fulfill(path=path)
+                route.abort()
+            page.route('**/*', serve)
+            page.add_init_script("""
+                Object.defineProperty(navigator, 'clipboard', {value: {writeText: async text => {
+                    if (window.blocked) throw Error();
+                    window.copied = text;
+                }}});
             """)
-            def respond(route):
-                path = urlsplit(route.request.url).path
-                asset = root / 'public' / path.lstrip('/')
-                if path == '/studio-fixture':
-                    route.fulfill(content_type='text/html', body=args.fixture.read_text())
-                elif path.startswith(('/js/', '/css/')) and asset.is_file():
-                    route.fulfill(content_type=mimetypes.guess_type(str(asset))[0], body=asset.read_bytes())
-                elif path.startswith('/storage/'):
-                    route.fulfill(content_type='audio/mpeg', body=b'fixture-media')
+            page.goto('http://localhost/studio-fixture')
+            expect(page.locator('[data-send-file],[data-share-reel],a[href*="wa.me"]')).to_have_count(0)
+            if role == 'admin':
+                page.locator('.ws-options summary').first.click()
+            button = page.locator('[data-copy-player]')
+            url = button.get_attribute('data-copy-player')
+            assert url.startswith('http://localhost/player/')
+            button.click()
+            expect(button).to_have_text('Link copied')
+            assert page.evaluate('window.copied') == url
+            page.evaluate('window.blocked=true')
+            button.click()
+            field = page.locator('.song-link input')
+            expect(field).to_be_visible()
+            expect(field).to_have_value(url)
+            assert field.evaluate('e => e.selectionEnd - e.selectionStart') == len(url)
+            if role == 'admin':
+                page.go_back()
+                expect(button).to_be_hidden()
+            for panel in ('studio-cover', 'studio-audio-regenerate'):
+                if role == 'admin':
+                    page.locator('#ws-improve > summary').click()
+                page.locator('[data-change-card="' + panel + '"]').click()
+                target = page.locator('#' + panel)
+                expect(target).to_be_visible()
+                if width == 390:
+                    page.go_back()
                 else:
-                    route.fulfill(body='')
-            page.route('**/*', respond)
-            page.goto('https://shrang.com/studio-fixture')
-            send = page.locator('[data-send-file]')
-            if supported:
-                expect(send).to_be_visible()
-                send.click()
-                if page.get_by_role('button', name='File ready. Tap to send').count():
-                    send.click()
-                page.wait_for_function('window.sent.length === 1')
-                assert page.evaluate('window.sent[0]') == {
-                    'keys': ['files'], 'type': 'audio/mpeg', 'size': len(b'fixture-media'),
-                }
-            else:
-                expect(send).to_be_hidden()
+                    target.locator('[data-panel-back]').click()
+                expect(target).to_be_hidden()
+            page.locator('[data-open-reel]').first.click()
+            expect(page.locator('#studio-reel-creation')).to_be_visible()
+            page.go_back()
+            expect(page.locator('#studio-reel-creation')).to_be_hidden()
+            page.locator('[data-song-back]').click()
+            expect(page).to_have_url('http://localhost/dashboard')
             page.close()
-    browser.close()
-print('PASS Studio native file sharing at 390 and 1440 px; unsupported mode hidden')
+            print('PASS', role, width)

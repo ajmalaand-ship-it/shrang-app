@@ -2,17 +2,17 @@
 
 return [
     'studio_help' => [
-        'downloading-your-song' => 'Open your song from My Clips. In Studio, choose **Download song (MP3)** or **Download video (MP4)**. Reels download as MP4 videos. Studio shows how long your files are available. Download what you want to keep.',
+        'downloading-your-song' => 'Open your song from My Clips. In Studio, choose **Download song (MP3)** or **Download reel (MP4)**. Reels download as MP4 videos. Studio shows how long your files are available. Download what you want to keep.',
         'making-a-reel' => <<<'TEXT'
 Open your song from My Clips and choose **Make a reel** in Studio. Pick a template or open **Use your own video**. Reels are vertical videos. You can make up to {{reels_per_day}} a day. Songs without singing can use Vinyl Spin and Now Playing. The photo styles use your song’s cover, including a photo you uploaded as the cover. Add up to 2 optional opening lines, 60 characters each.
 
-Choose **New reel style** to try another template or use a new cover. Studio plays the reel when one is ready. You can also rename the song or copy the lyrics. If you already have a reel or one is being made, you cannot make a new version of the song.
+Choose **New reel style** to try another template or use a new cover. Studio plays the reel when one is ready. You can also rename the song or copy the lyrics. Each version is saved separately in My songs. The original stays unchanged.
 
 Free accounts show a small shrang.com mark and a short end card after the music. After any purchase you can choose a clean reel or show your own name instead.
 
-With any credit pack, choose **Your logo** in Branding. Upload a PNG, JPG or WebP up to 5 MB. Shrang saves it privately for your next reel. You can replace or delete it there. To share a song or reel, download the file or send it to an app such as WhatsApp.
+With any credit pack, choose **Your logo** in Branding. Upload a PNG, JPG or WebP up to 5 MB. Shrang saves it privately for your next reel. You can replace or delete it there. For a public song, choose **Copy link** in Studio. Anyone can open it without signing in. Private songs have no link.
 TEXT,
-        'song-privacy' => 'Choose Public to let anyone listen or Private for just you. You can change this in Studio or My Clips. Public sharing requires a verified email. Public songs stay on Shrang until you delete them or make them private. On free accounts, private songs are kept for 90 days. If you’ve bought credits, we keep them until you delete them. To share a song or reel, download the file or send it to an app such as WhatsApp.',
+        'song-privacy' => 'Choose Public to let anyone listen or Private for just you. You can change this in Studio or My Clips. Public sharing requires a verified email. Public songs stay on Shrang until you delete them or make them private. On free accounts, private songs are kept for 90 days. If you’ve bought credits, we keep them until you delete them. For a public song, choose **Copy link** in Studio. Anyone can open it without signing in. Private songs have no link.',
         'error-message' => 'The error message tells you what happened and what to do. Failed songs return your credits. If it keeps happening, contact support with the song title and approximate time you created it.',
     ],
 

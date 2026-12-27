@@ -50,7 +50,8 @@ class SharedInteractionTest extends TestCase
 
     public function test_all_audited_handlers_render_for_cancel_confirm_browser_regressions(): void
     {
-        $paths = ['studio/index', 'admin/moderation/index', 'admin/discover/index', 'admin/pashto-pronunciation',
+        $paths = ['studio/index', 'studio/partials/remove', 'studio/partials/reel-player',
+            'admin/partials/song-advanced', 'admin/moderation/index', 'admin/discover/index', 'admin/pashto-pronunciation',
             'admin/payments/show', 'admin/users/show', 'admin/ai/index', 'admin/settings/index', 'admin/packages/index'];
         $forms = ''; $scripts = ''; $count = 0;
         $data = ['package' => (object)['name' => 'Owner\'s "quoted" package', 'is_active' => true],
@@ -64,7 +65,7 @@ class SharedInteractionTest extends TestCase
                 $attribute = Blade::render($handler, $data);
                 $message = str_contains($attribute, 'dataset.confirmMessage')
                     ? ($path === 'admin/packages/index' ? 'Delete Owner\'s "quoted" package? This cannot be undone.' : $data['confirmation']) : '';
-                $forms .= '<form id="case-'.$count.'" data-case="'.$path.'" action="/actions/'.$count.'" method="post" '.$attribute.' data-confirm-message="'.e($message).'">'
+                $forms .= '<form id="case-'.$count.'" data-case="'.$path.'" action="/actions/'.$count.'" method="post" '.$attribute.' data-confirm-message="'.e($message).'" data-confirm="Delete this reel?">'
                     .'<input type="hidden" name="_token" value="synthetic-only"><input type="hidden" name="_method" value="DELETE">'
                     .'<input name="name" value="Synthetic package"><input name="credits" value="20"><input name="price_dollars" value="2.00">'
                     .'<input name="action" value="deduct"><input name="amount" value="12"><input name="reason" value="Synthetic reason" required>'
@@ -77,7 +78,7 @@ class SharedInteractionTest extends TestCase
             }
         }
         // Settings uses one shared decision form for pricing, access and upload changes.
-        $this->assertSame(15, $count);
+        $this->assertSame(17, $count);
         $this->save('actions', '<html><head><link rel="stylesheet" href="/css/shrang.css"></head><body>'.$forms
             .'<select id="plain-select" class="sh-input"><option>Report reason</option></select>'
             .'<script>'.$scripts.';editingPackage={credits:10,price:"1.00"};</script>'

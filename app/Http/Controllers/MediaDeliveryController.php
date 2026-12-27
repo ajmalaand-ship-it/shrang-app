@@ -22,7 +22,7 @@ class MediaDeliveryController extends Controller
         $storageKey = $this->normalizedStorageKey($path);
 
         $asset = MediaAsset::query()
-            ->with('clip:id,user_id,language,status,visibility,allow_download,moderation_status,file_expiry_started_at,files_expired_at')
+            ->with('clip:id,title,lyrics_public,user_id,language,status,visibility,allow_download,moderation_status,file_expiry_started_at,files_expired_at')
             ->where('storage_key', $storageKey)
             ->whereIn('storage_disk', [config('media.public_disk'), config('media.private_disk')])
             ->where('is_temp', false)
@@ -127,9 +127,28 @@ class MediaDeliveryController extends Controller
             $response->headers->set('X-Robots-Tag', 'noindex');
             $response->headers->set('Referrer-Policy', 'no-referrer');
         }
+        $filename = basename($storageKey);
+        $fallback = '';
+        if ($download && in_array($asset->type, ['song_audio', 'reel_video'], true)) {
+            $ext = $asset->type === 'reel_video' ? 'mp4' : ($asset->mime_type === 'audio/wav' || str_ends_with($storageKey, '.wav') ? 'wav' : 'mp3');
+            $source = $clip->title;
+            if ((!filled($source) || preg_match('/^\s*\[[^\]]+\]\s*$/u',$source)) && ($isOwner || $clip->lyrics_public)) {
+                $lines = \App\Services\Reels\LyricTiming::lines((string)$clip->fresh()->lyrics_input);
+                $source = mb_substr($lines[0]['text'] ?? '',0,50);
+                if (!$clip->lyrics_public) $response->headers->set("Cache-Control","private, no-store");
+            }
+            $title = preg_replace('/[^\p{L}\p{N}\p{M} ._()\-]+/u', ' ', (string) $source);
+            $title = trim(mb_strcut($title, 0, 160), ' .');
+            $ascii = trim(preg_replace('/[^a-zA-Z0-9 _-]+/', '', \Illuminate\Support\Str::ascii($title)));
+            $fallback = ($ascii !== '' ? substr($ascii,0,120) : 'Shrang-'.($ext==='mp4' ? 'Reel' : 'Song').'-'.substr($asset->id,-8)).'.'.$ext;
+            $filename = $title === '' ? $fallback : $title.'.'.$ext;
+            if (! preg_match('/[^\x20-\x7e]/', $filename)) {
+                $fallback = $filename;
+            }
+        }
         $response->setContentDisposition(
             $download ? ResponseHeaderBag::DISPOSITION_ATTACHMENT : ResponseHeaderBag::DISPOSITION_INLINE,
-            basename($storageKey),
+            $filename, $fallback,
         );
 
         return $response;

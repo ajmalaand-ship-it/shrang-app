@@ -8,4 +8,5 @@ return [
     'support' => '클릭 한 번으로 문의하세요',
     'reply' => '이 이메일에 답장하거나 다음 주소로 문의해 주세요.',
     'receipt' => '결제 영수증 보기',
+    'downloading-your-song' => '노래 다운로드',
 ];

@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', $state['title'])
 @section('head_extra')
+@include('pages.studio.partials.actions-assets')
 <link rel="stylesheet" href="{{ asset('css/progress.css') }}?v={{ filemtime(public_path('css/progress.css')) }}">
 @endsection
 @section('content')
@@ -10,7 +11,15 @@ $duration = $generationJob->request_metadata['requested_duration'] ?? null;
 $language = $generationJob->clip->language === 'fa' ? 'fa_af' : $generationJob->clip->language;
 @endphp
 <section class="shrang-progress" id="shrang-progress" data-private data-status-url="{{ route('studio.job.status', $generationJob) }}" data-state='@json($state)' data-labels="{{ json_encode(array_replace_recursive(__('ui.progress', [], 'en'), __('ui.progress')), JSON_THROW_ON_ERROR) }}">
-    <header class="shrang-progress__header"><span>{{ $kind === 'narration' ? __('narration.name') : __('ui.progress.kind.'.$kind) }}</span><a data-leave href="{{ \App\Services\InterfaceLinks::route('dashboard') }}" aria-label="{{ __('ui.progress.leave') }}" title="{{ __('ui.progress.leave') }}">×</a></header>
+    @php
+        $studioUrl = \App\Services\InterfaceLinks::route('studio.show', $generationJob->clip);
+        $ready = $generationJob->clip->status === 'ready' || ($state['status'] === 'done' && !empty($state['result_url']));
+    @endphp
+    <header class="shrang-progress__header">
+        <a class="song-back" data-song-back data-leave data-studio="{{ $studioUrl }}" data-ready-label="{{ __('workspace.back') }}"
+           href="{{ $ready ? $studioUrl : \App\Services\InterfaceLinks::route('dashboard') }}">@include('pages.studio.partials.icon', ['icon' => 'back']) <span>{{ __($ready ? 'workspace.back' : 'workspace.songs') }}</span></a>
+        <span>{{ $kind === 'narration' ? __('narration.name') : __('ui.progress.kind.'.$kind) }}</span>
+    </header>
     <div class="shrang-progress__symbol" data-symbol aria-hidden="true"><div class="shrang-progress__ring"></div><div class="shrang-progress__equalizer">@for($i=0;$i<5;$i++)<i></i>@endfor</div><span data-icon></span></div>
     <h1 data-title>{{ $state['title'] }}</h1>
     <p class="shrang-progress__subtitle" data-ph-sensitive><bdi class="sh-song-text" lang="{{ str_replace('_', '-', $generationJob->clip->language) }}" dir="auto">{{ $generationJob->clip->display_title }}</bdi> · {{ __('ui.progress.languages.'.$language) }}@if($duration) · {{ ($duration >= 60 && (! app()->isLocale('ar') || $duration % 60 === 0)) ? \App\Services\ArabicCount::label('ui.progress.minutes', ['minutes' => $duration / 60]) : \App\Services\ArabicCount::label('ui.progress.length', ['seconds' => $duration]) }}@endif</p>
@@ -39,7 +48,7 @@ $language = $generationJob->clip->language === 'fa' ? 'fa_af' : $generationJob->
             <a data-recovery-clips hidden class="sh-btn sh-btn--primary sh-btn--full" href="{{ \App\Services\InterfaceLinks::route('dashboard') }}">{{ __('ui.progress.my_clips') }}</a>
         @endif
         @if(isset($generationJob->request_metadata['scene_style']))
-            <a class="sh-btn sh-btn--ghost" href="{{ route('studio.show', $generationJob->clip_id) }}#studio-reel-creation">{{ __('scenes.free') }}</a>
+            <a class="sh-btn sh-btn--primary" href="{{ route('studio.show', $generationJob->clip_id) }}#studio-reel-creation">{{ __('scenes.free') }}</a>
         @endif
         <form method="POST" action="{{ route('progress.retry', $generationJob) }}" data-retry hidden>
             @csrf

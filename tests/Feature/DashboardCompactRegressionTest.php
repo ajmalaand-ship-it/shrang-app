@@ -99,7 +99,7 @@ final class DashboardCompactRegressionTest extends TestCase
             $queries[] = strtolower($query->sql);
         });
         $request = Request::create('/dashboard?filter=failed');
-        $request->setUserResolver(fn () => (object) ['id' => $userId]);
+        $request->setUserResolver(fn () => (new \App\Models\User)->forceFill(['id' => $userId, 'role'=>'user']));
 
         app(DashboardController::class)->index($request);
 

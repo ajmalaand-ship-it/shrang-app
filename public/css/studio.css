@@ -34,7 +34,7 @@
 .studio-timeline__step,
 .studio-timeline__line { display: none !important; }
 .studio-wrap > .studio-video-help { display: none !important; }
-.studio-context__sub              { display: none !important; }
+
 .studio-hero__reel-label          { display: none !important; }
 .studio-hero__visibility          { display: none !important; }
 
@@ -2115,16 +2115,7 @@ html:has(#studio-reel-creation[open]) { overflow: hidden; }
     z-index: 6;
 }
 .reel-top h2 { font-size: 1.2rem; margin: 0; }
-.reel-top button {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    color: inherit;
-    background: var(--st-card-2);
-    border: 1px solid var(--st-border);
-    font-size: 1.6rem;
-    cursor: pointer;
-}
+
 #studio-reel-creation [data-reel-flow] { width: 100%; }
 .reel-track span { min-width: 0; overflow-wrap: anywhere; font-size: clamp(.75rem, 3.3vw, 1rem); padding-inline: .1rem; }
 .reel-menu { margin-block-start: .75rem; }
@@ -2238,3 +2229,10 @@ html:lang(ko) .song-studio { --st-font: Inter, "Noto Sans KR", sans-serif; }
         animation: reel-camera 5s ease-in-out alternate 2;
     }
 }
+
+.song-improvements, #audio-regeneration-form:has([name="song_length"]) {
+    display:grid; grid-template-columns:minmax(0,1fr); gap:.8rem; width:100%;
+}
+.song-improvements .song-studio-change-card {width:100%;height:auto}
+#studio-audio-regenerate select {width:100%;max-width:100%;min-height:46px}
+#studio-audio-regenerate button {white-space:normal;height:auto;min-height:46px}

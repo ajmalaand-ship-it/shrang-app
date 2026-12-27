@@ -1,8 +1,23 @@
 @extends('layouts.app')
 @section('title', __('seo.dashboard_text_labels.title'))
+@if($newStudio ?? false)
+@section('head_extra')
+@include('pages.studio.partials.actions-assets')
+@include('pages.studio.partials.workspace-assets')
+@endsection
+@endif
 @section('content')
 <div class="sh-page-wrap sh-page-wrap--wide">
 
+    @if($newStudio ?? false)
+    <div class="ws-library">
+        @include('pages.dashboard.tabs',['active'=>'songs'])
+        <form class="ws-search" method="get">
+            <input type="hidden" name="filter" value="{{ $filter }}">
+            <input class="sh-input" name="q" type="search" aria-label="{{ __('workspace.search') }}" placeholder="{{ __('workspace.search') }}" maxlength="120" value="{{ is_string(request('q'))?request('q'):'' }}">
+            <a class="sh-btn sh-btn--primary" href="{{ \App\Services\InterfaceLinks::route('create') }}">{{ __('ui.dashboard.create_new') }}</a>
+        </form>
+    @else
     <div class="dashboard-header">
         <div class="dashboard-header__text">
             <h1 class="sh-heading">{{ __('ui.dashboard.heading') }}</h1>
@@ -11,6 +26,7 @@
         <a href="{{ \App\Services\InterfaceLinks::route('create') }}" class="sh-btn sh-btn--primary">{{ __('ui.dashboard.create_new') }}</a>
     </div>
 
+    @endif
     <x-notice class="dashboard-notice" />
 
     {{-- Filter tabs --}}
@@ -42,7 +58,7 @@
             </div>
         </div>
     @else
-        <div class="dashboard-grid">
+        <div class="{{ ($newStudio ?? false) ? 'ws-list' : 'dashboard-grid' }}">
             @foreach($clips as $clip)
             @php
                 $assets    = $clip->filesUnavailable() ? collect() : $clip->mediaAssets->keyBy('type');
@@ -56,6 +72,10 @@
                 if ($audio?->type === 'bed_audio')          $typeLabel = __('ui.product.background_music');
                 elseif ($audio?->type === 'uploaded_audio') $typeLabel = __('ui.media_display.uploaded');
             @endphp
+            @if($newStudio ?? false)
+                @include('pages.dashboard.row')
+                @continue
+            @endif
             <div class="sh-card dashboard-clip">
 
                 {{-- Cover preview --}}
@@ -87,6 +107,7 @@
                     @endif
                     <span class="dashboard-clip__hover-cta" aria-hidden="true">{{ __('ui.dashboard.open_studio') }} {{ \App\Services\InterfaceFormat::navigationLabel('ui.dashboard_text_labels.rarr', true) }}</span>
                     <span class="dashboard-clip__title-overlay{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="auto">{{ $clip->display_title }}</span>
+                    @include('pages.studio.partials.version-label')
                     <span class="dashboard-clip__dots-overlay" aria-hidden="true">
                         <span class="dashboard-dot {{ $audio ? 'dashboard-dot--on' : '' }}">{{ __('ui.dashboard.chip_audio') }}</span>
                         <span class="dashboard-dot {{ $cover ? 'dashboard-dot--on' : '' }}">{{ __('ui.dashboard.chip_cover') }}</span>
@@ -130,5 +151,6 @@
         <div class="dashboard-pagination">{{ $clips->links() }}</div>
     @endif
 
+@if($newStudio ?? false)</div>@endif
 </div>
 @endsection

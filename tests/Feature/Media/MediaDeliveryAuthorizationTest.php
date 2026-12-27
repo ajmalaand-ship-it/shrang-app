@@ -100,8 +100,9 @@ class MediaDeliveryAuthorizationTest extends TestCase
     {
         [$asset] = $this->createMedia('public', 'ready', 'audio/download.mp3', true);
 
-        $this->get($this->deliveryPath($asset).'?download=1')
-            ->assertOk()->assertHeader('content-disposition', 'attachment; filename=download.mp3');
+        $file = $this->get($this->deliveryPath($asset).'?download=1')
+            ->assertOk()->assertDownload('Synthetic media delivery test clip.mp3');
+        self::assertSame('synthetic-media-bytes', file_get_contents($file->getFile()->getPathname()));
     }
 
     public function test_head_request_uses_the_same_authorization_and_returns_no_body(): void

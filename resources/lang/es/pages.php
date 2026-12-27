@@ -2,15 +2,15 @@
 
 return [
     'studio_help' => [
-        'downloading-your-song' => 'Abre tu canción desde Mis clips. En Estudio, elige **Descargar canción (MP3)** o **Descargar video (MP4)**. Los reels se descargan como videos MP4. En Estudio puedes ver hasta cuándo están disponibles tus archivos. Descarga lo que quieras conservar.',
+        'downloading-your-song' => 'Abre tu canción desde Mis clips. En Estudio, elige **Descargar canción (MP3)** o **Descargar reel (MP4)**. Los reels se descargan como videos MP4. En Estudio puedes ver hasta cuándo están disponibles tus archivos. Descarga lo que quieras conservar.',
         'making-a-reel' => 'Abre tu canción desde Mis clips y elige **Crear un reel** en Estudio. Elige una plantilla o abre **Usar tu propio video**. Los reels son videos verticales. Puedes crear hasta {{reels_per_day}} reels al día. Las canciones sin voz pueden usar Vinilo giratorio o En reproducción. Los estilos de foto usan la portada de tu canción, incluso si subiste tu propia foto. Puedes añadir hasta 2 líneas al inicio, de 60 caracteres cada una.
 
-Elige **Nuevo estilo de reel** para probar otra plantilla o usar una portada nueva. Si el reel está listo, Estudio lo reproduce. También puedes cambiar el nombre de la canción o copiar su letra. Si ya tienes un reel o hay uno en proceso, no puedes crear otra versión de la canción.
+Elige **Nuevo estilo de reel** para probar otra plantilla o usar una portada nueva. Si el reel está listo, Estudio lo reproduce. También puedes cambiar el nombre de la canción o copiar su letra. Cada versión se guarda por separado en «Mis canciones». La original no cambia.
 
 Los reels de las cuentas gratis llevan una pequeña marca de shrang.com y una tarjeta breve al final de la música. Después de cualquier compra, puedes elegir un reel sin marca o mostrar tu nombre.
 
-Con cualquier paquete de créditos, elige **Tu logo**. Sube un PNG, JPG o WebP de hasta 5 MB. Shrang lo guarda en privado para tu próximo reel. Puedes cambiarlo o eliminarlo ahí. Para compartir una canción o un reel, descarga el archivo o envíalo a una aplicación como WhatsApp.',
-        'song-privacy' => 'Elige Pública para que cualquiera pueda escucharla o Privada para que solo tú puedas hacerlo. Puedes cambiarlo en el Estudio o en Mis clips. Para publicar, verifica tu correo. Las canciones públicas permanecen en Shrang hasta que las elimines o las hagas privadas. En las cuentas gratuitas, las canciones privadas se conservan 90 días. Si has comprado créditos, se guardan hasta que las elimines. Para compartir una canción o un reel, descarga el archivo o envíalo a una aplicación como WhatsApp.',
+Con cualquier paquete de créditos, elige **Tu logo**. Sube un PNG, JPG o WebP de hasta 5 MB. Shrang lo guarda en privado para tu próximo reel. Puedes cambiarlo o eliminarlo ahí. Si la canción es pública, elige «Copiar enlace» en el Estudio. Cualquiera puede abrirlo sin iniciar sesión. Las canciones privadas no tienen enlace.',
+        'song-privacy' => 'Elige Pública para que cualquiera pueda escucharla o Privada para que solo tú puedas hacerlo. Puedes cambiarlo en el Estudio o en Mis clips. Para publicar, verifica tu correo. Las canciones públicas permanecen en Shrang hasta que las elimines o las hagas privadas. En las cuentas gratuitas, las canciones privadas se conservan 90 días. Si has comprado créditos, se guardan hasta que las elimines. Si la canción es pública, elige «Copiar enlace» en el Estudio. Cualquiera puede abrirlo sin iniciar sesión. Las canciones privadas no tienen enlace.',
         'error-message' => 'El mensaje de error te dice qué ocurrió y qué puedes hacer. Si una canción falla, te devolvemos tus créditos. Si sigue pasando, contacta con Ayuda e indica el título de la canción y la hora aproximada en que la creaste.',
     ],
     'legal' => [

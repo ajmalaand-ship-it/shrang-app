@@ -1,6 +1,7 @@
 @extends('layouts.public')
 @section('title', $songTitle)
 @section('head_extra')
+@include('pages.studio.partials.actions-assets')
 @if($recording ?? null)
 <script type="application/ld+json">{!! \Illuminate\Support\Js::encode($recording) !!}</script>
 <script type="application/ld+json">{!! \Illuminate\Support\Js::encode($breadcrumbs) !!}</script>
@@ -17,9 +18,9 @@
 @section('content')
 <div class="sh-page-wrap song-studio public-song" data-song-page>
     <div class="studio-context">
-        <a href="{{ \App\Services\InterfaceLinks::route('discover') }}" class="studio-context__back">
-            @include('pages.studio.partials.icon', ['icon' => 'back'])
-            {{ __('ui.player.back_to_discover') }}
+        @php $mine = auth()->check() && auth()->id() === $clip->user_id; @endphp
+        <a class="studio-context__back song-back" data-song-back href="{{ $mine ? \App\Services\InterfaceLinks::route('studio.show', $clip) : \App\Services\InterfaceLinks::route('discover') }}">
+            @include('pages.studio.partials.icon', ['icon' => 'back']) <span>{{ __($mine ? 'workspace.back' : 'ui.player.back_to_discover') }}</span>
         </a>
     </div>
 

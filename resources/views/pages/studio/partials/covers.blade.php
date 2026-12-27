@@ -1,5 +1,6 @@
 <section id="studio-cover" class="sh-card studio-song-covers" data-change-panel
     @if(!$songCoverState['candidate'] && !$errors->has('cover_file') && !session('progress_cover')) hidden @endif>
+    <button type="button" class="song-back" data-panel-back>@include('pages.studio.partials.icon', ['icon' => 'back']) <span>{{ __('workspace.back') }}</span></button>
     <div class="sh-card__body">
     @if($reelUrl)
         <div class="studio-cover-panel-preview">

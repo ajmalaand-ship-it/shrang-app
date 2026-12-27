@@ -109,13 +109,13 @@ BODY],
         [5, 'making-a-reel', 'Making a reel', false, <<<'BODY'
 Reels are short vertical videos of your song, ready for Instagram, TikTok and YouTube Shorts. Open the song in Studio, choose Make a reel, and pick a template such as Lyric Wave, Vinyl Spin, Now Playing, Cinematic Poster or Bold Words. Reels are free, up to {{reels_per_day}} a day. The photo styles use your song’s cover, including a photo you uploaded as the cover. Add up to 2 optional opening lines, 60 characters each.
 
-Free accounts show a small shrang.com mark and a short end card after the music. After any purchase you can choose a clean reel or show your own name instead. To share a song or reel, download the file or send it to an app such as WhatsApp.
+Free accounts show a small shrang.com mark and a short end card after the music. After any purchase you can choose a clean reel or show your own name instead. For a public song, choose **Copy link** in Studio. Anyone can open it without signing in. Private songs have no link.
 BODY],
         [6, 'signing-in', 'Signing in and passwords', false, <<<'BODY'
 You can sign in with email and password, or with Google. Forgot your password? Press "Forgot password" on the login page and follow the email. If you don't see our email, check your spam folder.
 BODY],
         [6, 'song-privacy', 'Who can see my songs?', true, <<<'BODY'
-Choose Public to let anyone listen or Private for just you. You can change this in Studio or My Clips. Public sharing requires a verified email. Public songs stay on Shrang until you delete them or make them private. On free accounts, private songs are kept for 90 days. If you’ve bought credits, we keep them until you delete them. To share a song or reel, download the file or send it to an app such as WhatsApp.
+Choose Public to let anyone listen or Private for just you. You can change this in Studio or My Clips. Public sharing requires a verified email. Public songs stay on Shrang until you delete them or make them private. On free accounts, private songs are kept for 90 days. If you’ve bought credits, we keep them until you delete them. For a public song, choose **Copy link** in Studio. Anyone can open it without signing in. Private songs have no link.
 BODY],
         [6, 'deleting-your-account', 'Deleting your account', false, <<<'BODY'
 If you’ve bought credits, we keep your songs until you delete them. Account deletion removes files even within the first 90 days.

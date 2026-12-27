@@ -107,7 +107,7 @@
         builder.hidden = true;
         builder.querySelectorAll('video').forEach(video => video.pause());
         root.querySelector('[data-change-card="studio-reel-creation"]')?.setAttribute('aria-expanded', 'false');
-        if (location.hash === '#studio-reel-creation') history.replaceState(null, '', location.pathname + location.search);
+        if (location.hash === '#studio-reel-creation') history.replaceState(history.state, '', location.pathname + location.search);
     });
     function openChangePanel(id) {
         panels.forEach(panel => { panel.hidden = panel.id !== id; });
@@ -122,12 +122,17 @@
         const id = card.dataset.changeCard;
         const opened = card.getAttribute('aria-expanded') === 'true';
         openChangePanel(opened ? null : id);
+        if (!opened && id !== 'studio-reel-creation') document.getElementById(id)?.scrollIntoView({block:'start'});
     }));
     root.querySelectorAll('[data-open-reel]').forEach(link => link.addEventListener('click', event => {
         event.preventDefault();
         openChangePanel('studio-reel-creation');
     }));
-    root.querySelector('[data-open-cover]')?.addEventListener('click', () => openChangePanel('studio-cover'));
+    root.querySelector('[data-open-cover]')?.addEventListener('click', event => {
+        event.preventDefault();
+        openChangePanel('studio-cover');
+        document.getElementById('studio-cover')?.scrollIntoView();
+    });
     const linkedPanel = panels.find(panel => '#' + panel.id === location.hash);
     const visiblePanel = panels.find(panel => !panel.hidden);
     openChangePanel((visiblePanel || linkedPanel)?.id);
@@ -164,7 +169,9 @@
     }
 
     root.querySelector('[data-copy-lyrics]')?.addEventListener('click', async () => {
-        if (await copyText(root.querySelector('[data-song-lyrics]').textContent.trim())) {
+        const words = root.querySelector('[data-song-lyrics]').cloneNode(true);
+        words.querySelector('[data-fix-this]')?.remove();
+        if (await copyText(words.textContent.trim())) {
             root.querySelector('[data-lyrics-copied]').hidden = false;
         }
     });
@@ -177,58 +184,4 @@
             root.querySelector('[data-caption-status]').textContent = button.dataset.copiedLabel;
         }
     });
-
-    root.querySelector('[data-copy-player]')?.addEventListener('click', async ({currentTarget: button}) => {
-        if (await copyText(button.dataset.copyPlayer)) button.textContent = button.dataset.copied;
-    });
-
-    const send = root.querySelector('[data-send-file]');
-    if (send) {
-        const notice = root.querySelector('[data-send-error]');
-        const filesSupported = file => {
-            try { return navigator.canShare({files: [file]}); } catch { return false; }
-        };
-        const shareAvailable = navigator.share && navigator.canShare && typeof File === 'function'
-            && filesSupported(new File(['test'], send.dataset.filename, {type: send.dataset.mime}));
-        if (!shareAvailable) {
-            if (send.hasAttribute('data-send-fallback')) send.addEventListener('click', () => { notice.hidden = false; });
-            return;
-        }
-
-        let file;
-        const share = async () => {
-            try {
-                await navigator.share({files: [file]});
-            } catch (error) {
-                if (error.name !== 'AbortError') root.querySelector('[data-send-error]').hidden = false;
-            }
-        };
-        send.hidden = false;
-        send.addEventListener('click', async () => {
-            const notice = root.querySelector('[data-send-error]');
-            notice.hidden = true;
-            if (file) {
-                await share();
-                return;
-            }
-            send.disabled = true;
-            try {
-                const response = await fetch(send.dataset.sendFile, {credentials: 'same-origin'});
-                if (!response.ok) throw new Error();
-                file = new File([await response.blob()], send.dataset.filename, {type: send.dataset.mime});
-                if (!filesSupported(file)) {
-                    send.hidden = !send.hasAttribute('data-send-fallback');
-                    notice.hidden = false;
-                    return;
-                }
-                // The file fetch may outlast the first tap's permission to open the native sheet.
-                if (navigator.userActivation?.isActive !== false) await share();
-                else send.textContent = send.dataset.readyLabel;
-            } catch {
-                notice.hidden = false;
-            } finally {
-                send.disabled = false;
-            }
-        });
-    }
 })();

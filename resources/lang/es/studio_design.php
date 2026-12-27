@@ -9,8 +9,6 @@ return [
     'more_credits' => 'Conseguir más créditos',
     'songs_left' => '{1} Tienes :credits, suficientes para crear una canción más.|[2,*] Tienes :credits, suficientes para crear unas :count canciones más.',
     'ready' => 'Lista',
-    'download_video' => 'Descargar video (MP4)',
-    'send' => 'Enviar a una app',
     'ready_to_post' => 'Lista para publicar',
     'caption' => 'Una canción nueva hecha con Shrang · shrang.com',
     'vertical' => 'Vertical 9:16',

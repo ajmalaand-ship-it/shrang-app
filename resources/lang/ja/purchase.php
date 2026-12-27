@@ -8,4 +8,5 @@ return [
     'support' => 'お気軽にお問い合わせください',
     'reply' => 'このメールに返信するか、次のアドレスにご連絡ください。',
     'receipt' => '領収書を見る',
+    'downloading-your-song' => '曲をダウンロード',
 ];

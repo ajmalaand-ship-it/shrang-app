@@ -31,7 +31,7 @@ class ClipController extends Controller
         if ($clip->filesUnavailable()) {
             return view('pages.studio.expired', compact('clip'));
         }
-        $inShowcase = $clip->visibility === 'public' && app(\App\Services\DiscoverService::class)->canPlay($clip);
+        $playerLink = $clip->publicPlayerLink();
         $latestJob = $clip->generationJobs()->latest()->first();
         $failurePresentation = $clip->status === 'failed'
             ? $this->failurePresenter->forClip($clip)
@@ -64,6 +64,10 @@ class ClipController extends Controller
             ->where('is_primary', true)
             ->where('lifecycle_status', 'ready')
             ->first();
+        $newStudio = \App\Services\StudioAccess::enabled($request->user());
+        $finishedReels = $clip->mediaAssets()->finishedReels()
+            ->when(!$newStudio, fn ($query) => $query->where('is_primary', false))
+            ->latest()->latest('id')->get();
         $reelJob = $clip->generationJobs()
             ->where('job_class', \App\Jobs\GenerateReelJob::class)
             ->orderByRaw("CASE WHEN status IN ('pending', 'running') THEN 0 ELSE 1 END")
@@ -96,10 +100,8 @@ class ClipController extends Controller
                 ->oldest('created_at')->orderBy('id')->value('id');
             $showGooglePasswordReminder = (string) $firstSongId === (string) $clip->id;
         }
-        $reuseLanguage = $this->reuseLanguage($clip);
-        $reuseCost = $reuseLanguage === null ? null
-            : min(array_map($this->settings->songCreditCost(...), $this->settings->threeMinuteAllowed($reuseLanguage) ? [30, 60, 180] : [30, 60]));
         $songStyle = $songVoice = null;
+        $versionStyle = '';
         if ($audioAsset?->type === 'song_audio') {
             $jobs = $clip->generationJobs()->where('job_class', GenerateSongJob::class)->where('status', 'done');
             if ($audioAsset->generation_job_id) {
@@ -109,6 +111,7 @@ class ClipController extends Controller
             if ($sources->count() === 1) {
                 $source = $sources->first();
                 $style = $source->request_metadata['style'] ?? $source->retry_request['input']['style'] ?? null;
+                $versionStyle = PromptService::styleForReuse($style ?? '', $request->user(), $clip->language);
                 if ($style === 'recitation') {
                     $songStyle = PromptService::canRecite($request->user(), $clip->language) ? __('ui.music_style_labels.ps_recitation') : null;
                 } elseif (is_string($style) && trim($style) !== '') {
@@ -129,7 +132,7 @@ class ClipController extends Controller
         $reelWatermarkPaid = $audioAsset && $request->user()->hasPaidAccess();
         $reelWatermarkDefaults = $watermark->defaults($request->user());
 
-        return view('pages.studio.index', compact('reuseCost', 'songStyle', 'songVoice', 'inShowcase', 'showGooglePasswordReminder','canSetAdminSongVisibility','reelDailyLimit','songCoverState','coverNewCost','coverSpendable','clip', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'audioJob', 'regenerationCost', 'regenerationSpendable', 'lyricTemplates', 'reelWatermarkPaid', 'reelWatermarkDefaults'));
+        return view('pages.studio.index', compact('versionStyle','newStudio','finishedReels', 'songStyle', 'songVoice', 'playerLink', 'showGooglePasswordReminder','canSetAdminSongVisibility','reelDailyLimit','songCoverState','coverNewCost','coverSpendable','clip', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'audioJob', 'regenerationCost', 'regenerationSpendable', 'lyricTemplates', 'reelWatermarkPaid', 'reelWatermarkDefaults'));
     }
 
     public function reuseLyrics(Request $request, Clip $clip): RedirectResponse
@@ -161,7 +164,7 @@ class ClipController extends Controller
             ];
         }
 
-        return to_route('create', ['lang' => $language])->withInput($full + [
+        return to_route('create', ['lang' => $language])->with('studio_source', $clip->id)->withInput($full + [
             'lyrics' => $clip->lyrics_input,
             'language' => $language,
             'mode' => 'song',

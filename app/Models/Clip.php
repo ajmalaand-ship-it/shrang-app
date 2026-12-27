@@ -161,6 +161,17 @@ class Clip extends Model
                 ->where('is_primary', true)->where('is_temp', false)->where('lifecycle_status', 'ready'));
     }
 
+    public function publicPlayerLink(): ?string
+    {
+        if ($this->visibility !== 'public' || ! $this->slug
+            || ! self::publiclyAvailable()->whereKey($this)->exists()
+            || ! app(\App\Services\DiscoverService::class)->canPlay($this)) {
+            return null;
+        }
+
+        return \App\Services\InterfaceLinks::route('player.show', $this->slug);
+    }
+
     public function scopePubliclyAvailable($query)
     {
         return $query->where('visibility', 'public')->readyForShowcase()

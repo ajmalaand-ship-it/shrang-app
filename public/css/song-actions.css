@@ -1,0 +1,15 @@
+.song-back, .studio-context .song-back, .ws-player .song-back, .shrang-progress__header .song-back {
+    display:inline-flex; align-items:center; gap:.45rem; min-height:44px;
+    padding:.35rem 0; background:none; border:0; color:var(--sh-orange);
+    font:inherit; font-weight:600; text-align:start; cursor:pointer; text-decoration:none;
+}
+.song-back .studio-stroke-icon { flex:none; }
+.song-link { text-align:center; min-width:0; max-width:100%; }
+.song-link input { width:100%; padding:.5rem; font-size:1rem; color:var(--sh-text); background:var(--sh-card,#241d19); }
+.ws-player header > :last-child { flex:1; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; text-align:end; }
+.ws-player footer .sh-btn { height:auto; min-height:44px; }
+.ws-player footer { gap:.4rem; }
+[data-change-panel], #fix-line { scroll-margin-block-start:5rem; }
+[data-reuse-back] { margin-inline:1rem; }
+#create-v2[data-return-song] :is(#create-v2-top-back, #steps-close) { display:none; }
+#create-v2[data-return-song] .steps-line strong { grid-column:2; }

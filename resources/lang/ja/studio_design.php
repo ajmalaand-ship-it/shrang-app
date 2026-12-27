@@ -9,8 +9,6 @@ return [
     'more_credits' => 'クレジットを追加',
     'songs_left' => '残り:creditsで、あと約:count曲作れます。',
     'ready' => '完成',
-    'download_video' => '動画をダウンロード（MP4）',
-    'send' => 'アプリに送る',
     'ready_to_post' => '投稿の準備',
     'caption' => 'Shrangで作った新しい曲 · shrang.com',
     'vertical' => '縦長 9:16',

@@ -8,4 +8,5 @@ return [
     'support' => 'Nous sommes à un clic',
     'reply' => 'Répondez à cet e-mail ou écrivez-nous à',
     'receipt' => 'Voir le reçu de paiement',
+    'downloading-your-song' => 'Télécharger votre chanson',
 ];
