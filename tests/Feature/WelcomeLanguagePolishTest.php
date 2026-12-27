@@ -221,6 +221,7 @@ final class WelcomeLanguagePolishTest extends TestCase
     private function legacyLanguageLayout()
     {
         DB::table('admin_settings')->updateOrInsert(['key'=>AdminSettingsService::CREATE_V2_KEY], ['label'=>'Create', 'value'=>'1', 'cast'=>'bool']);
+        app(AdminSettingsService::class)->flush(AdminSettingsService::CREATE_V2_KEY);
         $member = User::factory()->create(['is_active'=>true, 'credit_balance'=>100, 'role'=>'user']);
         $actor = auth()->user();
         $response = $this->actingAs($member)->get(route('create'))->assertOk()

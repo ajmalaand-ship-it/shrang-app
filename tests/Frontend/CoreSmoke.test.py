@@ -526,12 +526,9 @@ with sync_playwright() as p:
                 assert 430 <= player['width'] <= 440 and identity_box['x'] > player['x'] + player['width']
                 assert abs(identity_box['y'] - player['y']) < 70
             page.screenshot(path=str(Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / f'studio-without-reel-{width}.png'),full_page=True)
-            page.get_by_role('button', name=re.compile('New song from these words')).click()
-            expect(page.locator('[data-step="3"]')).to_be_visible()
-            expect(page.locator('#create-v2-lyrics')).to_have_value(re.compile('A synthetic song'))
-            expect(page.locator('[name=language][value=en]')).to_be_checked()
-            visit(state['studio'])
-        item('Studio rename, lyric and caption copy, and reuse at Create style step',rename_and_copy)
+            expect(page.get_by_role('button', name=re.compile('New song from these words'))).to_have_count(0)
+            expect(page.locator('[data-change-card="studio-audio-regenerate"]')).to_be_visible()
+        item('Studio rename, lyric and caption copy, and separate version action',rename_and_copy)
 
         def private_studio():
             guest = browser.new_context(viewport={'width':width,'height':1000})
@@ -580,12 +577,11 @@ with sync_playwright() as p:
             version = open_change_card('studio-audio-regenerate')
             expect(version).to_contain_text('Same lyrics, new music')
             expect(version).to_contain_text('6 credits')
-            cards = [card.bounding_box() for card in page.locator('[data-change-card]').all()]
-            assert abs(cards[0]['width'] - cards[1]['width']) < 1
-            if width == 390:
-                assert cards[0]['y'] + cards[0]['height'] <= cards[1]['y']
-            else:
-                assert abs(cards[0]['y'] - cards[1]['y']) < 1 and abs(cards[0]['height'] - cards[1]['height']) < 1
+            cards = [card.bounding_box() for card in page.locator('.song-improvements [data-change-card]').all()]
+            assert len(cards) >= 2
+            for above, below in zip(cards, cards[1:]):
+                assert abs(above['width'] - below['width']) < 1
+                assert abs(above['x'] - below['x']) < 1 and above['y'] + above['height'] <= below['y']
             secondary = page.get_by_role('link', name='Download song (MP3)')
             expect(secondary).to_have_css('color', 'rgb(245, 240, 232)')
             assert secondary.bounding_box()['height'] >= 48
@@ -593,8 +589,10 @@ with sync_playwright() as p:
             studio_picture('new-version-open')
             regen_submit = page.locator('#audio-regeneration-open')
             regen_submit.evaluate("button => button.scrollIntoView({block:'center'})")
+            expect(page.locator('#audio-regeneration-dialog')).to_have_count(0)
+            expect(regen_submit).to_have_attribute('type', 'submit')
+            expect(page.locator('#audio-regeneration-form [name=song_length]')).to_have_value('30')
             regen_submit.click()
-            page.locator('#audio-regeneration-dialog button[type=submit]').click()
             page.wait_for_url('**/progress/*')
             expect(page.locator('#shrang-progress')).to_be_visible()
             ready()
@@ -663,7 +661,8 @@ with sync_playwright() as p:
             page.wait_for_url('**/progress/*')
             expect(page.locator('#shrang-progress')).to_be_visible()
             ready()
-            expect(page.locator('#audio-regeneration-open')).to_have_count(0)
+            expect(page.locator('#audio-regeneration-form #audio-regeneration-open[type=submit]')).to_have_count(1)
+            expect(page.locator('#audio-regeneration-dialog')).to_have_count(0)
             expect(page.get_by_role('link', name='Download reel (MP4)')).to_be_visible()
             reel_card = open_change_card('studio-reel-creation')
             expect(reel_card).to_contain_text('Pick a style or use your own video')
@@ -698,7 +697,13 @@ with sync_playwright() as p:
             expect(page.locator('[data-media-tab]')).to_have_count(0)
             expect(page.get_by_text('REEL · 9:16', exact=True)).to_be_visible()
             expect(page.get_by_role('link', name='Download song (MP3)')).to_be_visible()
-            expect(page.get_by_role('button', name='Share', exact=True)).to_be_visible()
+            # A separate version stays private, including after a reel is made.
+            expect(page.get_by_role('button', name='Share', exact=True)).to_have_count(0)
+            expect(page.locator('[data-copy-player]')).to_have_count(0)
+            with page.expect_download() as download_event:
+                page.locator('[data-download-reel]').click()
+            reel_file = download_event.value
+            assert reel_file.failure() is None and reel_file.path().stat().st_size > 1000
             expect(page.get_by_text('Vertical 9:16', exact=True)).to_be_visible()
             screenshot_dir = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent
             video = page.locator('#studioReelVideo')
@@ -1068,18 +1073,29 @@ with sync_playwright() as p:
                 if key not in ['writer', 'usage']:
                     expect(page.locator('[data-model-panel]:visible')).to_have_count(1)
                     expect(page.locator('[data-model-panel="' + key + '"]')).to_be_visible()
+                if key in ['languages', 'providers', 'limits', 'music']:
+                    expect(page.locator(f'[data-model-panel="{key}"] a[href$="/songs-and-pronunciation"]')).to_be_visible()
             section('limits')
+            page.locator('[data-model-panel=limits] a[href$="/songs-and-pronunciation"]').click()
+            page.locator('#limits summary').click()
             box = page.locator('#word-limit-30')
             original = box.input_value()
-            box.fill('99' if original != '99' else '98')
-            assert page.evaluate("!window.dispatchEvent(new Event('beforeunload', {cancelable:true}))")
-            box.fill(original)
-            assert page.evaluate("window.dispatchEvent(new Event('beforeunload', {cancelable:true}))")
-            page.locator('[data-model-panel=limits] button').click()
-            expect(page.locator('.model-page [role=status]')).to_have_text('Saved ✓')
+            page.locator('#limits button[type=submit]').click()
+            expect(page.locator('.song-settings [role=status]')).to_have_text('Saved')
             expect(box).to_be_visible()
             expect(box).to_have_value(original)
+            visit('/admin/ai')
             section('covers')
+            model = page.locator('[name=cover_model]')
+            original = model.input_value()
+            model.fill('unsaved-test-model')
+            assert page.evaluate("!window.dispatchEvent(new Event('beforeunload', {cancelable:true}))")
+            model.fill(original)
+            assert page.evaluate("window.dispatchEvent(new Event('beforeunload', {cancelable:true}))")
+            page.locator('[data-model-panel=covers] button').click()
+            expect(page.locator('.model-page [role=status]')).to_have_text('Saved ✓')
+            expect(model).to_be_visible()
+            expect(model).to_have_value(original)
             page.locator('[name=cover_model]').fill('invalid')
             page.locator('[data-model-panel=covers] button').click()
             expect(page.locator('.model-page [role=alert]').first).to_be_visible()
@@ -1130,8 +1146,8 @@ with sync_playwright() as p:
                 expect(menu).to_be_hidden()
             expect(nav.locator('.admin-sidebar__section-label')).to_have_text([
                 'Overview', 'People', 'Songs', 'Money', 'AI & Languages', 'Communication', 'Settings'])
-            expect(nav.locator('a')).to_have_count(18)
-            expect(nav.locator('a svg')).to_have_count(18)
+            expect(nav.locator('a')).to_have_count(20)
+            expect(nav.locator('a svg')).to_have_count(20)
             expect(page.locator('.admin-sidebar__logo img')).to_have_attribute('src', '/favicons/shrang-mark-flat.png')
             expect(page.locator('.admin-sidebar__footer a')).to_be_visible()
             expect(page.locator('.admin-sidebar__logout')).to_be_visible()
@@ -1350,8 +1366,17 @@ with sync_playwright() as p:
             section('where-it-runs')
             where = page.locator('#where-it-runs')
             expect(where).to_contain_text('Skipped 0 poems that did not look like Pashto.')
-            save_action(where.get_by_role('button', name='Save', exact=True), '/pashto-pronunciation/settings')
-            expect(where.locator('[data-feedback]')).to_contain_text('Saved')
+            where.locator('a[href$="/songs-and-pronunciation?language=ps"]').click()
+            expect(page.locator('.song-settings select[name=language]')).to_have_value('ps')
+            marks = page.locator('.song-settings form[action$="singer=old&key=marks"] button')
+            initial = marks.get_attribute('aria-pressed')
+            assert initial in ['false', 'true']
+            for expected in ['true' if initial == 'false' else 'false', initial]:
+                marks.click()
+                expect(page.locator('.song-settings [role=status]')).to_have_text('Saved')
+                expect(marks).to_have_attribute('aria-pressed', expected)
+            visit('/admin/pashto-pronunciation')
+            page.evaluate('window.pashtoSameDocument = true')
             section('letter-sounds')
             sounds = page.locator('#letter-sounds')
             def preview():

@@ -41,6 +41,7 @@ def check_song_details(page, languages, output, width, direction):
             expect(editor).to_have_value(samples[code])
             page.screenshot(path=str(output / f'create-lyrics-{width}-{direction}.png'), full_page=True)
         next_step.click()
+        expect(page.locator('[data-step="3"]')).to_be_visible()
         next_step.click()
         next_step.click()
         expect(page.locator('[data-step="5"]')).to_be_visible()
@@ -121,7 +122,7 @@ def check_word_guidance(page, output, width, direction):
     expect(warning).to_be_hidden()
 
     page.locator('[data-step-target="2"]').click()
-    editor.fill('دل ' * 47)
+    editor.fill('\n'.join([' '.join(['دل'] * 8)] * 5 + [' '.join(['دل'] * 7)]))
     expect(fit).to_have_text('47 words · good for a 60-second song')
     page.locator('[data-step-target="5"]').click()
     expect(page.locator('input[name="song_length"][value="180"]')).to_be_checked()
@@ -168,6 +169,10 @@ try:
                     path = url.path
                     if url.hostname == 'fonts.googleapis.com':
                         r.fulfill(status=200, content_type='text/css', body='@font-face { font-family: Vazirmatn; src: url(https://language.test/fonts/reels/Vazirmatn.ttf); font-weight: 100 900; }')
+                        return
+                    if path == '/create/lyrics/language' and r.request.method == 'POST':
+                        language = r.request.post_data_json['language']
+                        r.fulfill(json={'language': language, 'ask': False})
                         return
                     if path == '/create/lyrics' and r.request.method == 'POST':
                         r.fulfill(json={'lyrics': URDU_POEM})
