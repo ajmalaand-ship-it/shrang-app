@@ -1,5 +1,11 @@
 # SHRANG MASTER RECORD
 
+## December 27, 2026 · Session save from 21eb5cae
+
+The owner approved Admin Lyria 4 Pashto Ghazal with and without a recording. The lock covers the selected complete couplets, closing pair, line order, repeats, instrumental breaks, music wording and length calculation. The test uses invented lines and a synthetic tone. The earlier Slow, Fast and Tappa locks stand. No audience setting changed in this review.
+
+The session includes cover and reel picture checks, singer rotation, removal of extra lines from the singing copy, Pashto style choices, song language detection and a per-submission language choice in Create and Studio. The Admin Music library keeps recordings and review data in private storage outside Git. Music preparation runs on demand and has no fixed completion deadline.
+
 ## December 26, 2026 · Studio, songs and artwork
 
 Public song rows appear on Discover and home. Studio uses downloads and public song links. Finished reels stay with their song, and another version creates a separate private song. Eligible Admins can preview changes to consecutive sung lines. Pashto Lyria 4 reads the poem with a backup reader before rotating arrangements.
