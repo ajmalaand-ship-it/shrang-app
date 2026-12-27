@@ -260,16 +260,41 @@ final class SongShape
     ];
 
     /** Index the original words, so pronunciation never changes the fit. */
-    private static function units(array $stanzas): array
+    // Score possible gaps by recurring couplet endings. On a tie keep the
+    // earliest pairs intact. The unpaired line travels with a full pair.
+    private static function oddUnits(array $lines): array
+    {
+        $ends = array_map(static fn ($line) => mb_substr(mb_strtolower(
+            preg_replace('/[^\p{L}\p{N}]/u', '', $line)), -3), $lines);
+        $counts = array_count_values($ends);
+        $score = static fn ($i) => $ends[$i] === '' ? 0 : $counts[$ends[$i]] - 1;
+        $gap = count($lines) - 1;
+        $best = $sum = 0;
+        for ($i = $gap - 2; $i >= 0; $i -= 2) {
+            $sum += $score($i + 2) - $score($i + 1);
+            if ($sum > $best) {
+                $gap = $i;
+                $best = $sum;
+            }
+        }
+        $ids = array_keys($lines);
+        array_splice($ids, $gap, 1);
+        $pairs = array_chunk($ids, 2);
+        if (!$gap) array_unshift($pairs[0], 0);
+        else $pairs[intdiv($gap, 2) - 1][] = $gap;
+        return $pairs;
+    }
+
+    private static function units(array $stanzas, array $lines): array
     {
         $units = [];
         foreach ($stanzas as $group) {
             if (count($group) % 2 === 0) {
                 array_push($units, ...array_chunk($group, 2));
-            } elseif (count($stanzas) > 1) {
-                $units[] = $group;
+            } elseif (count($stanzas) === 1 && count($group) >= 3) {
+                return self::oddUnits($lines);
             } else {
-                array_push($units, ...array_chunk($group, 1));
+                $units[] = $group;
             }
         }
 
@@ -287,7 +312,7 @@ final class SongShape
         }
         // Blank lines are boundaries supplied by the writer. Preserve whole
         // stanzas where possible and finish a stanza already started.
-        $units = count($groups) > 1 && !$strict ? $groups : self::units($groups);
+        $units = count($groups) > 1 && !$strict ? $groups : self::units($groups, $lines);
         foreach ($units as $unit) {
             $next = $used."\n".implode("\n", array_map(fn ($i) => $lines[$i], $unit));
             if ($body && $guide && SongContentRetry::words($next, $language) > $guide
@@ -333,7 +358,7 @@ final class SongShape
         if (!$lines || count($original) !== count($lines)) {
             return ['lyrics'=>$marked, 'sections'=>[]];
         }
-        $units = self::units($groups);
+        $units = self::units($groups, $original);
         $opening = array_shift($units);
         $blocks = $sections = [];
         $add = static function ($tag, $ids) use (&$blocks, &$sections, $lines) {
@@ -416,7 +441,72 @@ final class SongShape
         return $result ? implode("\n", $result) : null;
     }
 
+    /** In the first pass, a break or return may only follow a complete unit. */
+    public static function safeOrder(string $source, array $sections): bool
+    {
+        if (!$sections || self::authored($source)) return true;
+        [$lines, , $groups] = self::socialLines($source);
+        if (count($lines) < 2) return true;
+        $units = count($groups) > 1 ? $groups : self::units($groups, $lines);
+        $ends = [];
+        foreach ($units as $unit) $ends[end($unit) + 1] = true;
+        $seen = 0;
+        foreach ($sections as $section) {
+            if (!preg_match('/^\[[^\]]+\]\s+(\d+(?:,\s*\d+)*)$/', $section, $match)) continue;
+            $ids = array_map('intval', explode(',', $match[1]));
+            if (count($ids) === 1 && str_starts_with($section, '[Chorus]')) return false;
+            foreach ($ids as $id) {
+                if ($id <= $seen) continue;
+                if ($id !== $seen + 1) return false;
+                $seen = $id;
+            }
+            if ($seen && !isset($ends[$seen])) return false;
+        }
+        return true;
+    }
+
+    // Cached plans and exact retries can predate the boundary check. Recover the
+    // marked lines by their saved positions, without a second pronunciation call.
+    public static function guardRequest(string $source, string $lyrics, array $sections): ?array
+    {
+        if (self::safeOrder($source, $sections)) return null;
+        [$sung] = self::socialLines($lyrics);
+        $offset = 0;
+        $fresh = [];
+        foreach ($sections as $section) {
+            if (!preg_match('/^\[[^\]]+\]\s+(\d+(?:,\s*\d+)*)$/', $section, $match)) continue;
+            foreach (explode(',', $match[1]) as $position) {
+                if (!isset($sung[$offset])) return null;
+                $fresh[(int) $position] ??= $sung[$offset];
+                $offset++;
+            }
+        }
+        if (!$fresh || $offset !== count($sung)) return null;
+        ksort($fresh);
+        return ['lyrics' => "[Verse]\n".implode("\n", $fresh), 'sections' => ['[Verse] '.implode(', ', array_keys($fresh))]];
+    }
+
     public static function pashto(string $source, string $marked, string $style, int $seconds, int $guide, array $limits = AdminSettingsService::GHAZAL_LIMITS, ?array $tappa = null): array
+    {
+        $plan = self::plan($source, $marked, $style, $seconds, $guide, $limits, $tappa);
+        if (!self::isTappa($style) && !self::isChaharpareh($style) && !in_array($style, ['slow_ghazal','fast_ghazal','recitation'], true)
+            && !self::safeOrder($source, $plan['sections'])) {
+            return self::straight($source, $marked, $seconds, $guide, 'ps');
+        }
+        return $plan;
+    }
+
+    private static function straight(string $source, string $marked, int $seconds, int $guide, string $language): array
+    {
+        [$lines, , $groups] = self::socialLines($source);
+        [$words] = self::socialLines($marked);
+        if (count($lines) !== count($words)) return ['lyrics' => $marked, 'sections' => []];
+        $ids = $seconds >= 180 ? array_keys($words) : self::fit($lines, $groups, $language, $guide);
+        return ['lyrics' => "[Verse]\n".implode("\n", array_slice($words, 0, count($ids))),
+            'sections' => ['[Verse] '.implode(', ', range(1, count($ids)))]];
+    }
+
+    private static function plan(string $source, string $marked, string $style, int $seconds, int $guide, array $limits = AdminSettingsService::GHAZAL_LIMITS, ?array $tappa = null): array
     {
         $style = self::pashtoStyle($style, $source, $seconds);
         if ($style === 'recitation') {
@@ -485,7 +575,7 @@ final class SongShape
             }
             [$sourceLines] = self::socialLines($source);
             $body = self::fit(count($sourceLines) === count($lines) ? $sourceLines : $lines, $stanzas, 'ps', $guide,
-                $seconds === 60 ? $words($hook) : 0);
+                $seconds === 60 && !(count($stanzas) === 1 && count($lines) % 2) ? $words($hook) : 0);
             $add('Verse', $body);
             if ($seconds === 60 && $words([...$body, ...$hook]) <= $guide) {
                 $add('Refrain', $hook);
@@ -522,7 +612,7 @@ final class SongShape
                 break;
             case 'wedding_song':
             case 'sufi_kalam':
-                foreach (self::stanzaForm($source, $stanzas) ? $stanzas : self::units($stanzas) as $unit) {
+                foreach (self::stanzaForm($source, $stanzas) ? $stanzas : self::units($stanzas, self::socialLines($source)[0]) as $unit) {
                     $add('Verse', $unit);
                     if ($style === 'wedding_song') {
                         $add('Refrain', $hook);
@@ -633,7 +723,7 @@ final class SongShape
         if ($styleKey === 'recitation') {
             $lyrics = SongShape::numberedVerses($lyrics, byStanza: true);
         } elseif (\App\Services\PromptService::usesFreeArrangement($language, $styleKey)) {
-            $lyrics = SongShape::numberedVerses($lyrics);
+            $lyrics = SongShape::numberedVerses($lyrics, source: $sourceLyrics);
         } elseif ($chaharpareh) {
             $social = SongShape::chaharpareh($lyrics, $seconds);
             $lyrics = $social['lyrics'];
@@ -647,13 +737,26 @@ final class SongShape
         return [$lyrics, $social];
     }
 
-    public static function numberedVerses(string $lyrics, bool $byStanza = false): string
+    public static function numberedVerses(string $lyrics, bool $byStanza = false, ?string $source = null): string
     {
         if ($byStanza) {
             [$lines, , $stanzas] = self::socialLines($lyrics);
             $groups = array_map(static fn ($rows) => array_map(static fn ($i) => $lines[$i], $rows), array_values($stanzas));
         } else {
-            $groups = array_chunk(self::poemLines($lyrics), 2);
+            $lines = self::poemLines($lyrics);
+            $groups = array_chunk($lines, 2);
+            if ($source !== null && !self::authored($source)) {
+                [$original, , $stanzas] = self::socialLines($source);
+                if (count($lines) === count($original) && count($lines) >= 3) {
+                    // Free arrangements already run straight through. Move only
+                    // a verse label that cuts a stanza or strands one line.
+                    if (count($stanzas) === 1 && count($lines) % 2) {
+                        $groups = array_map(fn ($ids) => array_intersect_key($lines, array_flip($ids)), self::oddUnits($original));
+                    } elseif (count($stanzas) > 1 && min(array_map('count', $stanzas)) >= 2) {
+                        $groups = array_map(fn ($ids) => array_intersect_key($lines, array_flip($ids)), array_values($stanzas));
+                    }
+                }
+            }
         }
         $sections = [];
         foreach ($groups as $index => $pair) {
@@ -733,6 +836,9 @@ final class SongShape
             $blocks[] = $tag."\n".implode("\n", array_map(static fn ($id) => $lines[$id], $ids));
         }
 
+        if (!$ghazal && !self::safeOrder($source, $sections)) {
+            return self::straight($source, $marked, $seconds, $guide, $language);
+        }
         return ['lyrics' => implode("\n\n", $blocks), 'sections' => $sections];
     }
 

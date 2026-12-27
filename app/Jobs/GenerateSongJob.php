@@ -105,7 +105,7 @@ class GenerateSongJob implements ShouldQueue
             $this->failed(new \RuntimeException('Unavailable'));
             return;
         }
-        $singing = LyricsFormatting::forSinging($original);
+        $singing = LyricsFormatting::forSinging($original, $this->params['style'] ?? '');
         $detector = app(\App\Services\LyricsLanguageDetector::class);
         $readingLanguage = $preview && (!$this->params['owner_pronounce'] || $long || $language === 'fa_ir')
             ? $language : $detector->route($language, $detector->language($singing, $language));

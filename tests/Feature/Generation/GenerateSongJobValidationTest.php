@@ -239,7 +239,7 @@ class GenerateSongJobValidationTest extends TestCase
 
         return [
             'Pashto 30 seconds preserves authored jazm' => ['ps', 'dev_clip_30', 'سْتُونَ سْپِین', "[Chorus]\nسْتُونَ سْپِین"],
-            'Pashto 30 seconds follows authored groups' => ['ps', 'dev_clip_30', $pashto, "[Chorus]\nکَور تېګه، سه\u{200C}\n\n[Verse]\nزی"],
+            'Pashto 30 seconds keeps a two-line couplet together' => ['ps', 'dev_clip_30', $pashto, "[Verse]\nکَور تېګه، سه\u{200C}\nزی"],
             'Pashto 30 seconds still removes tatweel' => ['ps', 'dev_clip_30', 'هـــر و کـــي', "[Chorus]\nهر و کي"],
             'Urdu 30 seconds follows authored stanzas' => ['ur', 'dev_clip_30', $urdu, $taggedUrdu],
             'Urdu romantic 60 seconds follows authored stanzas despite the repeated ending' => ['ur', 'dev_pro_60', $urdu, $taggedUrdu, 'romantic'],
