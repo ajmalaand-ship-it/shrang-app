@@ -62,6 +62,16 @@
 
     $threeMinuteLanguages = app(\App\Services\AdminSettingsService::class)->threeMinuteLanguages();
     $ownerSong = \App\Services\OwnerSongs::enabled(auth()->user());
+    $songControls = app(\App\Services\SongControls::class);
+    $unavailable = [];
+    if (!empty($songControls->values()['length'])) {
+        foreach (\App\Services\LanguageService::GENERATION as $code) {
+            foreach ([30,60,180] as $duration) {
+                if (!$songControls->available($code,$duration,(bool)auth()->user()?->isAdmin())) $unavailable[$code][] = $duration;
+            }
+        }
+    }
+    $fiveLanguages = $ownerSong ? $songControls->fiveLanguages() : [];
     if ($ownerSong) $songLengthCosts = array_fill_keys([30,60,180,300], 0);
     $initialLength = (int) old('song_length', old('pashto_mode') ? array_search(old('pashto_mode'), \App\Services\AI\LyriaModeResolver::SONG_LENGTH_MODES, true) : ($lengthLanguage === 'ps' ? 30 : 60));
     if (! isset($songLengthCosts[$initialLength])) $initialLength = $lengthLanguage === 'ps' ? 30 : 60;
@@ -75,7 +85,7 @@
     $voices = ['no_preference'=>[__('ui.create_choices.any_voice'), __('ui.create_choices.shrang_picks_the_best_fit')], 'male'=>[__('ui.voices.options.male.0'), __('ui.create_choices.a_male_singing_voice')], 'female'=>[__('ui.voices.options.female.0'), __('ui.create_choices.a_female_singing_voice')]];
     $safeOld = fn ($key, $default = '') => is_scalar(old($key, $default)) ? old($key, $default) : $default;
 @endphp
-<div class="create-v2" id="create-v2" @if($ownerSong) data-five="{{ __('music_lab.five') }}" data-five-limit="{{ \App\Services\OwnerSongs::LIMIT }}" @endif @if($newSteps) data-new-steps @endif
+<div class="create-v2" id="create-v2" @if($ownerSong) data-owner-preview @endif @if($fiveLanguages) data-five-languages="{{ implode(',', $fiveLanguages) }}" data-five="{{ __('music_lab.five') }}" data-five-limit="{{ \App\Services\OwnerSongs::LIMIT }}" @endif @if($newSteps) data-new-steps @endif
      data-labels="{{ json_encode([
         'review' => array_replace(__('ui.create_review', [], 'en'), __('ui.create_review')),
         'sound_examples' => $soundExamples,
@@ -101,7 +111,7 @@
      @endif
      data-create-title="{{ __('seo.titles.create_title') }}" data-create-song="{{ __('ui.product.create_song') }}" data-background-music="{{ __('ui.product.background_music') }}"
      data-smart="{{ json_encode(array_replace_recursive(__('ui.create_smart', [], 'en'), __('ui.create_smart')), JSON_THROW_ON_ERROR) }}" data-occasion-words='@json(\App\Services\SongOccasions::WORDS)' data-occasion-directions='@json($occasionDirections)'
-     data-detector='@json($languageDetectorConfig)' data-styles='@json($v2Styles)' data-languages='@json($v2Languages)' data-three-minute-languages='@json($threeMinuteLanguages)' data-language-support='@json($supportLevels)'
+     data-detector='@json($languageDetectorConfig)' data-styles='@json($v2Styles)' data-languages='@json($v2Languages)' data-unavailable='@json($unavailable)' data-three-minute-languages='@json($threeMinuteLanguages)' data-language-support='@json($supportLevels)'
      data-lyrics-timeouts='@json(app(\App\Services\AdminSettingsService::class)->lyricsTimeouts())' data-lyrics-timeout-margin="{{ \App\Services\AdminSettingsService::LYRICS_TIMEOUT_MARGIN }}"
      data-lyrics-url="{{ route('create.lyrics') }}" data-writer-enabled="{{ $lyricsWriterEnabled ? '1' : '0' }}"
      data-lyric-length-rules='@json(\App\Services\SongContentRetry::lengthRules())'
@@ -122,7 +132,7 @@
      data-writer-text="{{ json_encode(array_replace_recursive(__('ui.lyrics_writer', [], 'en'), __('ui.lyrics_writer'), ['retry' => __('ui.progress.retry')]), JSON_THROW_ON_ERROR) }}"
      data-bed-price-template="{{ \App\Services\ArabicCount::label('ui.create_v2.create_bed_for_credits', ['credits'=>'__CREDITS__']) }}" data-pricing-url="{{ route('create.pricing') }}" data-price-changed="{{ __('ui.pricing_live.changed') }}" data-price-unavailable="{{ __('ui.pricing_live.unavailable') }}" data-length-costs='@json($songLengthCosts)' data-error-step="{{ $errorStep }}" data-error-fields='@json($errors->keys())'
      data-old-fields='@json(array_keys(session()->getOldInput() + (isset($prefilledStyle) ? ['style' => $prefilledStyle] : []) + (!empty($prefilledSongLanguage) ? ['language' => $prefilledSongLanguage] : [])))' data-draft-key="shrang.createV2.wizard.{{ auth()->id() }}{{ app()->isLocale('fa-ir') ? '.fa-ir' : '' }}"
-     data-studio-reuse="{{ old('_studio_reuse') ? '1' : '0' }}" data-prefill-step="{{ old('_progress_step', '') }}" data-prefill-mode="{{ old('mode', request('mode') === 'bed' ? 'bed' : (isset($prefilledStyle) ? 'song' : '')) }}" data-exit-url="{{ \App\Services\InterfaceLinks::route('dashboard') }}"
+     @if($studioReturn ?? null) data-return-song @endif data-studio-reuse="{{ old('_studio_reuse') ? '1' : '0' }}" data-prefill-step="{{ old('_progress_step', '') }}" data-prefill-mode="{{ old('mode', request('mode') === 'bed' ? 'bed' : (isset($prefilledStyle) ? 'song' : '')) }}" data-exit-url="{{ \App\Services\InterfaceLinks::route('dashboard') }}"
      data-uses-template="{{ \App\Services\ArabicCount::label('ui.create_v2.uses_balance', ['credits'=>'__CREDITS__', 'balance'=>'__BALANCE__']) }}">
     <style>
         #create-v2-check mark {display:block;white-space:pre-wrap;overflow-wrap:anywhere;text-align:start;padding:.5rem;margin-block:.5rem;max-height:28vh;overflow:auto;border-radius:.4rem;background:#ffe39d;color:#281e09}
@@ -324,7 +334,7 @@
             </section>
             <section class="create-v2__step" data-step="5" aria-labelledby="create-v2-heading-5" hidden>
                 <h2 id="create-v2-heading-5" tabindex="-1">{{ __('ui.create_v2_text_labels.song_length') }}</h2>@unless($ownerSong)<p class="create-v2__subtitle">{{ __('ui.create_v2_text_labels.longer_songs_use_more_credits') }}</p>@endunless
-                <div class="create-v2__mismatch" id="create-v2-couplets" role="alert" hidden data-lengths="{{ json_encode(__('ui.song_studio.lengths') + ($ownerSong ? [300=>__('music_lab.five')] : [])) }}">
+                <div class="create-v2__mismatch" id="create-v2-couplets" role="alert" hidden data-lengths="{{ json_encode(__('ui.song_studio.lengths') + ($fiveLanguages ? [300=>__('music_lab.five')] : [])) }}">
                     <p></p>
                     <div class="create-v2__mismatch-actions">
                         <button type="button" class="sh-btn sh-btn--secondary" data-change-style>{{ __('create_start.check.style') }}</button>
@@ -343,7 +353,7 @@
                 </div>
                 <div id="create-v2-pashto" data-length-support="{{ $lengthSupport }}" data-old-length="{{ $oldLength }}">
                     <div class="create-v2__option-grid">
-                        @foreach([30 => [__('ui.create_lengths.short'), __('ui.create_lengths.short_hint')], 60 => [__('ui.create_lengths.recommended'), __('ui.create_lengths.recommended_hint')], 180 => [__('ui.create_lengths.full_song'), __('ui.create_lengths.full_song_hint')]] + ($ownerSong ? [300 => [__('ui.create_lengths.full_song'), __('song_edit.whole')]] : []) as $seconds => [$tag, $hint])
+                        @foreach([30 => [__('ui.create_lengths.short'), __('ui.create_lengths.short_hint')], 60 => [__('ui.create_lengths.recommended'), __('ui.create_lengths.recommended_hint')], 180 => [__('ui.create_lengths.full_song'), __('ui.create_lengths.full_song_hint')]] + ($fiveLanguages ? [300 => [__('ui.create_lengths.full_song'), __('song_edit.whole')]] : []) as $seconds => [$tag, $hint])
                             @php
                                 $experimentalTag = match ($seconds) {
                                     30 => $tag,
@@ -370,7 +380,9 @@
             <section class="create-v2__step" data-step="6" aria-labelledby="create-v2-heading-6" hidden>
                 <h2 id="create-v2-heading-6" tabindex="-1">{{ __('ui.create_v2_text_labels.ready_to_create') }}</h2><p data-review-fit role="alert" hidden></p><div class="create-v2__review">@foreach(['language','lyrics','style','voice','length'] as $index => $field)
                     @php($label = $stepLabels[$index])<div class="create-v2__review-row"><span>{{ $label }}</span><strong data-review-value="{{ $field }}" @if($field === 'lyrics') dir="auto" @endif @if(in_array($field, ['lyrics', 'style'], true)) data-ph-sensitive @endif></strong><button type="button" class="sh-btn sh-btn--ghost" data-edit-step="{{ $loop->iteration }}" aria-label="{{ __('ui.create_review.edit_'.$field) }}">{{ __('ui.common.edit') }}</button></div>@endforeach</div>
-                @if($ownerSong)
+                @if($ownerSong && !$songControls->feature("button"))
+                    <input type="hidden" name="owner_preview" value="1">
+                @elseif($ownerSong)
                     <input type="hidden" name="pronounce" value="0">
                     <label class="create-v2__review-row sh-song-text" style="display:flex;align-items:center;gap:.75rem;min-height:48px">
                         <span>{{ __('song_edit.pronounce') }}</span>

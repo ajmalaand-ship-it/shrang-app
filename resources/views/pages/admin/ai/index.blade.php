@@ -50,116 +50,14 @@
     </form>
     </section>
     <section data-model-panel="languages" @if($section !== 'languages') hidden @endif>
-    <form method="POST" action="{{ route('admin.ai.update') }}" class="sh-card">
-        <div class="sh-card__body">
-            @csrf
-            <input type="hidden" name="key" value="{{ \App\Services\AdminSettingsService::THREE_MINUTE_LANGUAGES }}">
-            <fieldset>
-                <legend>Languages allowed for 3-minute songs</legend>
+<a class="sh-btn sh-btn--ghost" href="{{ route('admin.song-controls') }}">{{ __('songs.moved') }}</a>
                 @php
-                    $allowed = app(\App\Services\AdminSettingsService::class)->threeMinuteLanguages();
-                    $names = app(\App\Services\LanguageService::class)->generationLanguages();
                     $persianLabels = config('interface.persian_names.en');
                     $persianLabels['fa'] = $persianLabels['fa_af'].' (legacy)';
                 @endphp
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:.5rem">
-                    @foreach(\App\Services\LanguageService::SUPPORTED as $code)
-                        <label><input type="checkbox" name="languages[]" value="{{ $code }}" @checked(in_array($code, $allowed, true))> {{ $persianLabels[$code] ?? $names[$code]['english'] }}</label>
-                    @endforeach
-                </div>
-            </fieldset>
-            <small>{{ __('admin_sections.length_help') }}</small>
-            <button class="sh-btn sh-btn--primary" type="submit">Save languages</button>
-        </div>
-    </form>
-
-    <form method="POST" action="{{ route('admin.ai.update') }}" class="sh-card">
-        <div class="sh-card__body">
-            @csrf
-            <input type="hidden" name="key" value="{{ \App\Services\AdminSettingsService::SONG_LANGUAGE_SUPPORT }}">
-            <h2>Song language support</h2>
-            <p>Sets the length guidance shown when creating a song.</p>
-            @php
-                $supportLevels = app(\App\Services\AdminSettingsService::class)->songLanguageSupport();
-            @endphp
-            @if ($errors->has('support_levels') || $errors->has('support_levels.*'))
-                <p class="sh-notice sh-notice--danger" role="alert">Choose a length recommendation for each language.</p>
-            @endif
-            @foreach ($names as $code => $language)
-                <div class="sh-field">
-                    <label class="sh-label" for="song-language-support-{{ $code }}">{{ $language['english'] }}</label>
-                    <span>30 seconds</span>
-                    <input type="hidden" name="support_levels[{{ $code }}]" value="experimental">
-                    <input type="checkbox" role="switch" id="song-language-support-{{ $code }}"
-                           aria-label="{{ $language['english'] }} — recommend 60 seconds"
-                           name="support_levels[{{ $code }}]" value="supported"
-                           @checked(old('support_levels.'.$code, $supportLevels[$code]) === 'supported')>
-                    <span>60 seconds</span>
-                </div>
-            @endforeach
-            <button class="sh-btn sh-btn--primary" type="submit">Save language support</button>
-        </div>
-    </form>
     </section>
     <section data-model-panel="limits" @if($section !== 'limits') hidden @endif>
-    <form method="POST" action="{{ route('admin.ai.update') }}" class="sh-card">
-        <div class="sh-card__body">
-            @csrf
-            <input type="hidden" name="key" value="{{ \App\Services\AdminSettingsService::LYRIC_WORD_LIMITS }}">
-            <h2>{{ __('ui.create_v2.lyrics_word_limits_title', [], 'en') }}</h2>
-            <small>{{ __('admin_sections.limit_help') }}</small>
-            @php($wordLimits = app(\App\Services\AdminSettingsService::class)->lyricWordLimits())
-            @foreach (__('ui.create_v2.lyrics_word_limits_durations', [], 'en') as $seconds => $label)
-                <div class="sh-field">
-                    <label class="sh-label" for="word-limit-{{ $seconds }}">{{ $label }}</label>
-                    <input class="sh-input" type="number" min="1" step="1" required id="word-limit-{{ $seconds }}"
-                           name="word_limits[{{ $seconds }}]" value="{{ old('word_limits.'.$seconds, $wordLimits[$seconds]) }}">
-                    @error('word_limits.'.$seconds)<p class="sh-notice sh-notice--danger" role="alert">{{ $message }}</p>@enderror
-                </div>
-            @endforeach
-            <small id="ghazal-approved">{{ __('ui.music_style_labels.ghazal_approved') }}</small>
-            @foreach (app(\App\Services\AdminSettingsService::class)->ghazalLimits() as $pace => $limit)
-                <div class="sh-field">
-                    <label class="sh-label" for="ghazal-{{ $pace }}">{{ __('ui.music_style_labels.ps_'.$pace.'_ghazal') }} · {{ __('ui.music_style_labels.ghazal_limit') }}</label>
-                    <input class="sh-input" type="number" min="2" step="1" required id="ghazal-{{ $pace }}" aria-describedby="ghazal-approved"
-                           name="word_limits[{{ $pace }}]" value="{{ old('word_limits.'.$pace, $limit) }}">
-                    @error('word_limits.'.$pace)<p class="sh-notice sh-notice--danger" role="alert">{{ $message }}</p>@enderror
-                </div>
-            @endforeach
-            @php($tappa = app(\App\Services\AdminSettingsService::class)->tappaSettings())
-            <h3>{{ __('ui.music_style_labels.tappa_limits') }}</h3>
-            <small id="tappa-approved">{{ __('ui.music_style_labels.tappa_approved') }}</small>
-            @foreach (['tappa' => 180, 'modern_tappa' => 180, 'tappa_60' => 60, 'tappa_30' => 30] as $key => $duration)
-                <div class="sh-field">
-                    <label class="sh-label" for="limit-{{ $key }}">
-                        @if($duration === 180){{ __('ui.music_style_labels.ps_'.$key) }} · @endif
-                        {{ __('ui.create_v2.lyrics_word_limits_durations')[$duration] }}
-                    </label>
-                    <input class="sh-input" type="number" min="1" step="1" required id="limit-{{ $key }}" aria-describedby="tappa-approved"
-                           name="word_limits[{{ $key }}]" value="{{ old('word_limits.'.$key, $tappa[$key]) }}">
-                    @error('word_limits.'.$key)<p class="sh-notice sh-notice--danger" role="alert">{{ $message }}</p>@enderror
-                </div>
-            @endforeach
-            <input type="hidden" name="word_limits[tappa_call]" value="0">
-            <label class="sh-label">
-                <input type="checkbox" aria-describedby="tappa-approved" name="word_limits[tappa_call]" value="1" @checked(old('word_limits.tappa_call', $tappa['tappa_call']))>
-                {{ __('ui.music_style_labels.tappa_call') }}
-            </label>
-            <h3>{{ __('ui.music_style_labels.chaharpareh_limits') }}</h3>
-            <small id="chaharpareh-closing">{{ __('ui.music_style_labels.chaharpareh_closing') }}</small>
-            @foreach (app(\App\Services\AdminSettingsService::class)->chaharparehLimits() as $key => $limit)
-                @php($duration = (int) substr($key, strlen('chaharpareh_')))
-                <div class="sh-field">
-                    <label class="sh-label" for="limit-{{ $key }}">{{ __('ui.create_v2.lyrics_word_limits_durations')[$duration] }}</label>
-                    <input class="sh-input" type="number" min="{{ $duration === 180 ? 2 : 1 }}" step="1" required id="limit-{{ $key }}"
-                           aria-describedby="chaharpareh-closing" name="word_limits[{{ $key }}]" value="{{ old('word_limits.'.$key, $limit) }}">
-                    @error('word_limits.'.$key)<p class="sh-notice sh-notice--danger" role="alert">{{ $message }}</p>@enderror
-                </div>
-            @endforeach
-            @error('word_limits')<p class="sh-notice sh-notice--danger" role="alert">{{ $message }}</p>@enderror
-            <button class="sh-btn sh-btn--primary" type="submit">{{ __('ui.create_v2.lyrics_word_limits_save', [], 'en') }}</button>
-        </div>
-    </form>
+<a class="sh-btn sh-btn--ghost" href="{{ route('admin.song-controls') }}">{{ __('songs.moved') }}</a>
     </section>
     <section data-model-panel="writing" @if($section !== 'writing') hidden @endif>
     <div class="sh-card" style="margin-bottom:1.5rem;">
@@ -189,42 +87,7 @@
     </div>
     </section>
     <section data-model-panel="music" @if($section !== 'music') hidden @endif>
-    @foreach([\App\Services\OwnerSongs::CREATE, \App\Services\OwnerSongs::FIX] as $key)
-    <form method="POST" action="{{ route('admin.ai.update') }}" class="sh-card">
-        @csrf
-        <input type="hidden" name="key" value="{{ $key }}">
-        <div class="sh-card__body">
-            <label for="{{ $key }}" class="sh-label">{{ __('song_edit.'.$key) }}</label>
-            <select id="{{ $key }}" class="sh-input" name="value">
-                @foreach (['off'=>'pop.off', 'admins'=>'steps.admins', 'everyone'=>'steps.everyone'] as $value=>$label)
-                    <option value="{{ $value }}" @disabled($value === 'everyone') @selected($value === (\App\Services\OwnerSongs::enabled(auth()->user(),$key) ? 'admins' : 'off'))>{{ __($label) }}</option>
-                @endforeach
-            </select>
-            <button class="sh-btn sh-btn--primary" type="submit">{{ __('pop.save') }}</button>
-        </div>
-    </form>
-    @endforeach
-    <form method="POST" action="{{ route('admin.ai.update') }}" class="sh-card">
-        @csrf
-        <input type="hidden" name="key" value="pashto_lyria_four">
-        <div class="sh-card__body">
-            <label for="pashto-four" class="sh-label">{{ __('pop.setting') }}</label>
-            <select id="pashto-four" class="sh-input" name="value">
-                @foreach (['off'=>'pop.off', 'admins'=>'steps.admins', 'everyone'=>'steps.everyone'] as $value=>$label)
-                    <option value="{{ $value }}" @selected($pashtoFour === $value)>{{ __($label) }}</option>
-                @endforeach
-            </select>
-            <button class="sh-btn sh-btn--primary" type="submit">{{ __('pop.save') }}</button>
-        </div>
-    </form>
-    <div class="sh-card" style="margin-bottom:1.5rem;">
-        <div class="sh-card__body">
-            <p style="margin:0;">
-                <strong>Note:</strong> Vertex Lyria 3 Pro generates full multilingual songs with vocals (up to ~3 min) — currently in Google preview, not guaranteed for production. Developer API modes also work and have their own quota. Vertex Lyria 002 is an English-only short test mode.
-            </p>
-            <p class="sh-text" style="margin:0.75rem 0 0;">Changing a mode can affect the provider generation path, output duration, and quota/cost behavior.</p>
-        </div>
-    </div>
+<a class="sh-btn sh-btn--ghost" href="{{ route('admin.song-controls') }}">{{ __('songs.moved') }}</a>
     <div class="sh-card">
         <div class="sh-card__body">
             <table class="admin-page__table">
@@ -232,49 +95,6 @@
                     <tr><th>Setting</th><th>Value</th><th></th></tr>
                 </thead>
                 <tbody>
-                    <tr>
-                        <td>Song music mode<small>{{ __('admin_sections.song_mode') }}</small></td>
-                        <td>
-                            <form method="POST" action="{{ route('admin.ai.update') }}" style="display:flex;gap:0.5rem;"
-                                  onsubmit="return !!window.ShrangDialog && confirmChangedAiMode(this);">
-                                @csrf
-                                <input type="hidden" name="key" value="lyria_song_mode">
-                                <select name="value" class="sh-input" data-original="{{ $songMode }}" style="max-width:260px;">
-                                    <option value="dev_clip_30" @selected($songMode === 'dev_clip_30')>Developer Lyria Clip — 30s</option>
-                                    <option value="dev_pro_60" @selected($songMode === 'dev_pro_60')>Developer Lyria Pro — about 60s</option>
-                                    <option value="dev_pro_180" @selected($songMode === 'dev_pro_180')>Developer Lyria Pro — up to 3 min</option>
-                                    <option value="vertex_002_30" @selected($songMode === 'vertex_002_30')>Vertex Lyria 002 — 30s test mode</option>
-                                    <option value="vertex_lyria3_pro" @selected($songMode === 'vertex_lyria3_pro')>Vertex Lyria 3 Pro — full song, vocals (preview)</option>
-                                </select>
-                                <button type="submit" class="sh-btn sh-btn--sm sh-btn--primary">Save</button>
-                            </form>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td id="short-song-intro-label">Intro before vocals<small>{{ __('admin_sections.intro') }}</small></td>
-                        <td>
-                            <form method="POST" action="{{ route('admin.ai.update') }}" aria-labelledby="short-song-intro-label" style="display:flex;flex-wrap:wrap;align-items:center;gap:1rem;">
-                                @csrf
-                                <input type="hidden" name="key" value="short_song_intro">
-                                @foreach ($shortIntroLengths as $seconds => $enabled)
-                                    <label>
-                                        <input type="hidden" name="lengths[{{ $seconds }}]" value="0">
-                                        <input type="checkbox" role="switch" name="lengths[{{ $seconds }}]" value="1" @checked(old("lengths.$seconds", $enabled))>
-                                        {{ $seconds }} seconds
-                                    </label>
-                                @endforeach
-                                <label for="short-song-intro-seconds">Intro seconds
-                                    <input type="number" class="sh-input" id="short-song-intro-seconds" name="intro_seconds"
-                                        value="{{ old('intro_seconds', $shortIntroSeconds) }}" min="4" max="6" step="1" required style="width:5rem;"
-                                        @if(session('short_intro_error')) aria-describedby="short-song-intro-error" @endif>
-                                </label>
-                                <button type="submit" class="sh-btn sh-btn--sm sh-btn--primary">Save</button>
-                            </form>
-                            @if(session('short_intro_error'))
-                                <p class="sh-notice sh-notice--danger" id="short-song-intro-error" role="alert">{{ session('short_intro_error') }}</p>
-                            @endif
-                        </td>
-                    </tr>
                     <tr>
                         <td>Background music mode<small>{{ __('admin_sections.bed_mode') }}</small></td>
                         <td>
@@ -297,39 +117,9 @@
             </table>
         </div>
     </div>
-    <form method="POST" action="{{ route('admin.ai.update') }}" class="sh-card">
-        <div class="sh-card__body">
-            @csrf
-            <input type="hidden" name="key" value="music_provider_preferences">
-            <h3>{{ __('admin_sections.music_preferences') }}</h3>
-            <p>{{ __('admin_sections.trial_only') }}</p>
-            @foreach(\App\Services\LanguageService::SUPPORTED as $code)
-                <fieldset style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:8px">
-                    <legend>{{ $persianLabels[$code] ?? $names[$code]['english'] }}</legend>
-                    @foreach(['main' => ['lyria','elevenlabs'], 'backup' => ['off','lyria','elevenlabs'], 'long' => ['off','elevenlabs']] as $role => $choices)
-                        <label class="sh-label">{{ __('admin_sections.music_'.$role) }}
-                            <select class="sh-input" name="providers[{{ $code }}][{{ $role }}]">
-                                @foreach($choices as $choice)
-                                    <option value="{{ $choice }}" @selected(old("providers.$code.$role", $musicPreferences[$code][$role] ?? $choices[0]) === $choice)>
-                                        {{ match ($choice) { 'lyria' => 'Lyria', 'elevenlabs' => 'ElevenLabs', default => __('admin_sections.provider_off') } }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </label>
-                    @endforeach
-                </fieldset>
-            @endforeach
-            <button class="sh-btn sh-btn--primary">{{ __('admin_sections.save_providers') }}</button>
-        </div>
-    </form>
     </section>
     <section data-model-panel="providers" @if($section !== 'providers') hidden @endif>
-        <p>{{ __('admin_sections.providers_help') }}</p>
-        <div class="showcase-actions" data-design-nav>
-            @foreach(['pashto', 'dari'] as $language)
-                <a class="sh-btn sh-btn--ghost" href="{{ route('admin.'.$language.'-pronunciation.index') }}#marking">{{ __('admin_nav.'.$language) }}</a>
-            @endforeach
-        </div>
+<a class="sh-btn sh-btn--ghost" href="{{ route('admin.song-controls') }}">{{ __('songs.moved') }}</a>
     </section>
 </div>
 </x-admin.model-page>

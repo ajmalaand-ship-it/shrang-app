@@ -47,6 +47,30 @@ final class SingerRules
         return $controls;
     }
 
+    public static function withHelp(array $controls, string $language, array $mix): array
+    {
+        // Work on the rendering copy only. Keep the shared table and each singer's flags.
+        $controls['help'] = $mix;
+        $controls['sound_rows'] = array_values(array_filter(SingingLetters::rows($controls, $language),
+            static fn ($row) => $mix[$row['position'] === 'end' || $row['action'] === 'silent' ? 'endings' : 'letters']));
+        $disabled = [];
+        if (!$mix['letters']) {
+            $disabled = ['clusters','onset','alif','deep','aynMarks','prefix','readings','phrases','zer-before-e','spoken-cluster','spoken-initial'];
+        }
+        if (!$mix['endings']) {
+            array_push($disabled, 'silent', 'final-vowel-jazm', 'final-zwarakai', 'spoken-ending');
+        }
+        foreach ($disabled as $key) {
+            $controls['safety'][$key] = false;
+            $controls['deleted'][$key] = true;
+            if (isset($controls['rules'][$key])) {
+                $controls['rules'][$key]['enabled'] = false;
+            }
+        }
+
+        return $controls;
+    }
+
     public static function changes(array $old, array $new): array
     {
         // Match rows by their stable rule fields when adding or removing a card.

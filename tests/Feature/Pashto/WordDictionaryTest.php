@@ -1061,8 +1061,10 @@ final class WordDictionaryTest extends TestCase
         $rules = route('admin.pashto-pronunciation.rules.save');
         $check = route('admin.pashto-pronunciation.preview');
 
-        $this->post($settings, ['lengths' => [30 => '0', 60 => '1', 180 => '1'], 'letters' => 'eastern'])->assertRedirect($page.'#where-it-runs');
-        $this->get($page)->assertSeeInOrder(['pashto-message-where-it-runs', 'Saved song lengths and way of singing.']);
+        $songs = route('admin.song-controls', ['language'=>'ps']);
+        $this->post($settings, ['from_songs'=>'ps', 'lengths' => [30 => '0', 60 => '1', 180 => '1'], 'letters' => 'eastern'])->assertRedirect($songs);
+        $this->get($songs)->assertOk()->assertSeeInOrder(['role="status"', __('songs.saved'), 'name="letters"'], false);
+        self::assertSame('eastern', app(AdminSettingsService::class)->pashtoControls()['letters']);
         $this->post($sounds, ['action' => 'reset'])->assertRedirect($page.'#letter-sounds');
         $this->get($page)->assertSeeInOrder(['pashto-message-letter-sounds', 'Saved default letter sounds.']);
         $this->saveSounds(SingingLetters::DEFAULTS)->assertRedirect($page.'#letter-sounds');

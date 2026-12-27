@@ -37,7 +37,13 @@ final class SingingPipeline
         $dictionary = $dari ? new WordDictionary($language) : $this->dictionary;
         $saved = $this->settings->pashtoControls($language);
         $controls = SingerRules::controls($saved, $language, $four);
-        $paired = $compare || ($four && !$dari && !empty($context['generation_job_id']));
+        $mix = !$compare && !$offline && (!empty($context['generation_job_id']) || !empty($context['song_preview']))
+            ? app(\App\Services\SongControls::class)->profile($language, $four) : null;
+        if ($mix !== null) {
+            $controls = SingerRules::withHelp($controls, $language, $mix);
+            $mark = $mark && $mix['marks'];
+        }
+        $paired = $compare || ($mix === null && $four && !$dari && !empty($context['generation_job_id']));
         $other = $paired ? SingerRules::controls($saved, $language, !$four) : null;
         $safety = PronunciationRules::switches($controls, $language);
         $extra = PronunciationRules::extra($controls, $language);
@@ -60,15 +66,18 @@ final class SingingPipeline
         }
         $meanings = new TwoMeanings($dictionary);
         $choices = [];
-        try {
-            if (!$dari) {
-                $clean = $dictionary->preserveReadings($tappa['input'] ?? $original, $clean, $safety);
+        $entries = [];
+        if ($mix['dictionary'] ?? true) {
+            try {
+                if (!$dari) {
+                    $clean = $dictionary->preserveReadings($tappa['input'] ?? $original, $clean, $safety);
+                }
+                $entries = $dictionary->lookup($clean);
+                $choices = $meanings->matching($clean);
+            } catch (\Illuminate\Database\QueryException $error) {
+                $entries = [];
+                $issues[] = 'Dictionary and Sing it as unavailable: database error '.$error->getCode();
             }
-            $entries = $dictionary->lookup($clean);
-            $choices = $meanings->matching($clean);
-        } catch (\Illuminate\Database\QueryException $error) {
-            $entries = [];
-            $issues[] = 'Dictionary and Sing it as unavailable: database error '.$error->getCode();
         }
         $offline?->record('Clean', $original, $clean);
         foreach ($entries as &$entry) {
@@ -123,7 +132,7 @@ final class SingingPipeline
             $harakat = $meanings->apply($harakat, $choices, $marking['two_meanings']);
         }
         try {
-            $withDictionary = $dictionary->apply($harakat, $entries, $clean);
+            $withDictionary = ($mix['dictionary'] ?? true) ? $dictionary->apply($harakat, $entries, $clean) : $harakat;
         } catch (\Throwable $error) {
             $issues[] = 'Dictionary application failed: '.class_basename($error);
             $withDictionary = $harakat;
@@ -145,7 +154,7 @@ final class SingingPipeline
                 $letterText = SingingLetters::spoken($safety['tatweel'] ? Clean::withoutTatweel($protected) : $protected, $entries, $controls['spoken_heh'], $controls, $offline, $swapCount, $spoken);
             } catch (\Throwable $error) {
                 $issues[] = 'Pashto letter rules failed: '.class_basename($error);
-                $letterText = SingingLetters::apply($protected, $controls['letters']);
+                $letterText = $mix ? $protected : SingingLetters::apply($protected, $controls['letters']);
             }
             $swapCount += max(0, substr_count($protected, 'ع') - substr_count($letterText, 'ع'));
             $letterText = $readings->finish($final->restore($letterText));
@@ -218,7 +227,7 @@ final class SingingPipeline
                 $lyrics = DariSungSpelling::render($lyrics, $controls, $offline, $swapCount);
             } catch (\Throwable $error) {
                 $issues[] = 'Dari letter rules failed: '.class_basename($error);
-                $lyrics = strtr($lyrics, DariSungSpelling::LETTERS);
+                $lyrics = $mix ? $lyrics : strtr($lyrics, DariSungSpelling::LETTERS);
             }
             $lyrics = $readings->finish($final->restore($lyrics));
         }

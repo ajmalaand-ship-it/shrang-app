@@ -24,6 +24,11 @@ final class Prompt
         'patriotic' => ['Steady strong drum and rubab; measured marching tempo. Proud full singing expands to group refrains where the voice choice permits.', 'Finish firmly.'],
     ];
 
+    public static function backing(string $style): string
+    {
+        return $style === 'sufi_kalam' ? '' : (self::ARRANGEMENTS[$style][0] ?? '');
+    }
+
     public const POP_FOUR = 'Polished modern Pashto pop song, about 100 BPM, in A minor. Warm, expressive lead vocal, close and clear at the front of the mix, with soft harmonies in the chorus. Tight kick and snare, round bass guitar, clean electric guitar and soft pads. Short rubab phrases only between sung lines. Sparse, intimate verses and a wide, full chorus. Modern studio production, clean and balanced radio-ready mix, crisp highs.';
 
     public static function modernDirection(string $form): string

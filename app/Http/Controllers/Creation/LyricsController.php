@@ -23,10 +23,13 @@ final class LyricsController extends Controller
             'topic' => ['required', 'string', \App\Services\LyricsCharacterCount::limit(app(\App\Services\AdminSettingsService::class)->lyricsTopicMaxChars()), function ($attribute, $value, $fail) { if (trim($value) === '') $fail(__('ui.writer_validation.describe_song')); }],
             'language' => ['required', Rule::in(LanguageService::SUPPORTED)],
             'occasion' => ['nullable', Rule::in(['auto', 'none', ...array_keys(\App\Services\SongOccasions::WORDS)])],
-            'song_length' => ['required', 'integer', Rule::in(\App\Services\OwnerSongs::enabled($request->user()) ? [30, 60, 180, 300] : [30, 60, 180])],
+            'song_length' => ['required', 'integer', Rule::in(\App\Services\OwnerSongs::enabled($request->user()) && in_array($request->input('language'), app(\App\Services\SongControls::class)->fiveLanguages(), true) ? [30, 60, 180, 300] : [30, 60, 180])],
             'style' => ['nullable', 'string', Rule::in(array_keys($styles))],
             'creative_direction' => ['nullable', 'string', 'max:500'],
         ]);
+        if (!app(\App\Services\SongControls::class)->available($input['language'], (int)$input['song_length'], $request->user()->isAdmin())) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['song_length'=>__('ui.create_v2.option_unavailable')]);
+        }
         if ((int) $input['song_length'] === 180 && ! app(\App\Services\AdminSettingsService::class)->threeMinuteAllowed($input['language'])) {
             throw \Illuminate\Validation\ValidationException::withMessages(['song_length' => __('ui.studio_text_labels.three_minute_songs_are_unavailable_for_this')]);
         }

@@ -122,7 +122,7 @@ final class WelcomeLanguagePolishTest extends TestCase
 
         $this->assertSongLengthGuidance('ur', 'experimental', 'Short song', 'A little more room for your words.');
         $this->assertSongLengthGuidance('en', 'supported', 'Recommended', 'A little more room for your words.');
-        $this->get(route('admin.ai.index'))->assertOk()->assertSeeText('Song language support')->assertSee('name="support_levels[ur]"', false);
+        $this->get(route('admin.song-controls'))->assertOk()->assertSeeText('Song language support')->assertSee('name="support_levels[ur]"', false);
 
         $levels['ur'] = 'supported';
         $this->post(route('admin.ai.update'), [
@@ -142,7 +142,7 @@ final class WelcomeLanguagePolishTest extends TestCase
         $this->actingAs($admin);
         $settings = app(AdminSettingsService::class);
         $this->assertSame([30 => 30, 60 => 50, 180 => 150], $settings->lyricWordLimits());
-        $this->get(route('admin.ai.index'))->assertOk()->assertSeeText('Words that fit')
+        $this->get(route('admin.song-controls'))->assertOk()->assertSeeText('Words that fit')
             ->assertSeeText('Approved settings: Slow 3, Fast 4')
             ->assertSee('<small id="tappa-approved">Approved settings</small>', false);
 
@@ -165,7 +165,7 @@ final class WelcomeLanguagePolishTest extends TestCase
         self::assertSame(AdminSettingsService::TAPPA_DEFAULTS, $settings->tappaSettings());
         $request['word_limits'] += ['tappa' => 5, 'modern_tappa' => 6, 'tappa_60' => 2, 'tappa_30' => 1, 'tappa_call' => 0];
         $this->post(route('admin.ai.update'), $request)->assertSessionHasNoErrors();
-        $this->get(route('admin.ai.index', ['section' => 'limits']))->assertOk()->assertSeeText('Tappa middle call');
+        $this->get(route('admin.song-controls'))->assertOk()->assertSeeText('Tappa middle call');
         self::assertSame(['tappa' => 5, 'modern_tappa' => 6, 'tappa_60' => 2, 'tappa_30' => 1, 'tappa_call' => 0], $settings->tappaSettings());
         $this->get(route('create'))->assertSee("data-tappa-limits='".json_encode($settings->tappaSettings())."'", false);
         $request['word_limits']['tappa_60'] = 0;

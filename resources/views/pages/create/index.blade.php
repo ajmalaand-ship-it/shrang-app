@@ -3,6 +3,13 @@
 
 @section('content')
 @php
+    $studioReturn = session('studio_source') ? \App\Services\InterfaceLinks::route('studio.show', session('studio_source')) : null;
+@endphp
+@if($studioReturn)
+    @include('pages.studio.partials.actions-assets')
+    <a href="{{ $studioReturn }}" data-song-back data-reuse-back class="song-back">@include('pages.studio.partials.icon', ['icon' => 'back']) <span>{{ __('workspace.back') }}</span></a>
+@endif
+@php
     $soundExamples = [];
     foreach ([
         'ps' => ['rubab', 'tappa'],

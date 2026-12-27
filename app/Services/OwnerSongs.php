@@ -15,7 +15,9 @@ final class OwnerSongs
 
     public static function enabled(?User $user, string $key = self::CREATE): bool
     {
-        return $user?->is_active && $user->isAdmin() && app(AdminSettingsService::class)->get($key, 'admins') === 'admins';
+        return $user?->is_active && $user->isAdmin() && ($key === self::CREATE
+            ? (app(SongControls::class)->feature('five') || app(SongControls::class)->feature('button'))
+            : app(AdminSettingsService::class)->get($key, 'admins') === 'admins');
     }
 
     // A five-minute song takes a prefix of complete stanzas, never a partial last stanza.
@@ -33,18 +35,19 @@ final class OwnerSongs
         return $offset === strlen($text) ? $text : rtrim(substr($text, 0, $offset));
     }
 
-    public static function readings(string $text, string $language, bool $on, string $userId, int $seconds): string
+    public static function readings(string $text, string $language, bool $on, string $userId, int $seconds, bool $four = true): string
     {
-        if (!$on || !in_array($language, ['ps','fa_af','fa_ir'], true)) {
+        $mix = app(SongControls::class)->profile($language, $four);
+        if (!$on || ($mix !== null && !array_filter($mix)) || !in_array($language, ['ps','fa_af','fa_ir'], true)) {
             return $text;
         }
-        $context = ['user_id' => $userId, 'lab' => true];
+        $context = ['user_id' => $userId, 'lab' => true, 'song_preview' => true];
         if ($language === 'fa_ir') {
             $marking = app(Harakat::class)->tehran($text, $context);
             $words = $marking['text'];
         } else {
             $result = app(SingingPipeline::class)->prepare($text, min($seconds, 180), '', null, $context,
-                language: $language, four: true, socialGuide: app(AdminSettingsService::class)->lyricWordLimits()[min($seconds,180)] ?? 0);
+                language: $language, four: $four, socialGuide: app(AdminSettingsService::class)->lyricWordLimits()[min($seconds,180)] ?? 0);
             $words = $result['sung_lines'];
             $marking = $result['marking'];
         }

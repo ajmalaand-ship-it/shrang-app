@@ -16,6 +16,7 @@
             'packages' => 'packages.index',
         ],
         'ai_languages' => [
+            'song-controls' => 'song-controls',
             'models' => 'ai.index',
             'music_lab' => 'music-lab.index',
             'languages' => 'interface-languages',
@@ -84,8 +85,8 @@
                         @endphp
                         <a href="{{ route('admin.'.$target) }}" class="admin-sidebar__link {{ $active ? 'active' : '' }}"
                            @if($active) aria-current="page" @endif>
-                            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="{{ $icons[$key] }}"/></svg>
-                            {{ __('admin_nav.'.$key) }}
+                            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="{{ $icons[$key === 'song-controls' ? 'songs' : $key] }}"/></svg>
+                            {{ $key === 'song-controls' ? __('songs.title') : __('admin_nav.'.$key) }}
                             @if($key === 'messages' && $newSupportCount)
                                 <span class="sh-badge">{{ __('admin_nav.new', ['count' => $newSupportCount]) }}</span>
                             @endif

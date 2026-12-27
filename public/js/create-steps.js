@@ -290,6 +290,7 @@ window.createSteps = function (root, api) {
         page = target;
         edit = editing;
         const state = {createScreen:target, editing, track:kind};
+        if (root.hasAttribute('data-return-song') && replace && history.state?.songScreen) state.songScreen = true;
         history[replace ? 'replaceState' : 'pushState'](state,'');
         paint();
     }
@@ -512,7 +513,7 @@ window.createSteps = function (root, api) {
             if (!words && target !== 'start' && !['language','words'].includes(target)) words = api.tab;
             if (target !== 'start' && !path().includes(target)) target = path()[0];
             if (fresh) api.start();
-            if (!history.state?.createScreen && target !== 'start') {
+            if (!root.hasAttribute('data-return-song') && !history.state?.createScreen && target !== 'start') {
                 history.replaceState({createScreen:'start',track:kind},'');
                 for (const key of path().slice(0,path().indexOf(target))) history.pushState({createScreen:key,track:kind},'');
                 history.pushState({},'');

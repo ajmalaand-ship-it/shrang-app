@@ -38,9 +38,11 @@ final class StableMusicPromptBaselineTest extends TestCase
     {
         $owner = $this->prepareFixtureOwner();
         // The saved production sound rows, pinned without free-form notes. Harakat replies below are fixed.
-        $this->get(route('admin.ai.index'))->assertOk()->assertSeeText('Intro before vocals')
-            ->assertSee(route('admin.pashto-pronunciation.index').'#marking')
-            ->assertSee(route('admin.dari-pronunciation.index').'#marking');
+        $this->get(route('admin.ai.index'))->assertOk()->assertSeeText('Moved to Songs and pronunciation')->assertDontSee('intro_seconds');
+        foreach (['ps'=>'pashto','fa_af'=>'dari'] as $language=>$slug) {
+            $this->get(route('admin.song-controls', compact('language')))->assertOk()->assertSeeText('Music before the voice')
+                ->assertSee(route('admin.'.$slug.'-pronunciation.index').'#marking');
+        }
         $settings = app(AdminSettingsService::class);
         // Pin the original 30-second rollback path. Member tests cover the new enabled default.
         $settings->updatePashtoPronunciation($owner->id, fn () => ['lengths' => [30 => false]]);
@@ -50,12 +52,8 @@ final class StableMusicPromptBaselineTest extends TestCase
         self::assertFalse($settings->pashtoControls()['rules'][PronunciationRules::ZWARAKAI]['enabled']);
         self::assertSame(5, $settings->shortIntroSeconds());
         if ($disabled !== null || $introSeconds !== 5) {
-            $this->post(route('admin.ai.update'), [
-                'key' => AdminSettingsService::SHORT_SONG_INTRO,
-                'lengths' => [30 => $disabled === 30 ? '0' : '1', 60 => $disabled === 60 ? '0' : '1'],
-                'intro_seconds' => $introSeconds,
-            ])->assertSessionHasNoErrors()->assertRedirect(route('admin.ai.index'))
-                ->assertSessionHas('success', 'Intro settings saved.');
+            // Historical stored preferences must never change the locked payload.
+            $settings->saveShortIntroLengths([30=>$disabled !== 30,60=>$disabled !== 60],$owner->id,$introSeconds);
             self::assertSame($introSeconds, $settings->shortIntroSeconds());
 
             self::assertSame([30 => $disabled !== 30, 60 => $disabled !== 60], $settings->shortIntroLengths());
@@ -704,15 +702,11 @@ final class StableMusicPromptBaselineTest extends TestCase
         self::assertSame([30 => false, 60 => true], $settings->shortIntroLengths());
         self::assertSame(5, $settings->shortIntroSeconds());
 
-        foreach ([3, 7] as $invalid) {
-            $this->from(route('admin.ai.index'))->post(route('admin.ai.update'), [
-                'key' => AdminSettingsService::SHORT_SONG_INTRO,
-                'lengths' => [30 => '1', 60 => '0'],
-                'intro_seconds' => $invalid,
-            ])->assertRedirect(route('admin.ai.index'))->assertSessionHasErrors([
-                'intro_seconds' => 'Intro seconds must be between 4 and 6.',
-            ]);
-            $this->get(route('admin.ai.index'))->assertOk()->assertSeeText('Intro seconds must be between 4 and 6.');
+        foreach ([-1,16,'2.5'] as $invalid) {
+            $this->from(route('admin.song-controls'))->post(route('admin.song-controls.update'), [
+                'language'=>'ps', 'key'=>'intro.30','value'=>(string)$invalid,
+            ])->assertRedirect(route('admin.song-controls'))->assertSessionHasErrors('value');
+            self::assertNull(app(\App\Services\SongControls::class)->intro(30));
             self::assertSame([30 => false, 60 => true], $settings->shortIntroLengths());
             self::assertSame(5, $settings->shortIntroSeconds());
         }
@@ -1417,7 +1411,7 @@ final class StableMusicPromptBaselineTest extends TestCase
         $payload = ['key'=>'pashto_lyria_four'];
         $this->actingAs($member)->post($url, $payload+['value'=>'everyone'])->assertForbidden();
         $this->actingAs($owner)->postJson($url, $payload+['value'=>'invalid'])->assertUnprocessable();
-        $this->get(route('admin.ai.index'))->assertOk()->assertSee('Pashto songs with Lyria 4');
+        $this->get(route('admin.song-controls'))->assertOk()->assertSee('New singer (Lyria 4)')->assertSee('key=audience');
         $source = "په انګړ کې ګلونه خاندي\nد ونو پاڼې راته خاندي\n\nزما د کلي لارې روښانه دي\nد پسرلي شپې څومره ښکلې دي";
         foreach ([
             ['off',$owner,180,'lyria-3.5'], ['admins',$member,60,'lyria-3.5'],
@@ -1442,11 +1436,11 @@ final class StableMusicPromptBaselineTest extends TestCase
 
     public static function fourResponses(): array
     {
-        return [[200],[503],[404],[408],[429],[0],[503,true]];
+        return [[200],[503],[404],[408],[429],[0],[503,true],[503,false,true]];
     }
 
     #[DataProvider('fourResponses')]
-    public function test_four_delivery_and_technical_fallback(int $status, bool $different = false): void
+    public function test_four_delivery_and_technical_fallback(int $status, bool $different = false, bool $custom = false): void
     {
         $owner = $this->prepareFixtureOwner();
         app(AdminSettingsService::class)->setPashtoFour('admins', $owner->id);
@@ -1472,7 +1466,14 @@ final class StableMusicPromptBaselineTest extends TestCase
                 return Http::response($status === 200 ? $output : ['error' => ['code' => $status]], $status);
             },
         ]);
-        if ($different) {
+        if ($custom) {
+            $controls = app(\App\Services\SongControls::class);
+            $controls->save('mix.ps.four', array_fill_keys($controls::PARTS, false), $controls->defaults('ps',true), $owner->id);
+            $controls->save('mix.ps.old', ['marks'=>false,'dictionary'=>true,'letters'=>false,'endings'=>false], $controls->defaults('ps',false), $owner->id);
+            $controls->save('intro.60', 0, null, $owner->id);
+            app(\App\Services\Pashto\WordDictionary::class)->save('کتاب', 'کِتاب');
+            $worker = $this->queueSong('ps',60,"کتاب\nکتاب",1,'modern_emotional','','female');
+        } elseif ($different) {
             app(\App\Services\Pashto\WordDictionary::class)->save('ګلونه', 'ګُلُونَه');
             $worker = $this->queueSong('ps',60,str_repeat("ګلونه کوره ګلونه\n", 4),1,'modern_emotional','','female');
         } else {
@@ -1504,7 +1505,17 @@ final class StableMusicPromptBaselineTest extends TestCase
         } else {
             self::assertArrayNotHasKey('lyria_edit', $meta);
         }
-        self::assertStringContainsString('Polished modern Pashto pop song',$attempts[0]['prompt']);
+        if ($custom) {
+            self::assertSame("کتاب\nکتاب",$attempts[0]['lyrics']);
+            self::assertStringContainsString('کِتاب',$attempts[1]['lyrics']);
+            foreach ($attempts as $attempt) {
+                self::assertStringContainsString(\App\Services\SongOpening::direction(0),$attempt['prompt']);
+                self::assertStringNotContainsString('[Intro]',$attempt['prompt']);
+            }
+            Http::assertNotSent(fn (Request $r) => !str_ends_with($r->url(), '/v1beta/interactions'));
+        } else {
+            self::assertStringContainsString('Polished modern Pashto pop song',$attempts[0]['prompt']);
+        }
         if ($different) {
             self::assertSame(['four','old'],array_column($attempts,'letter_singer'));
             self::assertStringContainsString('ګُلُونَه',$attempts[0]['lyrics']);
@@ -1515,9 +1526,15 @@ final class StableMusicPromptBaselineTest extends TestCase
             $firstMusic = $calls->search(fn ($url) => str_ends_with($url, '/v1beta/interactions'));
             self::assertGreaterThan(0, $firstMusic);
             self::assertFalse($calls->slice($firstMusic)->contains(fn ($url) => str_contains($url, 'api.openai.com')));
-        } elseif ($status!==200) {
+        } elseif (!$custom && $status!==200) {
             self::assertSame($attempts[0]['lyrics'],last($attempts)['lyrics']);
-            self::assertSame(str_replace(\App\Services\Pashto\Prompt::POP_FOUR,\App\Services\Pashto\SongShape::CHORUS['modern_emotional'],$attempts[0]['prompt']),last($attempts)['prompt']);
+            $legacy = \App\Services\Pashto\Prompt::build($attempts[0]['lyrics'],60,'','female',null,'Quiet piano',false,'modern_emotional');
+            self::assertSame($legacy,last($attempts)['prompt']);
+            self::assertSame('female',$meta['performance']['lead']);
+            self::assertStringContainsString('Quiet piano',$attempts[0]['prompt']);
+            foreach (array_slice($attempts,0,-1) as $try) {
+                self::assertSame($attempts[0]['prompt'],$try['prompt']);
+            }
         }
         $this->assertDatabaseHas('credit_reservations',['generation_job_id'=>$job->id,'status'=>'committed']);
         self::assertSame(1000-$job->credits_charged,$owner->fresh()->credit_balance);

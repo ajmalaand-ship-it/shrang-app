@@ -53,6 +53,37 @@ class SettingsController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
+        $key = $request->input('key');
+        if (!in_array($key, [AdminSettingsService::CREATE_V2_KEY, AdminSettingsService::CREATE_STEPS, \App\Services\StudioAccess::KEY, \App\Services\ArtworkDirection::KEY, 'lyrics_max_chars'], true)) {
+            return $this->save($request);
+        }
+        return DB::transaction(function () use ($request, $key) {
+            AdminSetting::where('key', $key)->lockForUpdate()->first();
+            $default = $key === 'lyrics_max_chars' ? 3000 : false;
+            $before = $this->settings->get($key, $default);
+            $response = $this->save($request);
+            $after = $this->settings->get($key, $default);
+            if ((int)$before !== (int)$after) {
+                \App\Models\AuditLog::create(['actor_id'=>$request->user()->id, 'actor_type'=>'admin',
+                    'action'=>'ai.settings.updated','target_type'=>'ai_settings','before'=>[$key=>$before],
+                    'after'=>[$key=>$after],'created_at'=>now()]);
+            }
+            return $request->has('from_songs') ? back()->with('success', __('admin_sections.saved')) : $response;
+        });
+    }
+
+    private function save(Request $request): RedirectResponse
+    {
+        if ($request->input('key') === \App\Services\ArtworkDirection::KEY) {
+            $key = \App\Services\ArtworkDirection::KEY;
+            $value = $request->validate(['value'=>'required|boolean'])['value'];
+            AdminSetting::updateOrCreate(['key'=>$key], [
+                'value'=>(string)(int)$value,'cast'=>'bool','group'=>'generation',
+                'label'=>__('artwork.switch',[],'en'),'is_public'=>false,'updated_by'=>$request->user()->id,
+            ]);
+            $this->settings->flush($key);
+            return back()->with('success',__('admin_settings.saved'));
+        }
         foreach (\App\Services\Reels\ReelScenes::PRICES as $style => $_) {
             $key = $request->input('key');
             if (in_array($key, [$style.'_price', $style.'_everyone'], true)) {
@@ -139,14 +170,14 @@ class SettingsController extends Controller
             $this->settings->setPricing((string)$request->input('key'),(int)$value,(string)$request->user()->id);
             return redirect()->route('admin.settings.index')->with('success',__('ui.pricing_live.saved'));
         }
-        if (in_array($request->input('key'), [AdminSettingsService::CREATE_V2_KEY, AdminSettingsService::CREATE_STEPS, \App\Services\Reels\ReelTemplates::AUDIENCE], true)) {
+        if (in_array($request->input('key'), [AdminSettingsService::CREATE_V2_KEY, AdminSettingsService::CREATE_STEPS, \App\Services\StudioAccess::KEY, \App\Services\Reels\ReelTemplates::AUDIENCE], true)) {
             $picture = $request->input('key') === \App\Services\Reels\ReelTemplates::AUDIENCE;
             $steps = $picture || $request->input('key') === AdminSettingsService::CREATE_STEPS;
             $value = $request->validate(['value' => ['required', 'boolean']])['value'];
             $key = (string) $request->input('key');
             AdminSetting::updateOrCreate(['key' => $key], [
                 'value' => $value ? '1' : '0', 'cast' => 'bool', 'group' => 'generation',
-                'label' => $steps ? __($picture ? 'ui.reel_template_labels.switch' : 'steps.switch', [], 'en') : 'Create Song v2',
+                'label' => $key === \App\Services\StudioAccess::KEY ? __('workspace.switch', [], 'en') : ($steps ? __($picture ? 'ui.reel_template_labels.switch' : 'steps.switch', [], 'en') : 'Create Song v2'),
                 'description' => $steps ? null : 'OFF keeps the existing Create page for normal users. Admins always preview v2.',
                 'is_public' => false, 'updated_by' => $request->user()->id,
             ]);

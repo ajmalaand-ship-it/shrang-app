@@ -106,8 +106,8 @@ class LyriaProvider implements AIProviderInterface
             }
             app(LyriaPricing::class)->quote($provider, $model, 1);
             $suffix = in_array($retryNumber, [2, 3], true) ? ':retry:'.$retryNumber : '';
-            if ($capability === 'song' && $model === SingingPipeline::MODEL && $fallback) {
-                $suffix = ':fallback:3.5';
+            if ($capability === 'song' && $fallback) {
+                $suffix = $model === SingingPipeline::MODEL ? ':fallback:3.5' : ':fallback:'.$model;
             }
             $key = hash('sha256', 'lyria:'.$capability.':'.$jobId.$suffix);
             $result = match ($provider) {

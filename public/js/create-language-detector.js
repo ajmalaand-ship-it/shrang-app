@@ -663,6 +663,7 @@ function initCreateV2(root) {
     // Draft and server step IDs stay stable. History adds the start cards between language and text.
     const depth = () => !screen.hidden ? 1 : bedMode ? 2 : currentStep === 1 ? 0 : currentStep;
     function recordStep() {
+        if (root.hasAttribute('data-return-song')) return;
         const from = history.state?.createStep ?? 0;
         if (depth() < from) {
             history.go(depth() - from);
@@ -695,7 +696,7 @@ function initCreateV2(root) {
         }
     }
     history.scrollRestoration = 'manual';
-    if (!preview) history.replaceState({createStep: 0}, '');
+    if (!preview && !root.hasAttribute('data-return-song')) history.replaceState({createStep: 0}, '');
     window.addEventListener('popstate', event => {
         if (preview) return;
         const step = event.state?.createStep;
@@ -760,7 +761,7 @@ function initCreateV2(root) {
         return JSON.stringify([lyrics.value, selectedLanguage(), style.value, selectedLength()]);
     }
     function omissions() {
-        if (root.dataset.five && !form.querySelector('[name=pronounce][type=checkbox]').checked) return null;
+        if (form.querySelector('[name=pronounce][type=checkbox]')?.checked === false) return null;
         if (selectedLength() === '300') return null;
         return root.dataset.ghazalLimits && ghazalOmission(lyrics.value, selectedLanguage(), style.value,
             selectedLength(), JSON.parse(root.dataset.ghazalLimits), wordLimits);
@@ -786,7 +787,7 @@ function initCreateV2(root) {
         persist();
     }
     function cleanInput(value) {
-        if (root.dataset.five) return value;
+        if (root.hasAttribute('data-owner-preview')) return value;
         const clean = cleanLyrics(value);
         return preview ? clean.split('\n').map(line => line.trim()).join('\n') : clean;
     }
@@ -1028,7 +1029,7 @@ function initCreateV2(root) {
         return fetch(root.dataset.pricingUrl, {credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'},signal:AbortSignal.timeout(10000)})
             .then(response => {if (!response.ok) throw new Error('pricing'); return response.json();})
             .then(data => {
-                [30,60,180].forEach(seconds => { costs[seconds] = root.dataset.five ? 0 : data.prices['credit_cost_song_'+seconds];
+                [30,60,180].forEach(seconds => { costs[seconds] = root.hasAttribute('data-owner-preview') ? 0 : data.prices['credit_cost_song_'+seconds];
                     const input = form.querySelector('[name=song_length][value="'+seconds+'"]');
                     input?.closest('label')?.querySelector('.create-v2__option-cost')?.replaceChildren(document.createTextNode(creditCount(costs[seconds])));
                 });
@@ -1072,8 +1073,8 @@ function initCreateV2(root) {
         const chosen = selectedLength();
         const reviewFit = root.querySelector('[data-review-fit]');
         couplets.hidden = true;
-        const literal = root.dataset.five && !form.querySelector('[name=pronounce][type=checkbox]').checked;
-        const omitted = chosen !== '300' && (literal || root.dataset.five && selectedLanguage() === 'fa_ir') ? 0 : omittedLines(lyrics.value, selectedLanguage(), style.value, chosen, wordLimits,
+        const literal = form.querySelector('[name=pronounce][type=checkbox]')?.checked === false;
+        const omitted = chosen !== '300' && (literal || root.hasAttribute('data-owner-preview') && selectedLanguage() === 'fa_ir') ? 0 : omittedLines(lyrics.value, selectedLanguage(), style.value, chosen, wordLimits,
             lengthRules[selectedLanguage()], JSON.parse(root.dataset.ghazalLimits),
             JSON.parse(root.dataset.tappaLimits), JSON.parse(root.dataset.chaharparehLimits));
         const invalid = chosen !== '300' && chaharparehFit(lyrics.value, selectedLanguage(), style.value, chosen,
@@ -1106,11 +1107,30 @@ function initCreateV2(root) {
         const language = selectedLanguage();
         const ps = language === 'ps';
         const experimental = languageSupport[language] === 'experimental';
-        const allowThreeMinutes = threeMinuteLanguages.includes(language);
+        const allowFive = root.dataset.fiveLanguages?.split(',').includes(language);
+        const five = lengthInputs.find(input => input.value === '300');
+        if (five) {
+            five.disabled = !allowFive;
+            if (five.disabled && five.checked) restoreRadio('song_length', defaultLength(language));
+        }
+        const writerFive = root.querySelector('[data-writer-length="300"]');
+        if (writerFive) writerFive.disabled = !allowFive;
+        const blocked = JSON.parse(root.dataset.unavailable || '{}')[language] || [];
+        for (const seconds of [30,60]) {
+            const choice = lengthInputs.find(input => Number(input.value) === seconds);
+            const writer = root.querySelector('[data-writer-length="'+seconds+'"]');
+            if (choice) choice.disabled = blocked.includes(seconds);
+            if (writer) writer.disabled = blocked.includes(seconds);
+        }
+        const allowThreeMinutes = threeMinuteLanguages.includes(language) && !blocked.includes(180);
         const longest = lengthInputs.find(input => input.value === '180');
         if (longest) {
             longest.disabled = !allowThreeMinutes;
             if (!allowThreeMinutes && longest.checked) restoreRadio('song_length', defaultLength(selectedLanguage()));
+        }
+        if (lengthInputs.some(input => input.disabled && input.checked)) {
+            const next = lengthInputs.find(input => !input.disabled);
+            if (next) restoreRadio('song_length', next.value);
         }
         const writerLongest = root.querySelector('[data-writer-length="180"]');
         if (writerLongest) writerLongest.disabled = !allowThreeMinutes;

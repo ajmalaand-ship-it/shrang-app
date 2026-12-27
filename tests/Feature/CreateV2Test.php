@@ -18,6 +18,7 @@ final class CreateV2Test extends TestCase
         parent::setUp();
         $this->assertIsolatedTestDatabase();
         $this->rebuildIsolatedMediaSchema();
+        (require database_path('migrations/2026_05_24_133957_create_audit_logs_table.php'))->up();
         app(\App\Services\LanguageService::class)->setInterfaceEnabled('ps', true);
         app(\App\Services\LanguageService::class)->setInterfaceEnabled('fa', true);
         Schema::create('credit_reservations', function (Blueprint $table): void {

@@ -237,6 +237,9 @@ final class PashtoPronunciationController extends Controller
             return array_replace($saved, $after);
         }, $language);
 
+        if ($request->has('from_songs')) {
+            return redirect()->route('admin.song-controls', ['language'=>$this->language()])->with('success', __('admin_sections.saved'));
+        }
         return $this->saved('where-it-runs', 'Saved song lengths and way of singing.');
     }
 

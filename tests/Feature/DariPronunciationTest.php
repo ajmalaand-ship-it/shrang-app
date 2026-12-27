@@ -90,7 +90,8 @@ final class DariPronunciationTest extends TestCase
         self::assertFalse(SingingPipeline::applies('fa_ir', 60, true));
         $this->actingAs($member)->get('/admin/pronunciation/dari')->assertForbidden();
         $this->actingAs($admin)->get('/admin/pronunciation/dari')->assertOk()
-            ->assertSee('Admins only')->assertSee('/admin/dari-pronunciation/words', false);
+            ->assertSee('Moved to Songs and pronunciation')->assertSee('/admin/dari-pronunciation/words', false);
+        $this->get('/admin/songs-and-pronunciation?language=fa_af')->assertOk()->assertSee('Admins only');
         $this->postJson('/admin/dari-pronunciation/settings', ['lengths' => [30 => false, 60 => true, 180 => true], 'audience' => 'all'])->assertOk();
         self::assertTrue(SingingPipeline::applies('fa_af', 60));
         self::assertFalse(SingingPipeline::applies('fa_af', 30));
@@ -113,7 +114,7 @@ final class DariPronunciationTest extends TestCase
     {
         config(['ai.pashto.claude_key' => 'synthetic']);
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
-        $this->actingAs($admin)->get('/admin/pronunciation/dari')->assertOk()
+        $this->actingAs($admin)->get('/admin/songs-and-pronunciation?language=fa_af')->assertOk()
             ->assertSee('Main provider')->assertSee('Backup provider')->assertSee('Claude Fable 5.2');
         $lengths = ['lengths' => [30 => true, 60 => true, 180 => true], 'audience' => 'admin'];
         $this->postJson('/admin/dari-pronunciation/settings', $lengths + [
@@ -739,7 +740,7 @@ final class DariPronunciationTest extends TestCase
         $this->postJson('/admin/pashto-pronunciation/settings', $data + ['letters' => 'eastern', 'harakat_minimum' => 65])->assertOk();
         self::assertSame(65, $settings->pashtoControls()['harakat_minimum']);
         self::assertSame(90, $settings->pashtoControls('fa_af')['harakat_minimum']);
-        $this->get('/admin/pronunciation/dari')->assertOk()->assertSee('name="harakat_minimum"', false);
+        $this->get('/admin/songs-and-pronunciation?language=fa_af')->assertOk()->assertSee('name="harakat_minimum"', false);
     }
 
     private function openAi(string $marked): \GuzzleHttp\Promise\PromiseInterface

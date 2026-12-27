@@ -165,72 +165,9 @@
         </ul>
     @endif
 
-    <section data-pashto-panel="where-it-runs" id="where-it-runs" class="sh-card" aria-labelledby="where-it-runs-heading">
-        <h2 id="where-it-runs-heading">Where it runs</h2>
+    <section data-pashto-panel="where-it-runs" id="where-it-runs" class="sh-card">
+<a class="sh-btn sh-btn--ghost" href="{{ route('admin.song-controls', ['language'=>$dari?'fa_af':'ps']) }}">{{ __('songs.moved') }}</a>
         @unless($dari)<p>Skipped {{ $skippedPoems }} poems that did not look like Pashto.</p>@endunless
-        @include('pages.admin.partials.pashto-card-message', ['card' => 'where-it-runs'])
-        <p class="sh-text-muted">{{ $dari ? __('admin_pronunciation.when_help') : 'Choose which Pashto songs use pronunciation preparation and how Lyria gets their letters.' }}</p>
-        <form method="POST" action="{{ route($pronunciationRoute.'settings') }}">
-            @csrf
-            <fieldset>
-                <legend>Song length</legend>
-                <div class="choices">
-                    @foreach([30 => '30 seconds', 60 => '60 seconds', 180 => '3 minutes'] as $seconds => $label)
-                        <label class="choice">
-                            <input type="hidden" name="lengths[{{ $seconds }}]" value="0">
-                            <input type="checkbox" role="switch" name="lengths[{{ $seconds }}]" value="1"
-                                @checked(old("lengths.$seconds", $settings['lengths'][$seconds]))>
-                            {{ $label }}
-                        </label>
-                    @endforeach
-                </div>
-            </fieldset>
-            @if($dari)
-            <fieldset>
-                <legend>{{ __('admin_pronunciation.audience') }}</legend>
-                <div class="choices">
-                    @foreach(['all', 'admin'] as $audience)
-                        <label class="choice">
-                            <input type="radio" name="audience" value="{{ $audience }}" @checked($settings['audience'] === $audience)>
-                            {{ __('admin_pronunciation.'.$audience) }}
-                        </label>
-                    @endforeach
-                </div>
-            </fieldset>
-            @else
-            <fieldset>
-                <legend>Way of singing</legend>
-                <div class="choices">
-                    @foreach($presets as $value => $label)
-                        <label class="choice">
-                            <input type="radio" name="letters" value="{{ $value }}" @checked(old('letters', $settings['letters']) === $value)>
-                            {{ $label }}
-                        </label>
-                    @endforeach
-                </div>
-            </fieldset>
-            @endif
-            <label>
-                {{ __('admin_pronunciation.minimum') }}
-                <input class="sh-input" type="number" name="harakat_minimum" min="0" max="100" required
-                    value="{{ old('harakat_minimum', $controls['harakat_minimum']) }}">
-            </label>
-            @if(count($markingProviders) >= 2)
-                <div class="choices">
-                    @foreach(['main', 'backup'] as $role)
-                        <label>
-                            {{ __('admin_pronunciation.'.$role.'_provider') }}
-                            <select class="sh-input" name="{{ $role }}_provider" required>
-                                @foreach($markingProviders as $provider => $label)
-                                    <option value="{{ $provider }}" @selected(old($role.'_provider', $providerChoices[$role] ?? '') === $provider)>{{ $label }}</option>
-                                @endforeach
-                            </select>
-                        </label>
-                    @endforeach
-                </div>
-            @endif
-            <button class="sh-btn sh-btn--primary">Save</button>
-        </form>
     </section>
 
     @include('pages.admin.partials.pashto-letter-sounds')

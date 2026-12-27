@@ -34,7 +34,10 @@ class SongController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $preview = OwnerSongs::enabled($request->user()) && ($request->has("pronounce") || $request->integer("song_length") === 300);
+        $controls = app(\App\Services\SongControls::class);
+        abort_if($request->has('pronounce') && !$controls->feature('button'), 403);
+        abort_if($request->integer('song_length') === 300 && !in_array($request->input('language'), $controls->fiveLanguages(), true), 403);
+        $preview = OwnerSongs::enabled($request->user()) && ($request->hasAny(["pronounce", "owner_preview"]) || $request->integer("song_length") === 300);
         abort_if(!$preview && ($request->has('pronounce') || $request->integer('song_length') === 300), 403);
         $credits = app(\App\Services\CreditService::class);
         if (!$preview && $credits->spendableBalance($request->user()) < $credits->minimumSongCost()) {
@@ -97,6 +100,9 @@ class SongController extends Controller
             $validated['song_length'] = $songLength;
         }
         if ($songLength === null) $songLength = LyriaModeResolver::song($settings->get('lyria_song_mode'), $validated['language'], $validated['pashto_mode'] ?? null)['duration_seconds'];
+        if (!$controls->available($validated['language'], $songLength, $request->user()->isAdmin())) {
+            throw ValidationException::withMessages(['song_length'=>__('ui.create_v2.option_unavailable')]);
+        }
         if ($songLength < 180 && ($validated['style'] ?? '') === 'fast_ghazal') {
             $validated['style'] = match ($validated['language']) {
                 'ps' => 'modern_ghazal', 'fa_af', 'fa' => 'dari_ghazal', 'ur' => 'ghazal', default => '',

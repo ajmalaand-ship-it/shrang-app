@@ -15,6 +15,32 @@ final class AuditLogPresenter
 
     public function present(AuditLog $log): array
     {
+        if (in_array($log->action, ['ai.settings.updated', 'lyrics.settings.updated', 'cover.settings.updated'], true)) {
+            $changes = [];
+            $keys = array_flip([
+                StudioAccess::KEY, SongControls::KEY, AdminSettingsService::CREATE_STEPS, AdminSettingsService::CREATE_V2_KEY, 'lyrics_max_chars', OwnerSongs::CREATE, OwnerSongs::FIX, AI\LyriaModeResolver::PASHTO_FOUR,
+                AdminSettingsService::LYRIC_WORD_LIMITS, AdminSettingsService::SONG_LANGUAGE_SUPPORT,
+                AdminSettingsService::THREE_MINUTE_LANGUAGES, AdminSettingsService::RECITATION_PUBLIC,
+                AdminSettingsService::NEW_VOICE_CHOICES, AdminSettingsService::SHORT_SONG_INTRO,
+                'music_provider_preferences', 'lyria_song_mode', 'lyria_bed_mode', 'auto_cover_enabled',
+                'cover_model', 'lyrics_topic_max_chars', 'lyrics_diacritics_languages', 'lyrics_enabled',
+                'lyrics_provider', 'lyrics_model', 'lyrics_rate_limit_per_hour', 'lyrics_provider_overrides',
+                ...array_map(fn ($s) => 'lyrics_timeout_'.$s, array_keys(AdminSettingsService::LYRICS_TIMEOUTS)),
+            ]);
+            $before = \Illuminate\Support\Arr::dot(array_intersect_key($log->before ?? [], $keys));
+            $after = \Illuminate\Support\Arr::dot(array_intersect_key($log->after ?? [], $keys));
+            $display = static fn ($value) => is_array($value) || $value === null ? null
+                : (is_bool($value) ? (string) (int) $value : (string) $value);
+            foreach (array_keys($before + $after) as $field) {
+                $old = $display($before[$field] ?? null);
+                $new = $display($after[$field] ?? null);
+                if ($old !== $new) {
+                    $changes[] = $this->change(str_replace('_', ' ', $field), $this->bounded($old ?? '—'), $this->bounded($new ?? '—'));
+                }
+            }
+            return ['target' => str_replace('_', ' ', (string) $log->target_type), 'changes' => $changes];
+        }
+
         if ($log->target_type === 'pashto_pronunciation' && str_starts_with($log->action, 'pashto_pronunciation.')) {
             return $this->pashto($log);
         }

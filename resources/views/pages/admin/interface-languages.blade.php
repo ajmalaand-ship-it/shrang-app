@@ -1,6 +1,8 @@
 @extends('layouts.admin')
 @section('title', __('interface_admin.title'))
 @section('content')
+<a class="sh-btn sh-btn--ghost" href="{{ route('admin.song-controls') }}">{{ __('songs.moved') }}</a>
+
 @php
     $menuLinks = [
         'availability' => route('admin.interface-languages', ['section' => 'availability']),

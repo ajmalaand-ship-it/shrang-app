@@ -20,7 +20,6 @@ class AiSettingsController extends Controller
 
     public function index(): View
     {
-        $songMode = $this->settings->get('lyria_song_mode', 'dev_pro_60');
         $bedMode  = $this->settings->get('lyria_bed_mode',  'dev_pro_180');
 
         $lyricsSettings = [
@@ -33,10 +32,51 @@ class AiSettingsController extends Controller
             'lyrics_rate_limit_per_hour' => $this->settings->lyricsRateLimit(),
             'lyrics_provider_overrides' => $this->settings->get('lyrics_provider_overrides', []),
         ];
-        return view('pages.admin.ai.index', ['pashtoFour' => $this->settings->pashtoFourAudience(), 'musicPreferences' => $this->settings->get(self::MUSIC, []), 'songMode'=>$songMode,'bedMode'=>$bedMode,'shortIntroLengths'=>$this->settings->shortIntroLengths(),'shortIntroSeconds'=>$this->settings->shortIntroSeconds(),'lyricsSettings'=>$lyricsSettings,'coverSettings'=>['auto_cover_enabled'=>$this->settings->autoCoverEnabled(),'credit_cost_cover_new'=>$this->settings->newCoverCost(),'cover_model'=>$this->settings->coverModel()]]);
+        return view('pages.admin.ai.index', ['bedMode'=>$bedMode,'lyricsSettings'=>$lyricsSettings,'coverSettings'=>['auto_cover_enabled'=>$this->settings->autoCoverEnabled(),'credit_cost_cover_new'=>$this->settings->newCoverCost(),'cover_model'=>$this->settings->coverModel()]]);
     }
 
     public function update(Request $request): RedirectResponse
+    {
+        $key = $request->input('key');
+        // Cover and writer settings already log their own grouped transactions.
+        if (!is_string($key) || in_array($key, ['cover_settings', 'lyrics_settings'], true)) {
+            return $this->save($request);
+        }
+
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($request, $key) {
+            $read = fn () => match ($key) {
+                OwnerSongs::CREATE, OwnerSongs::FIX => $this->settings->get($key, 'admins'),
+                LyriaModeResolver::PASHTO_FOUR => $this->settings->pashtoFourAudience(),
+                self::MUSIC => $this->settings->get($key, []),
+                AdminSettingsService::LYRIC_WORD_LIMITS => $this->settings->lyricWordLimits()
+                    + $this->settings->ghazalLimits() + $this->settings->tappaSettings() + $this->settings->chaharparehLimits(),
+                AdminSettingsService::SONG_LANGUAGE_SUPPORT => $this->settings->songLanguageSupport(),
+                AdminSettingsService::THREE_MINUTE_LANGUAGES => $this->settings->threeMinuteLanguages(),
+                AdminSettingsService::RECITATION_PUBLIC => $this->settings->recitationPublic(),
+                AdminSettingsService::NEW_VOICE_CHOICES => $this->settings->newVoiceChoices(),
+                'lyria_song_mode' => $this->settings->get($key, 'dev_pro_60'),
+                'lyria_bed_mode' => $this->settings->get($key, 'dev_pro_180'),
+                default => null,
+            };
+            AdminSetting::where('key', $key)->lockForUpdate()->first();
+            $before = $read();
+            $response = $this->save($request);
+            $after = $read();
+            if ($before !== $after) {
+                \App\Models\AuditLog::create([
+                    'actor_id' => $request->user()->id, 'actor_type' => 'admin',
+                    'action' => 'ai.settings.updated', 'target_type' => 'ai_settings',
+                    'before' => [$key => $before], 'after' => [$key => $after], 'created_at' => now(),
+                ]);
+            }
+
+            return $request->has('from_songs')
+                ? redirect()->route('admin.song-controls', ['language'=>$request->input('from_songs')])->with('success', __('admin_sections.saved'))
+                : $response;
+        });
+    }
+
+    private function save(Request $request): RedirectResponse
     {
         if (in_array($request->input('key'), [OwnerSongs::CREATE, OwnerSongs::FIX], true)) {
             $value = $request->validate(['value' => 'required|in:off,admins'])['value'];
@@ -155,37 +195,6 @@ class AiSettingsController extends Controller
             }
 
             return redirect()->route('admin.ai.index')->with('success', 'New voice choices updated.');
-        }
-        if ($request->input('key') === AdminSettingsService::SHORT_SONG_INTRO) {
-            try {
-                $validated = $request->validate([
-                    'lengths' => ['required', 'array:30,60'],
-                    'lengths.30' => ['required', 'boolean'],
-                    'lengths.60' => ['required', 'boolean'],
-                    'intro_seconds' => ['required', 'integer', 'min:4', 'max:6'],
-                ], [
-                    'intro_seconds.required' => 'Enter an intro length from 4 to 6 seconds.',
-                    'intro_seconds.integer' => 'Intro seconds must be a whole number from 4 to 6.',
-                    'intro_seconds.min' => 'Intro seconds must be between 4 and 6.',
-                    'intro_seconds.max' => 'Intro seconds must be between 4 and 6.',
-                ]);
-            } catch (ValidationException $error) {
-                if ($request->expectsJson()) {
-                    throw $error;
-                }
-
-                return redirect()->route('admin.ai.index')
-                    ->withErrors($error->validator)
-                    ->withInput($request->only('lengths', 'intro_seconds'))
-                    ->with('short_intro_error', $error->validator->errors()->first());
-            }
-            $this->settings->saveShortIntroLengths(
-                array_map(fn ($enabled) => (bool) $enabled, $validated['lengths']),
-                (string) $request->user()->id,
-                (int) $validated['intro_seconds'],
-            );
-
-            return redirect()->route('admin.ai.index')->with('success', 'Intro settings saved.');
         }
         if ($request->input('key') === 'cover_settings') return $this->updateCover($request);
         if ($request->input('key') === 'lyrics_settings') return $this->updateLyrics($request);

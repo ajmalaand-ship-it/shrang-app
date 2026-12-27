@@ -19,12 +19,12 @@ final class SongPronunciation
     public readonly bool $enabled;
     public readonly bool $skipPashto;
 
-    public function __construct(string $original, string $selected, int $seconds, bool $admin, array $context, array $metadata = [])
+    public function __construct(string $original, string $selected, int $seconds, bool $admin, array $context, array $metadata = [], bool $plain = false, bool $convert = true)
     {
         $detector = app(LyricsLanguageDetector::class);
         $detected = $detector->language($original, $selected);
         $source = SongShape::withoutHeading($original);
-        $literal = $admin && ($metadata['owner_pronounce'] ?? true) === false;
+        $literal = $plain || $admin && ($metadata['owner_pronounce'] ?? true) === false;
         $language = $literal ? $selected : $detector->route($selected, $detected);
         $this->language = $language;
         $this->detected = $detected;
@@ -42,7 +42,7 @@ final class SongPronunciation
         if (($saved['source_hash'] ?? null) !== $this->sourceHash) {
             $saved = [];
         }
-        if ($enabled && $latin && ($detected === null || $detected === 'latin')) {
+        if ($convert && $enabled && $latin && ($detected === null || $detected === 'latin')) {
             if (isset($saved['conversion'])) {
                 $this->issues = $saved['issues'] ?? [];
                 $this->conversion = $saved['conversion'];
@@ -146,9 +146,10 @@ final class SongPronunciation
     public function localReadings(string $lyrics, int &$hits = 0, bool $four = false): string
     {
         $dari = $this->language === 'fa_af';
+        $mix = app(\App\Services\SongControls::class)->profile($this->language,$four);
         $dictionary = new WordDictionary($this->language);
         try {
-            $entries = $dictionary->lookup($lyrics);
+            $entries = ($mix['dictionary'] ?? true) ? $dictionary->lookup($lyrics) : [];
         } catch (\Throwable $error) {
             $this->failure('Local dictionary unavailable', $error);
             $entries = [];
@@ -160,7 +161,11 @@ final class SongPronunciation
         $hits = count($entries);
         $final = new FinalReadings;
         $text = $final->protect($dictionary->apply($lyrics, $entries, $lyrics), $lyrics, $dictionary, $entries, ! $dari);
-        if ($dari) {
+        if ($mix !== null) {
+            $controls = SingerRules::withHelp(SingerRules::controls(app(AdminSettingsService::class)->pashtoControls($this->language), $this->language, $four), $this->language, $mix);
+            $text = $dari ? DariSungSpelling::render($text,$controls)
+                : SingingLetters::spoken($text,$entries,$controls['spoken_heh'],$controls);
+        } elseif ($dari) {
             $text = DariSungSpelling::local($text, four: $four);
         }
 
@@ -170,7 +175,9 @@ final class SongPronunciation
     public function localDari(string $lyrics, \Throwable $error, bool $four = false): string
     {
         $this->failure('Dari local spelling fallback', $error);
-        $local = DariSungSpelling::local(KabuliDari::markSilentHeh($lyrics, $lyrics), four: $four);
+        $mix = app(\App\Services\SongControls::class)->profile('fa_af', $four);
+        $text = ($mix['endings'] ?? true) ? KabuliDari::markSilentHeh($lyrics, $lyrics) : $lyrics;
+        $local = $mix ? $this->localReadings($text, four: $four) : DariSungSpelling::local($text, four: $four);
         $this->ready = true;
 
         return $local;

@@ -96,12 +96,12 @@ class CoreSmokeTest extends TestCase
     public function test_provider_preferences_are_inert_for_users(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
-        $this->actingAs($admin)->get(route('admin.ai.index'))->assertOk()->assertSee('ElevenLabs');
+        $this->actingAs($admin)->get(route('admin.song-controls'))->assertOk()->assertSee('ElevenLabs');
         $rows = array_fill_keys(LanguageService::SUPPORTED, ['main' => 'lyria', 'backup' => 'off', 'long' => 'off']);
         $rows['ps'] = ['main' => 'elevenlabs', 'backup' => 'lyria', 'long' => 'elevenlabs'];
         $send = fn ($rows) => $this->post(route('admin.ai.update'), ['key' => 'music_provider_preferences', 'providers' => $rows]);
         $send($rows)->assertSessionHasNoErrors();
-        $this->get(route('admin.ai.index'))->assertViewHas('musicPreferences', $rows);
+        $this->get(route('admin.song-controls'))->assertViewHas('musicPreferences', $rows);
         $rows['ps']['backup'] = 'elevenlabs';
         $send($rows)->assertSessionHasErrors('providers');
         config(['ai.default_music_provider' => 'elevenlabs']);

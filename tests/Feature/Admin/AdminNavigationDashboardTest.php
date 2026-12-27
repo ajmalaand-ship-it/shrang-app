@@ -59,7 +59,7 @@ final class AdminNavigationDashboardTest extends TestCase
         $expectedRoutes = [
             'admin.dashboard', 'admin.analytics.index', 'admin.notes.index', 'admin.users.index',
             'admin.user-songs.index', 'admin.discover.index', 'admin.jobs.index',
-            'admin.payments.index', 'admin.packages.index', 'admin.ai.index', 'admin.music-lab.index',
+            'admin.payments.index', 'admin.packages.index', 'admin.song-controls', 'admin.ai.index', 'admin.music-lab.index',
             'admin.interface-languages', 'admin.pashto-pronunciation.index', 'admin.email',
             'admin.support.messages.index', 'admin.help.articles.index', 'admin.settings.index', 'admin.audit-log.index',
         ];
@@ -436,6 +436,9 @@ final class AdminNavigationDashboardTest extends TestCase
             $table->timestamp('updated_at')->nullable();
         });
         Schema::create('audit_logs', function (Blueprint $table): void {
+            $table->string('target_type')->nullable();
+            $table->json('before')->nullable();
+            $table->json('after')->nullable();
             $table->id();
             $table->uuid('actor_id')->nullable();
             $table->string('actor_type');
