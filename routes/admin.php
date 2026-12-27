@@ -166,6 +166,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
     Route::get('/support/messages', [\App\Http\Controllers\Admin\SupportMessageController::class, 'index'])->name('support.messages.index');
     Route::get('/support/messages/{message}', [\App\Http\Controllers\Admin\SupportMessageController::class, 'show'])->name('support.messages.show');
     Route::patch('/support/messages/{message}', [\App\Http\Controllers\Admin\SupportMessageController::class, 'update'])->name('support.messages.update');
+    Route::get('/cover-examples', [\App\Http\Controllers\Admin\CoverExamplesController::class,'index'])->name('artwork');
+    Route::get('/cover-examples/{index}', [\App\Http\Controllers\Admin\CoverExamplesController::class,'image'])->where('index','[0-5]')->name('artwork.image');
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::post('/settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::post('/settings/email-verification', [SettingsController::class, 'updateEmailVerification'])
@@ -174,6 +176,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
     Route::get('/ai/lyrics-writer', [\App\Http\Controllers\Admin\LyricsWriterSettingsController::class, 'index'])->name('lyrics-writer.index');
     Route::post('/lyrics-writer/model', [\App\Http\Controllers\Admin\LyricsWriterSettingsController::class, 'updateModel'])->name('lyrics-writer.model');
     Route::post('/lyrics-writer', [\App\Http\Controllers\Admin\LyricsWriterSettingsController::class, 'update'])->name('lyrics-writer.update');
+    Route::get('/songs-and-pronunciation', [\App\Http\Controllers\Admin\SongControlsController::class, 'index'])->name('song-controls');
+    Route::post('/songs-and-pronunciation', [\App\Http\Controllers\Admin\SongControlsController::class, 'update'])->withoutMiddleware('audit')->name('song-controls.update');
     Route::get('/ai', [AiSettingsController::class, 'index'])->name('ai.index');
     Route::post('/ai', [AiSettingsController::class, 'update'])->name('ai.update');
 

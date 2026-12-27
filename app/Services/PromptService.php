@@ -457,6 +457,7 @@ class PromptService
 
     public function buildCoverPrompt(array $params): string
     {
+        if (isset($params['art_look'])) return ArtworkDirection::cover($params);
         $style=$params['style']??'painting';
         $mapped=match($style){'painting','watercolor','illustration'=>'artistic','photo_like'=>'photo','folk_art'=>'cultural',default=>$style};
         return $this->baseCoverPrompt([...$params,'style'=>$mapped,'text_on_cover'=>'none'])

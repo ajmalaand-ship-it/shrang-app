@@ -12,6 +12,7 @@
     use App\Models\CreditGift;
 
     $groups = __('admin_settings.groups');
+    $groups['reels'][0] = __('artwork.section');
     $help = __('admin_settings.help');
     $service = app(AdminSettingsService::class);
     $rows = array_fill_keys(array_keys($groups), []);
@@ -28,9 +29,8 @@
         $rows['signup'][$key] = [$key === 'signup_bonus_ip_limit' ? 'Bonus grants per IP' : 'Owner alert minimum',
             $help[$key], $service->get($key, $default), 'number', 'grants/24 h'];
     }
+    $rows['songs'][\App\Services\StudioAccess::KEY] = [__('workspace.switch'), __('workspace.hint'), $service->get(\App\Services\StudioAccess::KEY, false), 'buttons'];
     $rows['songs'][AdminSettingsService::INDEX_NOW] = [__('admin_settings.indexnow'), __('admin_settings.indexnow_help'), $service->get(AdminSettingsService::INDEX_NOW, true), 'switch'];
-    $rows['songs'][AdminSettingsService::CREATE_STEPS] = [__('steps.switch'), __('steps.admins').' / '.__('steps.everyone'), $service->get(AdminSettingsService::CREATE_STEPS, false), 'audience'];
-    $rows['songs'][AdminSettingsService::CREATE_V2_KEY] = ['Create Song v2', $help['create'], $createV2Enabled, 'switch'];
     $rows['gifts'][CreditGift::EVERYONE] = [__('admin_payments.gift_everyone'), $help['gift'], $service->get(CreditGift::EVERYONE, false), 'switch'];
     $rows['legal'][LegalSettings::LIVE] = ['New legal pages live', $help['legal'], app(LegalSettings::class)->enabled(), 'switch'];
     $rows['email']['owner_alert_email'] = ['Owner Alert Email', $help['owner'], $ownerAlertEmail, 'email'];
@@ -39,6 +39,7 @@
         'credit_cost_song_30', 'credit_cost_song_60', 'credit_cost_song_180',
         'free_tier_bonus', 'signup_bonus_ip_limit', 'lyrics_max_chars', 'owner_alert_email',
     ];
+    $rows['reels'][\App\Services\ArtworkDirection::KEY] = [__('artwork.switch'), '', $service->get(\App\Services\ArtworkDirection::KEY,false), 'buttons'];
     foreach (\App\Services\Reels\ReelScenes::PRICES as $style => $_) {
         $rows['reels'][$style.'_everyone'] = [__('scenes.'.$style), '', $service->get($style.'_everyone', false), 'buttons'];
         $rows['reels'][$style.'_price'] = [__('scenes.'.$style), __('ui.studio_text_labels.cost'), \App\Services\Reels\ReelScenes::price($style), 'number', __('ui.studio_text_labels.credits'), 1];
@@ -55,7 +56,8 @@
             'upload_video_formats' => 'formats',
             default => 'number',
         };
-        $rows[$key === 'lyrics_max_chars' ? 'songs' : 'reels'][$key] = [$info[0], $info[1], $setting->value, $type, $info[2] ?? '', 1];
+        if ($key === 'lyrics_max_chars') continue;
+        $rows['reels'][$key] = [$info[0], $info[1], $setting->value, $type, $info[2] ?? '', 1];
     }
 @endphp
 <div id="settings-desk" data-success="{{ session()->has('success') ? 1 : 0 }}">
@@ -86,6 +88,8 @@
         @foreach($groups as $slug => [$name])
             <section class="sh-card" id="group-{{ $slug }}" data-panel="{{ $slug }}" @if(!$loop->first) hidden @endif>
                 <h2>{{ $name }}</h2>
+                @if($slug === "songs")<a class="sh-btn sh-btn--ghost" href="{{ route('admin.song-controls') }}">{{ __('songs.moved') }}</a>
+@endif
                 @foreach([false,true] as $risk)
                     @php
                         $fields = array_filter($rows[$slug], fn ($key) => in_array($key, $carefulKeys, true) === $risk, ARRAY_FILTER_USE_KEY);
@@ -102,7 +106,7 @@
                                 @csrf
                                 <input type="hidden" name="key" value="{{ $key }}">
                                 <div class="setting">
-                                    <div><label for="{{ $id }}">{{ $label }}</label><small id="hint-{{ $id }}">{{ $hint }}</small></div>
+                                    <div><label for="{{ $id }}">{{ $label }}</label><small id="hint-{{ $id }}">{{ $hint }}</small>@if($key === \App\Services\ArtworkDirection::KEY)<a href="{{ route('admin.artwork') }}">{{ __('artwork.samples') }}</a>@endif</div>
                                     @if($type === 'buttons')
                                         <div role="group" aria-label="{{ $label }}">
                                             @foreach([0 => __('scenes.only'), 1 => __('steps.everyone')] as $choice => $caption)

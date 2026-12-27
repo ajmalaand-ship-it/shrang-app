@@ -193,6 +193,21 @@ class AutomaticCoverTest extends TestCase
         $this->assertDatabaseCount('credit_reservations', 1);
     }
 
+    public function test_artwork_plan_is_owner_scoped_and_stable_for_retries(): void
+    {
+        $this->enable();
+        [$user,$url,$input] = $this->fixture('song');
+        $this->actingAs($user)->post($url,$input);
+        $audio = GenerationJob::where('job_class',GenerateSongJob::class)->firstOrFail();
+        $cover = $this->completeAudio($audio,$input);
+        self::assertNull(\App\Services\ArtworkDirection::prepare($cover,$user));
+        $user->forceFill(['role'=>'admin'])->save();
+        $look = \App\Services\ArtworkDirection::prepare($cover,$user);
+        self::assertIsInt($look);
+        self::assertSame($look,\App\Services\ArtworkDirection::prepare($cover->fresh(),$user));
+        self::assertSame('automatic',$cover->fresh()->request_metadata['cover_mode']);
+    }
+
     public function test_temporary_cover_error_releases_for_retry_without_failing_song(): void
     {
         $this->enable();

@@ -74,11 +74,13 @@ class GenerateCoverImageJob implements ShouldQueue
             'progress_mode' => config('ai.cover.engine', 'gemini31').':'.(config('ai.cover.engine', 'gemini31') === 'gemini31' ? app(\App\Services\AdminSettingsService::class)->coverModel() : 'imagen-4.0-generate-001')]]);
         try {
             $coverParams = $this->params;
+            $look = \App\Services\ArtworkDirection::prepare($genJob,$clip->user);
+            if ($look !== null) $coverParams['art_look'] = $look;
             try {
                 $theme = $gemini->describePoemTheme(
                     (string) ($this->params['lyrics'] ?? ''),
                     (string) ($this->params['language'] ?? 'en'),
-                    $this->params
+                    $coverParams
                 );
                 if ($theme !== '') {
                     $coverParams['visual_theme'] = $theme;
