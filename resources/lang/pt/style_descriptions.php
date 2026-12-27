@@ -1,7 +1,9 @@
 <?php
 
 return [
-    'ps_soft_pop' => 'Uma música pop lenta e suave.',
+    'pashto_groups' => ['modern_ghazal' => 'Moderno', 'slow_ghazal' => 'Tradicional', 'romantic' => 'Emoção ou ocasião'],
+    'pashto_language' => 'Pashto',
+    'ps_soft_pop' => 'Rubab, tabla bem suave e cordas com harmônio ou piano.',
     'ps_recitation' => 'Seu poema, recitado com voz natural e música suave ao fundo.',
     'pop' => 'Sintetizadores brilhantes e melodia pop marcante.',
     'rock' => 'Riffs de guitarra elétrica, bateria ao vivo e voz potente.',
@@ -63,7 +65,7 @@ return [
     'automatic' => 'O Shrang escolhe o estilo que combina com a sua letra.',
     'slow' => 'Um gazal calmo e emotivo com harmônio e tabla.',
     'fast' => 'A mesma emoção do gazal com uma batida mais viva.',
-    'modern_ghazal' => 'Um ghazal com música suave e refrão marcante.',
+    'modern_ghazal' => 'Ghazal moderno com harmônio e tabla, rubab, piano suave ou cordas.',
     'tappa' => 'Tappas curtas cantadas à moda antiga com rubab.',
     'modern_tappa' => 'Tappas com um som renovado.',
     'chaharpareh' => 'Um poema em estrofes de quatro versos cantado com calma.',
@@ -73,7 +75,7 @@ return [
     'attan_wedding' => 'Tambores fortes e ritmo rápido para dançar o attan.',
     'pashto_folk' => 'Música tradicional simples das aldeias pashtuns.',
     'rubab_tabla' => 'O som acolhedor e tradicional do rubab e da tabla em destaque.',
-    'modern_emotional' => 'Música pashto moderna com melodia marcante.',
+    'modern_emotional' => 'Rubab, harmônio e tabla em ritmo animado com bateria leve, baixo e teclado.',
     'sufi_kalam' => 'Poesia espiritual cantada com devoção.',
     'sad_migration' => 'Música lenta e tranquila para a dor, a perda e a separação.',
     'romantic' => 'Uma melodia suave e acolhedora para palavras de amor.',

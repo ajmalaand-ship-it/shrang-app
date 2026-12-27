@@ -1,7 +1,9 @@
 <?php
 
 return [
-    'ps_soft_pop' => 'Ein langsamer, sanfter Popsong.',
+    'pashto_groups' => ['modern_ghazal' => 'Modern', 'slow_ghazal' => 'Traditionell', 'romantic' => 'Stimmung oder Anlass'],
+    'pashto_language' => 'Paschtu',
+    'ps_soft_pop' => 'Sanfte Rubab, sehr leise Tabla und Streicher mit Harmonium oder Klavier.',
     'ps_recitation' => 'Dein Gedicht, mit natürlicher Stimme vorgetragen und von sanfter Musik begleitet.',
     'pop' => 'Helle Synthesizer und eine eingängige Popmelodie.',
     'rock' => 'Gitarrenriffs, Live-Schlagzeug und kraftvoller Gesang.',
@@ -63,7 +65,7 @@ return [
     'automatic' => 'Shrang wählt den Stil, der zu deinem Text passt.',
     'slow' => 'Ruhig und gefühlvoll mit Harmonium und Tabla.',
     'fast' => 'Das gleiche Ghaselgefühl mit lebhafterem Takt.',
-    'modern_ghazal' => 'Ein Ghasel mit sanfter Musik und eingängigem Refrain.',
+    'modern_ghazal' => 'Modernes Ghasel mit Harmonium und Tabla, Rubab, leisem Klavier oder Streichern.',
     'tappa' => 'Kurze traditionelle Tappas mit Rubab, wie früher gesungen.',
     'modern_tappa' => 'Tappas mit frischem Klang.',
     'chaharpareh' => 'Ruhig gesungene Strophen mit je vier Zeilen.',
@@ -73,7 +75,7 @@ return [
     'attan_wedding' => 'Kräftige Trommeln und ein schneller Takt zum Attan.',
     'pashto_folk' => 'Einfache traditionelle Musik aus paschtunischen Dörfern.',
     'rubab_tabla' => 'Warme traditionelle Klänge von Rubab und Tabla.',
-    'modern_emotional' => 'Moderne paschtunische Musik mit eingängiger Melodie.',
+    'modern_emotional' => 'Lebhafte Rubab, Harmonium und Tabla mit leichtem Schlagzeug, Bass und Keyboard.',
     'sufi_kalam' => 'Spirituelle Poesie, mit Hingabe gesungen.',
     'sad_migration' => 'Leise und langsam für Schmerz, Verlust und Trennung.',
     'romantic' => 'Warme, sanfte Klänge für Worte der Liebe.',

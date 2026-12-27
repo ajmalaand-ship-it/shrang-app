@@ -1,7 +1,9 @@
 <?php
 
 return [
-    'ps_soft_pop' => 'A slow, gentle pop song.',
+    'pashto_groups' => ['modern_ghazal' => 'Modern', 'slow_ghazal' => 'Traditional', 'romantic' => 'Feeling or occasion'],
+    'pashto_language' => 'Pashto',
+    'ps_soft_pop' => 'Gentle rubab, very soft tabla and strings with harmonium or piano.',
     'ps_recitation' => 'Your poem, recited in a natural voice over gentle music.',
     'iranian_pop' => 'Bright synths and a clear pop melody.',
     'card_iranian_pop' => 'Modern Iranian pop with a clear melody.',
@@ -57,7 +59,7 @@ return [
     'automatic' => 'Shrang picks the style that fits your words.',
     'slow' => 'Calm and full of feeling, with harmonium and tabla.',
     'fast' => 'The same ghazal feeling with a livelier beat.',
-    'modern_ghazal' => 'A ghazal with soft music and a catchy chorus.',
+    'modern_ghazal' => 'Modern ghazal with harmonium and tabla, rubab, soft piano or strings.',
     'tappa' => 'Short traditional tappas with rubab, sung the old way.',
     'modern_tappa' => 'Tappas with a fresh sound.',
     'chaharpareh' => 'A poem in four-line parts, sung calmly.',
@@ -67,7 +69,7 @@ return [
     'attan_wedding' => 'Strong drums and a fast rhythm for the attan dance.',
     'pashto_folk' => 'Simple, traditional Pashto village music.',
     'rubab_tabla' => 'Mainly rubab and tabla, warm and traditional.',
-    'modern_emotional' => 'Modern Pashto music with a catchy melody.',
+    'modern_emotional' => 'Lively rubab, harmonium and tabla with light drums, bass and keyboard.',
     'sufi_kalam' => 'Spiritual poetry, sung with devotion.',
     'sad_migration' => 'Slow and quiet, for pain, loss and separation.',
     'romantic' => 'Warm and gentle, for words of love.',

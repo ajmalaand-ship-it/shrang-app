@@ -1,7 +1,9 @@
 <?php
 
 return [
-    'ps_soft_pop' => 'Une chanson pop lente et douce.',
+    'pashto_groups' => ['modern_ghazal' => 'Moderne', 'slow_ghazal' => 'Traditionnel', 'romantic' => 'Émotion ou occasion'],
+    'pashto_language' => 'Pachto',
+    'ps_soft_pop' => 'Rubab, tabla très doux et cordes avec harmonium ou piano.',
     'ps_recitation' => 'Votre poème récité d’une voix naturelle sur un fond de musique douce.',
     'pop' => 'Synthés lumineux et mélodie pop accrocheuse.',
     'rock' => 'Riffs électriques, batterie live et voix puissante.',
@@ -63,7 +65,7 @@ return [
     'automatic' => 'Shrang choisit le style qui convient à vos paroles.',
     'slow' => 'Un ghazal calme et sensible avec harmonium et tabla.',
     'fast' => 'La même émotion sur un rythme plus vif.',
-    'modern_ghazal' => 'Un ghazal sur une musique douce avec un refrain accrocheur.',
+    'modern_ghazal' => 'Ghazal moderne avec harmonium et tabla, rubab, piano doux ou cordes.',
     'tappa' => 'De courts tappas traditionnels chantés à l’ancienne avec le rubab.',
     'modern_tappa' => 'Des tappas aux sonorités fraîches.',
     'chaharpareh' => 'Un poème en strophes de quatre vers chanté avec calme.',
@@ -73,7 +75,7 @@ return [
     'attan_wedding' => 'Des tambours puissants et un rythme rapide pour danser l’attan.',
     'pashto_folk' => 'La musique traditionnelle simple des villages pachtounes.',
     'rubab_tabla' => 'La chaleur traditionnelle du rubab et du tabla au premier plan.',
-    'modern_emotional' => 'De la musique pachtoune moderne à la mélodie entraînante.',
+    'modern_emotional' => 'Rubab, harmonium et tabla sur un rythme vif avec batterie légère, basse et clavier.',
     'sufi_kalam' => 'Des vers spirituels chantés avec ferveur.',
     'sad_migration' => 'Un air lent et doux pour la douleur, le deuil et la séparation.',
     'romantic' => 'Des sons doux et chaleureux pour les mots d’amour.',
