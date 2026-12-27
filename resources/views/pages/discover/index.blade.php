@@ -1,6 +1,9 @@
 @extends('layouts.public')
 @php $regionalHeading = \Illuminate\Support\Facades\Lang::get('seo.headings', fallback: false)['discover'] ?? null; @endphp
 @section('title', __('seo.discover_text_labels.title'))
+@section('head_extra')
+    @include('pages.studio.partials.workspace-assets')
+@endsection
 @section('content')
 @php
     $fixedLanguage ??= null;
@@ -80,70 +83,14 @@
             @endif
         </div>
     @else
-        <div class="discover-grid">
+        <div class="ws-public">
             @foreach($clips as $clip)
             @php
                 $cover = $clip->mediaAssets->firstWhere('type', 'cover_image');
                 $audio = $clip->mediaAssets->whereIn('type', ['song_audio', 'bed_audio'])->first();
-                $reel  = $clip->mediaAssets->firstWhere('type', 'reel_video');
                 $liked = in_array($clip->id, $likedIds);
-                $type  = $audio?->type === 'bed_audio' ? __('ui.product.background_music') : __('ui.media_display.song');
             @endphp
-            <div class="discover-card {{ !$cover ? 'discover-card--no-cover' : '' }} {{ $reel ? 'discover-card--has-reel' : '' }}"
-                 data-showcase-card data-slug="{{ $clip->slug }}"
-                 data-song-language="{{ $clip->language }}"
-                 data-url="{{ \App\Services\InterfaceLinks::route('player.show', $clip->slug) }}"
-                 role="link"
-                 tabindex="0">
-
-                {{-- Cover --}}
-                <div class="discover-card__cover">
-                    @if($cover)
-                        <x-card-cover :cover="$cover" :eager="$loop->index < 1" :alt="$clip->public_display_title"
-                            sizes="(max-width: 640px) 90vw, 300px" class="discover-card__cover-img" />
-                    @endif
-
-                    @if($reel)
-                        <video data-showcase-media class="discover-card__cover-reel" data-src="{{ $reel->delivery_url }}" muted loop playsinline preload="none"></video>
-                        <span class="discover-card__media-badge">{{ __('ui.player.badge_reel') }}</span>
-                    @elseif(!$cover)
-                        <div class="discover-card__cover-placeholder">
-                            <span class="discover-card__cover-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="40" height="40"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
-                        </div>
-                    @endif
-
-                    <div class="discover-card__cover-overlay"></div>
-                    @if(!$reel && $audio)
-                        <audio data-showcase-media data-src="{{ $audio->delivery_url }}" preload="none" hidden></audio>
-                    @endif
-                    @if($reel || $audio)
-                        <x-card-play class="discover-card__play-btn" />
-                    @endif
-                </div>
-
-                {{-- Info --}}
-                <div class="discover-card__body">
-                    @php $langNames = ['ps'=>__('ui.progress.languages.ps'), 'fa_af'=>__('ui.progress.languages.fa_af'), 'fa_ir'=>__('ui.progress.languages.fa_ir'), 'fa'=>__('ui.progress.languages.fa_af'), 'ur'=>__('ui.progress.languages.ur'), 'ar'=>__('ui.progress.languages.ar'), 'hi'=>__('ui.progress.languages.hi'), 'en'=>__('ui.progress.languages.en')]; @endphp
-                    <a style="display:block;color:inherit;text-decoration:none" href="{{ \App\Services\InterfaceLinks::route('player.show', $clip->slug) }}" class="discover-card__title{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $clip->script_direction ?? 'auto' }}">{{ $clip->public_display_title }}</a>
-                    <div class="discover-card__meta-tags">
-                        <span>{{ $langNames[$clip->language] ?? (\Illuminate\Support\Facades\Lang::hasForLocale('filters.sort', app()->getLocale()) ? ($songLanguages[$clip->language]['english'] ?? strtoupper($clip->language)) : strtoupper($clip->language)) }}</span>
-                        <span>{{ $type }}</span>
-                        @if($clip->is_pinned) <span>{{ __('ui.discover.featured_badge') }}</span> @endif
-                        <button class="discover-like-chip {{ $liked ? 'is-liked' : '' }} discover-like-btn"
-                                data-slug="{{ $clip->slug }}"
-                                data-liked="{{ $liked ? '1' : '0' }}">
-                            ♥ <span class="like-count">{{ \App\Services\InterfaceFormat::number($clip->like_count ?? 0) }}</span>
-                        </button>
-                    </div>
-                    @if($clip->lyrics_public && $clip->lyrics_input)
-                        <div class="discover-card__excerpt {{ $clip->script_direction === 'rtl' ? 'sh-script-rtl' : '' }}{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $clip->script_direction }}">
-                            {{ Str::limit($clip->lyrics_input, 80) }}
-                        </div>
-                    @endif
-
-
-                </div>
-            </div>
+            @include('pages.dashboard.row', ['publicRow'=>true])
             @endforeach
         </div>
         <div style="margin-top:2rem;">{{ $clips->links() }}</div>
@@ -163,21 +110,6 @@
 @section('page_js')
 <script>
 const csrfToken = document.querySelector('meta[name=csrf-token]').content;
-
-document.querySelectorAll('.discover-card').forEach(card => {
-    card.addEventListener('click', function(e) {
-        if (e.target.closest('button, a')) return;
-        window.location.href = this.dataset.url;
-    });
-
-    card.addEventListener('keydown', function(e) {
-        if (e.key === 'Enter' || e.key === ' ') {
-            if (e.target.closest('button, a')) return;
-            e.preventDefault();
-            window.location.href = this.dataset.url;
-        }
-    });
-});
 
 document.querySelectorAll('.discover-like-btn').forEach(btn => {
     btn.addEventListener('click', function() {
@@ -209,5 +141,4 @@ document.querySelectorAll('.discover-like-btn').forEach(btn => {
     });
 })();
 </script>
-<script src="{{ asset('js/homepage.js') }}?v={{ filemtime(public_path('js/homepage.js')) }}" defer></script>
 @endsection

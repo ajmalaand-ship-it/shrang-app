@@ -131,7 +131,8 @@ final class HomepageShowcaseTest extends TestCase
                 $page->assertSee('href="'.url($prefix.'/register?lang='.$code).'"', false);
             }
             $page->assertSee('href="'.url($prefix.'/register').'"', false);
-            self::assertSame(3, substr_count($page->getContent(), 'href="'.url($prefix.'/register?mode=bed').'"'));
+            $page->assertDontSee('data-bed-home');
+            self::assertSame(2, substr_count($page->getContent(), 'href="'.url($prefix.'/register?mode=bed').'"'));
             self::assertDoesNotMatchRegularExpression('~href="[^"]*/create(?:[?"]|$)~', $page->getContent());
         }
         $this->get('/ar/register?lang=ar')->assertOk()->assertSee('lang="ar"', false)
@@ -361,14 +362,14 @@ final class HomepageShowcaseTest extends TestCase
         foreach (range(1, 7) as $i) {
             $this->clip($admin, 'Hindi fill '.$i, 'hi');
         }
-        $page = $this->get('/hi')->assertOk()->assertSee('id="hero-reel"', false)
+        $page = $this->get('/hi')->assertOk()->assertDontSee('<video', false)->assertSee($local->slug)
             ->assertDontSee($blocked->slug)->assertDontSee($private->slug);
         self::assertSame($local->id, $page->viewData('heroClip')->id);
         self::assertCount(8, $page->viewData('featured'));
         self::assertSame($first->id, $page->viewData('featured')->first()->id);
         self::assertNotContains($local->id, $page->viewData('featured')->modelKeys());
-        $page->assertSee('<audio data-showcase-media', false)->assertSee('preload="none"', false)
-            ->assertSee('data-showcase-play', false)->assertDontSee($english->slug)->assertDontSee($pashto->slug);
+        self::assertSame(9, substr_count($page->getContent(), 'data-row-play='));
+        $page->assertDontSee('<audio', false)->assertDontSee($english->slug)->assertDontSee($pashto->slug);
     }
 
     public function test_home_and_discover_share_translated_icon_only_card_controls(): void
@@ -386,10 +387,10 @@ final class HomepageShowcaseTest extends TestCase
             $prefix = $language === 'en' ? '' : '/'.$language;
             foreach ([$prefix ?: '/', $prefix.'/discover'] as $url) {
                 $this->get($url)->assertOk()
-                    ->assertSee('class="sh-card-play ', false)
+                    ->assertSee('class="ws-play" data-row-play', false)
                     ->assertSee('aria-label="'.__('ui.common.play', [], $language).'" aria-pressed="false"', false)
                     ->assertSee('data-pause="'.__('ui.common.pause', [], $language).'"', false)
-                    ->assertSee('sh-card-play__pause', false)
+                    ->assertDontSee('<video', false)
                     ->assertDontSee('data-showcase-label', false);
             }
         }
@@ -523,6 +524,68 @@ final class HomepageShowcaseTest extends TestCase
             $picker = $this->get('/admin/discover?homepage='.$song->language)->assertOk();
             self::assertSame([$song->id], $picker->viewData('songs')->modelKeys());
         }
+    }
+
+    public function test_public_rows_are_available_to_everyone_and_never_include_private_songs(): void
+    {
+        $admin = User::factory()->create(['role'=>'admin','is_active'=>true]);
+        $song = $this->clip($admin, 'Synthetic public', 'en');
+        $song->update(['title'=>'[Verse 1]', 'lyrics_input'=>"[Verse 1]\nExample for the compact title"]);
+        $hidden = $this->clip($admin, 'Hidden example', 'en', 'private');
+        ClipFeature::create(['clip_id'=>$song->id, 'featured_by'=>$admin->id, 'is_pinned'=>true]);
+        foreach ([null, $admin, User::factory()->create(['role'=>'user','is_active'=>true])] as $user) {
+            if ($user) {
+                $this->actingAs($user);
+            }
+            foreach (['/', '/discover'] as $path) {
+                $this->get($path)->assertOk()->assertDontSee($hidden->slug)
+                    ->assertSee('data-row-play', false)->assertSee('>Example for the compact title</a>', false)
+                    ->assertSee('/'.$song->slug.'"', false)->assertDontSee('class="ws-menu"', false)
+                    ->assertDontSee('<video', false)->assertDontSee('<audio', false)
+                    ->assertDontSee('data-showcase-card', false);
+            }
+        }
+    }
+
+    public function test_visitor_and_member_home_actions_in_each_interface(): void
+    {
+        $member = User::factory()->create(['role'=>'user', 'is_active'=>true, 'credit_balance'=>0]);
+        foreach (config('interface.locales') as $locale => $profile) {
+            if ($locale !== 'en') {
+                app(LanguageService::class)->setInterfaceEnabled($locale, true);
+            }
+            $prefix = $locale === 'en' ? '' : '/'.$locale;
+            $this->get(($prefix ?: '/').'?gclid=sample&utm_source=example')->assertOk()
+                ->assertSee('href="#examples"', false)->assertSee('data-invite="home"', false)
+                ->assertSee($prefix.'/register"', false)->assertSee('home-hero__login')
+                ->assertSee(__('pages.home.hero_promise', [], $locale))
+                ->assertDontSee('data-bed-home')->assertDontSee('<video', false);
+        }
+        $this->actingAs($member);
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            $prefix = $locale === 'en' ? '' : '/'.$locale;
+            $this->get($prefix ?: '/')->assertOk()
+                ->assertSee('href="'.\App\Services\InterfaceLinks::route('create', locale: $locale).'"', false)
+                ->assertSee('href="'.\App\Services\InterfaceLinks::route('dashboard', locale: $locale).'"', false)
+                ->assertSee(__('pages.home.hero_my_clips', [], $locale))
+                ->assertDontSee('home-hero__login')->assertDontSee('data-invite="home"', false)
+                ->assertDontSee(__('pages.home.hero_promise', [], $locale))
+                ->assertDontSee('data-bed-home')->assertDontSee('<video', false);
+        }
+    }
+
+    public function test_top_up_does_not_restore_a_used_first_song_offer(): void
+    {
+        $cost = app(\App\Services\AdminSettingsService::class)->songCreditCost(180);
+        $user = User::factory()->create(['role'=>'user', 'is_active'=>true, 'credit_balance'=>$cost,
+            'signup_bonus_status'=>'granted']);
+        $ledger = ['user_id'=>$user->id, 'amount'=>$cost];
+        \App\Models\CreditTransaction::create($ledger + ['type'=>'credit','reason'=>'signup_bonus']);
+        $this->actingAs($user)->get('/')->assertOk()->assertSee(__('pages.home.hero_promise'));
+        \App\Models\CreditTransaction::create($ledger + ['type'=>'debit','reason'=>'song_generation']);
+        \App\Models\CreditTransaction::create($ledger + ['type'=>'credit','reason'=>'purchase']);
+        $html = $this->get('/')->assertOk()->assertDontSee('home-pricing__free-badge')->getContent();
+        self::assertStringNotContainsString('Your first full song is free', preg_replace('~<script\b.*?</script>~si', '', $html));
     }
 
     private function clip(User $owner, string $title, string $language, string $visibility = 'public'): Clip
