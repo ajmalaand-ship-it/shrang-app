@@ -27,7 +27,11 @@ class ReminderTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['mail.from.address' => 'noreply@shrang.com']);
+        config([
+            'mail.from.address' => 'noreply@example.test',
+            'mail.marketing.address' => 'hello@example.test',
+            'mail.reply_to.address' => 'support@example.test',
+        ]);
         config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]);
         Mail::fake();
         $this->app->instance(\App\Services\OwnerAlertState::class, new \App\Services\OwnerAlertState(storage_path('framework/testing/mail-'.Str::uuid())));
@@ -548,7 +552,7 @@ class ReminderTest extends TestCase
         $guard = app(\App\Services\MailReputation::class);
         DB::table('reminder_settings')->update(['sending_enabled' => true]);
         for ($i = 0; $i < 100; $i++) {
-            $guard->record("message-$i", 'email.sent', null, 'Shrang <hello@shrang.com>');
+            $guard->record("message-$i", 'email.sent', null, 'Shrang <hello@example.test>');
         }
         foreach ([1, 2, 3, 3] as $i) {
             $guard->record("message-$i", 'email.bounced');
@@ -565,7 +569,7 @@ class ReminderTest extends TestCase
         $this->assertFalse($guard->unsafe());
         $this->assertFalse((bool) Reminders::settings()->sending_enabled);
         DB::table('reminder_settings')->update(['sending_enabled' => true]);
-        $guard->record('other', 'email.complained', null, 'Shrang <hello@shrang.com>');
+        $guard->record('other', 'email.complained', null, 'Shrang <hello@example.test>');
         $guard->record('other', 'email.sent');
         $guard->record('other', 'email.complained');
         $this->assertSame('red', $guard->metrics()['complaint_rate']['color']);
@@ -1070,12 +1074,12 @@ class ReminderTest extends TestCase
         $send = fn () => $mailer->to($user->email)->send(EmailExamples::reminder($user, $settings, 'first_song', 'en', $id, false));
         config(['mail.marketing.ready' => false]);
         self::assertNull($send());
-        config(['mail.marketing.ready' => true, 'mail.marketing.address' => 'noreply@shrang.com']);
+        config(['mail.marketing.ready' => true, 'mail.marketing.address' => 'noreply@example.test']);
         self::assertNull($send());
-        config(['mail.marketing.address' => 'hello@shrang.com']);
+        config(['mail.marketing.address' => 'hello@example.test']);
         $message = $send()->getOriginalMessage();
-        self::assertSame('hello@shrang.com', $message->getFrom()[0]->getAddress());
-        self::assertSame('support@shrang.com', $message->getReplyTo()[0]->getAddress());
+        self::assertSame('hello@example.test', $message->getFrom()[0]->getAddress());
+        self::assertSame('support@example.test', $message->getReplyTo()[0]->getAddress());
         self::assertStringContainsString('Sample Street 12', $message->getHtmlBody());
         self::assertTrue($message->getHeaders()->has('List-Unsubscribe'));
         self::assertSame('List-Unsubscribe=One-Click', $message->getHeaders()->get('List-Unsubscribe-Post')->getBodyAsString());
@@ -1083,7 +1087,7 @@ class ReminderTest extends TestCase
         self::assertNull($send());
         DB::table('reminder_settings')->update(['sending_enabled' => false]);
         $vital = $mailer->to($user->email)->send((new VerifyEmail)->toMail($user));
-        self::assertSame('noreply@shrang.com', $vital->getOriginalMessage()->getFrom()[0]->getAddress());
+        self::assertSame('noreply@example.test', $vital->getOriginalMessage()->getFrom()[0]->getAddress());
     }
 
     public function test_signed_sender_separation_and_three_distinct_marketing_bounces(): void
@@ -1099,19 +1103,19 @@ class ReminderTest extends TestCase
             $this->postJson('/webhooks/resend', $data, ['svix-id' => 'evt', 'svix-timestamp' => (string) $stamp, 'svix-signature' => 'v1,'.$signature])->assertNoContent();
         };
         foreach (range(1, 5) as $id) {
-            $event("old-$id", 'support@shrang.com');
-            $event("vital-$id", 'noreply@shrang.com');
+            $event("old-$id", 'support@example.test');
+            $event("vital-$id", 'noreply@example.test');
         }
-        $event('vital', 'noreply@shrang.com', 'email.complained');
+        $event('vital', 'noreply@example.test', 'email.complained');
         $guard = app(\App\Services\MailReputation::class);
         self::assertSame('—', $guard->metrics()['bounce_rate']['value']);
         self::assertSame('90.91%', $guard->metrics()['all_bounces']['value']);
         foreach ([1, 2, 2] as $id) {
-            $event("new-$id", 'Shrang <hello@shrang.com>');
+            $event("new-$id", 'Shrang <hello@example.test>');
         }
         self::assertFalse($guard->unsafe());
         self::assertTrue((bool) Reminders::settings()->sending_enabled);
-        $event('new-3', 'hello@shrang.com');
+        $event('new-3', 'hello@example.test');
         self::assertTrue($guard->unsafe());
         self::assertFalse((bool) Reminders::settings()->sending_enabled);
     }
