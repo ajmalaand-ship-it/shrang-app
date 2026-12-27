@@ -12,11 +12,6 @@ use Illuminate\Support\Facades\DB;
 /** Pashto only. The song builder owns the words, sections, timing and opening limits. */
 final class Performance
 {
-    public const VOICES = [
-        'male' => ['deep warm baritone', 'bright young tenor', 'husky folk voice', 'soft intimate voice', 'powerful open-throated voice', 'mature storyteller voice'],
-        'female' => ['soft breathy voice', 'clear bright soprano', 'warm low alto', 'powerful folk voice', 'young modern pop voice', 'mature emotional voice'],
-    ];
-
     // Stored band IDs are stable across retries. Add new entries without reordering.
     // Style, pulse, Afghan palette, instrumentation, rhythm, character.
     public const BANDS = [
@@ -115,7 +110,7 @@ final class Performance
         return $model === 'lyria-4' && $language === 'ps' && (isset(self::STYLES[$shape]) || isset(self::LOCKED[$shape]));
     }
 
-    public static function choose(string $style, ?string $voice, string $sound, array $reading, array $recent): array
+    public static function choose(string $style, ?string $voice, string $sound, array $reading, array $recent, ?array $previousAuto = null): array
     {
         $turn = ($recent[0]['turn'] ?? -1) + 1;
         $style = self::LOCKED[$style] ?? $style;
@@ -132,16 +127,17 @@ final class Performance
         }
         $speaker = $reading['speaker'] ?? 'unknown';
         $voice = SongVoices::normalize($voice);
-        $lead = $reading['lead'] ?? match (true) {
+        $lead = match (true) {
             (bool) preg_match('/\b(female|woman|girl)\b|ښځینه|ښځينه|د ښځې/iu', $sound) => 'female',
             (bool) preg_match('/\b(male|man|boy)\b|نارینه|نارينه|د سړي/iu', $sound) => 'male',
             (bool) preg_match('/\bduet\b/i', $sound) => 'duet',
             (bool) preg_match('/\bchoir\b/i', $sound) => 'choir',
-            default => $voice,
+            default => $sound === '' ? $voice : ($reading['lead'] ?? $voice),
         };
-        if ($lead === SongVoices::DEFAULT) {
-            $previous = collect($recent)->first(fn ($r) => isset(self::VOICES[$r['lead']]))['lead'] ?? 'female';
-            $lead = $speaker !== 'unknown' ? $speaker : ($previous === 'male' ? 'female' : 'male');
+        $automaticVoice = $lead === SongVoices::DEFAULT;
+        if ($automaticVoice) {
+            $previous = $previousAuto['lead'] ?? collect($recent)->first(fn ($r) => ($r['automaticVoice'] ?? true) && in_array($r['lead'], ['male', 'female'], true))['lead'] ?? 'female';
+            $lead = $previous === 'male' ? 'female' : 'male';
         }
         $tempo = $reading['tempo'] ?? match (true) {
             (bool) preg_match('/\b(fast|quick|upbeat)\b|چټک|تېز/iu', $sound) => 'fast',
@@ -210,21 +206,16 @@ final class Performance
         $best = array_keys($choices, max($choices), true);
         $band = $best[$turn % count($best)];
         $colour = null;
-        if (isset(self::VOICES[$lead])) {
-            $colours = match ($energyTarget) {
-                'low' => $lead === 'male' ? [3, 0, 5, 2, 1, 4] : [0, 2, 5, 1, 3, 4], 'high' => $lead === 'male' ? [4, 1, 2, 3, 5, 0] : [3, 1, 4, 2, 5, 0], default => [0, 1, 2, 3, 4, 5],
-            };
-            if ($theme === null && ! $tempo && ! $bpm) {
-                $colours = [0, 1, 2, 3, 4, 5];
-            }
+        if (in_array($lead, ['male', 'female'], true)) {
+            $colours = range(0, 3);
             $used = [];
             foreach ($recent as $past) {
                 if ($past['lead'] === $lead) {
                     $used[] = $past['colour'];
                 }
             }
-            $offset = intdiv($turn, 2) % ($energyTarget === 'medium' ? 6 : 3);
-            $colour = array_values(array_diff(array_merge(array_slice($colours, $offset), array_slice($colours, 0, $offset)), $used))[0];
+            $offset = intdiv($turn, 2) % 4;
+            $colour = array_values(array_diff(array_merge(array_slice($colours, $offset), array_slice($colours, 0, $offset)), $used))[0] ?? $colours[$offset];
         }
         $major = !$grief && in_array($theme, ['joy', 'hope', 'children', 'humour'], true);
         $minor = $grief || in_array($theme, ['loss', 'longing', 'migration', 'separation'], true);
@@ -247,7 +238,7 @@ final class Performance
             $constraints['artist'] = true;
         }
 
-        return compact('grief','turn', 'band', 'lead', 'colour', 'theme', 'energy', 'speaker', 'world', 'tempo', 'bpm', 'by', 'key', 'constraints');
+        return compact('automaticVoice', 'grief','turn', 'band', 'lead', 'colour', 'theme', 'energy', 'speaker', 'world', 'tempo', 'bpm', 'by', 'key', 'constraints');
     }
 
     public static function speed(array $pick): ?int
@@ -268,7 +259,11 @@ final class Performance
         $sex = ['male' => 0, 'female' => 1, 'duet' => 2, 'choir' => 3][$pick['lead']];
         $voice = $labels[$sex];
         if ($sex < 2) {
-            $voice .= ', '.(isset($pick['constraints']['vocalTone']) ? $labels[11] : __('performance.voices.'.($sex * 6 + $pick['colour'])));
+            $index = $sex * 6 + $pick['colour'];
+            $label = match (isset($pick['automaticVoice']) ? $index : -1) {
+                2 => 'rough', 9 => 'strong', default => 'voices.'.$index,
+            };
+            $voice .= ', '.(isset($pick['constraints']['vocalTone']) ? $labels[11] : __('performance.'.$label));
         }
         $band = $pick['band'];
         $label = match (true) {
@@ -324,6 +319,10 @@ final class Performance
                     ->orderByDesc('request_metadata->performance->chosen_at')->latest()->latest('id');
                 $recent = (clone $history)->limit(3)->get(['request_metadata->performance as choice'])
                     ->map(fn ($row) => json_decode($row->choice, true))->filter()->values()->all();
+                // A remake may put an older source first. Keep the owner's automatic turn independent.
+                $lastAuto = (clone $history)->where('request_metadata->performance->automaticVoice', true)
+                    ->first(['request_metadata->performance as choice']);
+                $previous = $lastAuto ? json_decode($lastAuto->choice, true) : null;
                 if ($remake || isset($meta['version_source'])) {
                     $source = $history->where('clip_id', $meta['version_source'] ?? $job->clip_id)->first();
                     $original = $source?->request_metadata['performance'] ?? null;
@@ -331,7 +330,7 @@ final class Performance
                         array_unshift($recent, $original);
                     }
                 }
-                $pick = self::choose($style === '' ? '' : $shape, $voice, $sound, $reading, $recent);
+                $pick = self::choose($style === '' ? '' : $shape, $voice, $sound, $reading, $recent, $previous);
                 if (isset($original) && $original['band'] === $pick['band']) {
                     $retry = self::choose($style === '' ? '' : $shape, $voice, $sound, $reading, [$original, ...$recent]);
                     $pick['band'] = $retry['band'];
@@ -355,7 +354,7 @@ final class Performance
         return self::render($prompt, $shape, $pick, $sound);
     }
 
-    private static function locked(string $prompt, string $shape, string $lead, string $tone, string $instruments, string $sound): string
+    private static function locked(string $prompt, string $shape, string $lead, ?int $colour, bool $custom, string $instruments, string $sound): string
     {
         [$header,$body] = explode("Lyrics:\n", $prompt, 2);
         $header = preg_replace('/^Creative direction: .*\R?/m', '', $header);
@@ -367,13 +366,11 @@ final class Performance
             'warm instruments (piano, acoustic guitar, soft strings, light percussion)' => 'warm '.($instruments ?: 'requested instruments'),
             'Rubab, mangay and tabla; moderate lilting beat.' => $backing.' Moderate lilting beat.',
         ]);
-        if (isset(self::VOICES[$lead])) {
+        if (in_array($lead, ['male', 'female'], true)) {
             $header = str_replace([' Use one male singer only.', ' Use one female singer only.'], '', $header);
-            $solo = "Use one $lead singer".($tone ? " with a $tone" : '').'.';
-            $header = str_replace(' Use native Pashto', " $solo Use native Pashto", $header);
         }
 
-        return rtrim($header)."\n".PromptService::creativeDirectionLine($sound)."Lyrics:\n".$body;
+        return SoloVoice::frame(rtrim($header)."\n".PromptService::creativeDirectionLine($sound), $shape, $lead, $colour, $custom)."Lyrics:\n".$body;
     }
 
     public static function render(string $prompt, string $shape, array $pick, string $sound): string
@@ -382,7 +379,6 @@ final class Performance
         $flags = $pick['constraints'];
         $lead = $pick['lead'];
         $group = isset(SongVoices::PROMPTS[$lead]);
-        $tone = self::VOICES[$lead][$pick['colour']] ?? '';
         $sound = trim($sound);
         if (isset($flags['artist'])) {
             // Keep concrete requests, discard references to identifiable performers.
@@ -396,9 +392,6 @@ final class Performance
             $instruments = '';
             $rhythm = '';
         }
-        if (isset($flags['vocalTone'])) {
-            $tone = '';
-        }
         if (isset($flags['mood'])) {
             $mood = '';
         }
@@ -411,7 +404,7 @@ final class Performance
             $rhythm = 'gentle pulse';
         }
         if (isset(self::LOCKED[$shape])) {
-            return self::locked($prompt, $shape, $lead, $tone, $instruments, $sound);
+            return self::locked($prompt, $shape, $lead, $pick['colour'], isset($flags['vocalTone']), $instruments, $sound);
         }
         $speed = self::speed($pick);
         $key = isset($flags['musicalKey']) ? '' : ' in '.$pick['key'];
@@ -487,6 +480,6 @@ final class Performance
         if ($pick['grief'] ?? false) {
             $header = preg_replace('/\b(?:cheerful|playful|party|joyful|happy|festive|upbeat|exuberant)\b/iu', 'solemn', $header);
         }
-        return rtrim(preg_replace('/ {2,}/',' ',$header))."\n".PromptService::creativeDirectionLine($sound)."Lyrics:\n".$body;
+        return SoloVoice::frame(rtrim(preg_replace('/ {2,}/',' ',$header))."\n".PromptService::creativeDirectionLine($sound), $shape, $lead, $pick['colour'], isset($flags['vocalTone']))."Lyrics:\n".$body;
     }
 }

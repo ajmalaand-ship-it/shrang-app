@@ -1427,7 +1427,8 @@ final class StableMusicPromptBaselineTest extends TestCase
             self::assertCount(1, $attempts);
             self::assertSame($expected,$record->request_metadata['effective_model']);
             self::assertSame($expected,$attempts[0]['mode']['model']);
-            self::assertStringContainsString($expected === 'lyria-4' ? 'Polished modern Pashto pop song' : 'Modern Pashto pop, about 105 BPM', $attempts[0]['prompt']);
+            self::assertStringContainsString($expected === 'lyria-4' ? 'New music,' : 'New Pashto music. Rubab leads', $attempts[0]['prompt']);
+            if ($expected === 'lyria-4') self::assertSame(1, substr_count($attempts[0]['prompt'], 'Sung in Pashto.'));
             self::assertStringContainsString('Soft guitar', $attempts[0]['prompt']);
         }
         self::assertSame(2, \App\Models\AiUsageLog::where('model','lyria-4')->where('provider_cost_usd',0.10)->count());
@@ -1514,7 +1515,8 @@ final class StableMusicPromptBaselineTest extends TestCase
             }
             Http::assertNotSent(fn (Request $r) => !str_ends_with($r->url(), '/v1beta/interactions'));
         } else {
-            self::assertStringContainsString('Polished modern Pashto pop song',$attempts[0]['prompt']);
+            self::assertStringContainsString('New music,',$attempts[0]['prompt']);
+            self::assertSame(1, substr_count($attempts[0]['prompt'], 'Sung in Pashto.'));
         }
         if ($different) {
             self::assertSame(['four','old'],array_column($attempts,'letter_singer'));

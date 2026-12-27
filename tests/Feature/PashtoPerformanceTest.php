@@ -90,7 +90,7 @@ final class PashtoPerformanceTest extends TestCase
                 }
             } else {
                 $this->assertSame(self::POP, Performance::BANDS[$pick['band']][0]);
-                $this->assertStringContainsString('Polished modern Pashto pop song', $music);
+                $this->assertStringContainsString('New music,', $music);
             }
             $picks[] = $pick;
         }
@@ -107,6 +107,19 @@ final class PashtoPerformanceTest extends TestCase
         $service->forJob(...$args);
         self::assertNotSame($pick['band'], $next->request_metadata['performance']['band']);
         Http::assertSentCount(21);
+        // Four explicit selections must not erase the last automatic turn.
+        $next->update(['status' => 'done']);
+        foreach (['male', 'male', 'male', 'male', null] as $requested) {
+            $this->travel(1)->seconds();
+            $args[0] = GenerationJob::create(['user_id' => $owner->id, 'job_class' => GenerateSongJob::class,
+                'status' => 'running', 'request_metadata' => []]);
+            $args[7] = $requested;
+            $args[9] = false;
+            $service->forJob(...$args);
+            self::assertSame($requested ?? 'female', $args[0]->fresh()->request_metadata['performance']['lead']);
+            $args[0]->update(['status' => 'done']);
+        }
+        Http::assertSentCount(26);
         $auto = array_slice($picks, 0, 10);
         self::assertGreaterThanOrEqual(5, count(array_unique(array_column($auto, 'band'))));
         self::assertGreaterThanOrEqual(5, count(array_unique(array_map(fn ($p) => $p['lead'].$p['colour'], $auto))));
@@ -212,7 +225,7 @@ final class PashtoPerformanceTest extends TestCase
         $actual = Performance::render($base, 'romantic', $pick, $direction);
         self::assertStringNotContainsString('sample-reference', $actual);
         self::assertStringContainsString('guitar', $actual);
-        self::assertStringContainsString('Romantic Pashto song', $actual);
+        self::assertStringContainsString('Romantic song', $actual);
         self::assertStringContainsString('female singer', $actual);
     }
 
@@ -255,5 +268,34 @@ final class PashtoPerformanceTest extends TestCase
         foreach ([['lyria-4', 'fa'], ['lyria-3.5', 'ps'], ['lyria-4', 'ur']] as [$model,$language]) {
             self::assertSame($base,(new Performance)->forJob(new GenerationJob,$model,$language,self::POP,$base,'','',null,'',false));
         }
+    }
+
+    public function test_voice_profiles_come_first_and_leave_the_same_pop_arrangement_and_words(): void
+    {
+        $base = Prompt::build('الف', 60, 'Pop', null, null, '', false, self::POP);
+        $recent = [];
+        $profiles = [];
+        $music = [];
+        for ($i = 0; $i < 8; $i++) {
+            $pick = Performance::choose(self::POP, null, '', ['speaker' => 'male'], $recent);
+            $pick['band'] = 3;
+            $pick['key'] = 'G major';
+            $result = Performance::render($base, self::POP, [...$pick, 'turn' => 0], '');
+            $lead = $i % 2 ? 'female' : 'male';
+            self::assertStringStartsWith("Use one $lead singer", $result);
+            self::assertSame(1, substr_count($result, 'Sung in Pashto.'));
+            self::assertDoesNotMatchRegularExpression('/native Pashto|Pashto region|folk voice/i', $result);
+            self::assertMatchesRegularExpression('/Keep the same [^.]+ throughout\.\nLyrics:\nالف$/u', $result);
+            [$profiles[], $rest] = explode("\n", $result, 2);
+            $music[] = explode('Keep the same ', $rest)[0];
+            array_unshift($recent, $pick);
+            $recent = array_slice($recent, 0, 3);
+        }
+        self::assertCount(8, array_unique($profiles));
+        self::assertCount(1, array_unique($music));
+        $forced = Performance::choose(self::POP, 'female', '', ['speaker' => 'male', 'lead' => 'male'], []);
+        self::assertSame('female', $forced['lead']);
+        $next = Performance::choose(self::POP, null, '', [], [$forced], ['lead' => 'male']);
+        self::assertSame('female', $next['lead']);
     }
 }
