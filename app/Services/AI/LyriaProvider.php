@@ -35,7 +35,7 @@ class LyriaProvider implements AIProviderInterface
         }
 
         return $this->callApi($mode['provider'], $mode['model'], $prompt, $mode['duration_seconds'], (string) ($params['generation_job_id'] ?? ''), 'song',
-            (int) ($params['provider_retry_number'] ?? 1), $params['pashto_fallback'] ?? false);
+            (int) ($params['provider_retry_number'] ?? 1), $params['pashto_fallback'] ?? false, $mode["model"] === 'lyria-4' ? ($params['music_reference'] ?? null) : null);
     }
 
     public function laboratory(\App\Models\MusicLabSong $song, string $model, string $input): array
@@ -81,7 +81,7 @@ class LyriaProvider implements AIProviderInterface
     /**
      * Routes to the correct provider implementation.
      */
-    private function callApi(string $provider, string $model, string $prompt, int $durationSeconds, string $jobId, string $capability, int $retryNumber, bool $fallback = false): array
+    private function callApi(string $provider, string $model, string $prompt, int $durationSeconds, string $jobId, string $capability, int $retryNumber, bool $fallback = false, ?string $reference = null): array
     {
         // This also covers retries saved before Lyria 4 switched transport.
         if ($model === 'lyria-4' && $provider === 'developer') {
@@ -109,11 +109,12 @@ class LyriaProvider implements AIProviderInterface
             if ($capability === 'song' && $fallback) {
                 $suffix = $model === SingingPipeline::MODEL ? ':fallback:3.5' : ':fallback:'.$model;
             }
+            if ($reference !== null) $suffix .= ":instrumental";
             $key = hash('sha256', 'lyria:'.$capability.':'.$jobId.$suffix);
             $result = match ($provider) {
                 'vertex' => $this->callVertex($model, $prompt, $durationSeconds, $key),
                 'developer_interactions' => app(ProviderExposure::class)->invoke($key, $provider, $model, 1,
-                    fn () => fn () => $this->singingInteraction($model, $prompt, $durationSeconds)),
+                    fn () => fn () => $this->singingInteraction($model, $prompt, $durationSeconds, reference: $reference)),
                 'vertex_interactions' => $this->callVertexInteractions($model, $prompt, $durationSeconds, $key),
                 default => $this->callDeveloper($model, $prompt, $durationSeconds, $key, $jobId),
             };
@@ -158,14 +159,17 @@ class LyriaProvider implements AIProviderInterface
         return $result;
     }
 
-    private function singingInteraction(string $model, string $prompt, int $seconds, ?string $previous = null): array
+    private function singingInteraction(string $model, string $prompt, int $seconds, ?string $previous = null, ?string $reference = null): array
     {
         $four = $model === 'lyria-4';
         $response = Http::withHeaders([
             'x-goog-api-key' => $this->apiKey, 'Api-Revision' => '2026-05-20',
         ])->connectTimeout(8)->timeout($four ? 300 : 240)->post('https://generativelanguage.googleapis.com/v1beta/interactions', [
             ...($previous ? ['previous_interaction_id' => $previous] : []),
-            'model' => $model, 'input' => $prompt, ...($four ? ['store' => true] : []),
+            'model' => $model, 'input' => $reference === null ? $prompt : [
+                ['type'=>'text','text'=>$prompt],
+                ['type'=>'audio','mime_type'=>'audio/mpeg','data'=>$reference],
+            ], ...($four ? ['store' => true] : []),
         ]);
         $body = $response->json();
         $blocked = data_get($body, 'error.code') ?: data_get($body, 'status');
@@ -205,6 +209,21 @@ class LyriaProvider implements AIProviderInterface
             ];
         }
 
+        if ($reference !== null && (in_array($response->status(),[400,413,415,422],true)
+            || in_array($blocked,['prohibited_content','invalid_audio'],true))) {
+            // Classify locally. Provider text can echo private input or identifiers.
+            $detail = strtolower(implode(' ', array_filter([$blocked, data_get($body,'error.status'),
+                data_get($body,'error.message'), data_get($body,'promptFeedback.blockReason')], 'is_string')));
+            $reason = match (true) {
+                (bool) preg_match('/copyright|recitation|protected music|rights holder/', $detail) => 'protected_music',
+                (bool) preg_match('/vocals?|singing|human voice|speech|instrumental only/', $detail) => 'voice_found',
+                (bool) preg_match('/safety|prohibited|content.block|policy/', $detail) => 'blocked',
+                in_array($response->status(), [413,415], true), (bool) preg_match('/invalid.audio|mime|format|duration|too (long|short|large)|sample rate/', $detail) => 'format_rejected',
+                default => 'unspecified',
+            };
+            return ['status'=>'error','error'=>'reference_refused','http_status'=>$response->status(),
+                'reference_reason'=>$reason,'provider'=>$this->providerName()];
+        }
         $code = match (true) {
             is_string($blocked) && preg_match('/recitation|copyright/i', $blocked) => 'copyright',
             is_string($blocked) && preg_match('/safety|prohibited|content_blocked/i', $blocked) => 'provider_rejected',

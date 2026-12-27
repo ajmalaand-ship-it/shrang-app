@@ -111,6 +111,12 @@ if (config('services.stripe.adjustments_since') !== null) {
         ->onFailure(static fn () => app(ScheduleHealth::class)->completed(ScheduleHealth::ADJUSTMENTS.'-failure'));
 }
 
+Artisan::command('music:prepare', function (\App\Services\MusicLibrary $library) {
+    $library->process();
+});
+Schedule::command('music:prepare')->everyMinute()->runInBackground()->withoutOverlapping(70)
+    ->when(fn () => in_array('pending', array_column(app(\App\Services\MusicLibrary::class)->catalog()['pieces'],'state'),true));
+
 // Register on every boot so background schedule:finish also records successful exits.
 foreach (Schedule::events() as $event) {
     $name = ScheduleHealth::name($event);

@@ -384,7 +384,8 @@ final class OwnerAlertsTest extends TestCase
         if (! $event) {
             $this->assertArrayHasKey('schedule-'.$name, $health->issues($schedule));
             config(['services.stripe.adjustments_since' => 1797120000]);
-            require base_path('routes/console.php');
+            // Keep route-local variables from overwriting the operation under test.
+            (static function () { require base_path('routes/console.php'); })();
             $event = collect($schedule->events())->sole(fn ($e) => ScheduleHealth::name($e) === $name);
         }
         $this->assertSame('40 3 * * *', $event->expression);
@@ -416,7 +417,8 @@ final class OwnerAlertsTest extends TestCase
         $schedule = app(\Illuminate\Console\Scheduling\Schedule::class);
         $health = app(\App\Services\ScheduleHealth::class);
         $names = collect($schedule->events())->map(fn ($event) => $health::name($event))->filter();
-        $this->assertCount(11, $names->unique());
+        $this->assertCount(12, $names->unique());
+        $this->assertSame(1, $names->filter(fn ($name) => $name === 'music:prepare')->count());
         $this->assertNull($health::name($schedule->command('unapproved:task')));
         $this->travelTo(now()->startOfDay()->setTime(7, 59));
         $this->assertSame([], $health->issues($schedule));

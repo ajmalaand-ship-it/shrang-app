@@ -157,7 +157,15 @@
                     </tr>
                     <tr id="details-{{ $job->id }}" hidden>
                         <td colspan="10"><div class="job-detail-body">
-                            @if($pick = $job->request_metadata['performance'] ?? null)
+                            @if($music = $job->request_metadata['music_library'] ?? null)
+                                <p><strong>{{ __('library.title') }}</strong>
+                                    @if(isset($music['name'])) <bdi>{{ $music['name'] }}</bdi> · {{ __('library.'.$music['mode']) }} @endif
+                                    @if(isset($music['reason'])) {{ __('library.'.$music['reason']) }} @endif
+                                </p>
+                            @elseif($job->job_class === \App\Jobs\GenerateSongJob::class && !isset($job->request_metadata['narration']))
+                                <p>{{ __('library.title') }} · {{ __('library.off') }}</p>
+                            @endif
+                            @if(empty($music['custom_music']) && ($pick = $job->request_metadata['performance'] ?? null))
                                 <p class="sh-card" style="padding:1rem;white-space:normal"><strong>{{ \App\Services\Pashto\Performance::summary($pick) }}</strong></p>
                             @endif
                             @if(isset($job->request_metadata['owner_pronounce']))
@@ -213,7 +221,7 @@
                                         <p>Retry: {{ $retry['type'] }} · {{ $retry['result'] }} @if(!empty($retry['lines'])) · {{ $retry['lines'] }} lines kept @endif</p>
                                     @endif
                                     @foreach($outboundAttempts as $attempt)
-                                        <h4>Attempt {{ $attempt['attempt'] }} · {{ $attempt['mode']['model'] }} · {{ $attempt['result'] ?? 'Request recorded' }}</h4>
+                                        <h4>Attempt {{ $attempt['attempt'] }} · {{ $attempt['mode']['model'] }} · @if(isset($attempt['recording_reason'])){{ __('library.'.$attempt['recording_reason']) }} (HTTP {{ $attempt['http_status'] }})@else{{ $attempt['result'] ?? 'Request recorded' }}@endif</h4>
                                         <p>Lyrics</p><pre dir="auto" style="white-space:pre-wrap">{{ $attempt['lyrics'] }}</pre>
                                         <p>Prompt</p><pre dir="auto" style="white-space:pre-wrap">{{ $attempt['prompt'] }}</pre>
                                     @endforeach

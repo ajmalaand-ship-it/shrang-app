@@ -23,6 +23,14 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->group(function () {
 
+    Route::controller(\App\Http\Controllers\Admin\MusicLibraryController::class)->prefix('music-library')->group(function () {
+        Route::get('/', 'index')->name('library');
+        Route::post('/', 'store')->name('library.store');
+        Route::post('/audience', 'audience')->name('library.audience');
+        Route::post('/{id}', 'update')->whereUuid('id')->name('library.update');
+        Route::get('/{id}/{track}', 'audio')->whereUuid('id')->whereIn('track',['original','music'])->name('library.audio');
+    });
+
     Route::controller(\App\Http\Controllers\Admin\PopListeningController::class)->prefix("music-lab/pop")->group(function () {
         Route::get("/", "index")->name("pop");
         Route::post("/", "save")->name("pop.save");

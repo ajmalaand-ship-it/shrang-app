@@ -59,7 +59,7 @@ final class AdminNavigationDashboardTest extends TestCase
         $expectedRoutes = [
             'admin.dashboard', 'admin.analytics.index', 'admin.notes.index', 'admin.users.index',
             'admin.user-songs.index', 'admin.discover.index', 'admin.jobs.index',
-            'admin.payments.index', 'admin.packages.index', 'admin.song-controls', 'admin.ai.index', 'admin.music-lab.index',
+            'admin.payments.index', 'admin.packages.index', 'admin.song-controls', 'admin.ai.index', 'admin.library', 'admin.music-lab.index',
             'admin.interface-languages', 'admin.pashto-pronunciation.index', 'admin.email',
             'admin.support.messages.index', 'admin.help.articles.index', 'admin.settings.index', 'admin.audit-log.index',
         ];

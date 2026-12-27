@@ -18,7 +18,7 @@ final class ScheduleHealth
         self::ADJUSTMENTS,
         'credits:release-expired', 'payments:close-expired-checkouts', 'queue:prune-failed',
         'generation:monitor-stale', 'account:deletion-recover --resume', 'reminders:monitor',
-        'reminders:queue', 'covers:cards',
+        'reminders:queue', 'covers:cards', 'music:prepare',
     ];
 
     public const CALLBACKS = [
@@ -60,7 +60,8 @@ final class ScheduleHealth
         }
         $tasks = ['media:cleanup-temp' => '0 * * * *'];
         foreach ($schedule->events() as $event) {
-            if ($name = self::name($event)) {
+            // On-demand preparation has no fixed completion slot.
+            if (($name = self::name($event)) && $name !== 'music:prepare') {
                 $tasks[$name] = $event->expression;
             }
         }
