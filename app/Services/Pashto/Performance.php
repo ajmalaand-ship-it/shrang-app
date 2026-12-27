@@ -15,15 +15,15 @@ final class Performance
     // Stored band IDs are stable across retries. Add new entries without reordering.
     // Style, pulse, Afghan palette, instrumentation, rhythm, character.
     public const BANDS = [
-        ['modern_emotional', 108, true, 'rubab hook and dance drums', 'syncopated dance pulse', 'exuberant'],
-        ['modern_emotional', 118, false, 'synth pop with bright arpeggios', 'four-on-the-floor beat', 'radiant'],
-        ['modern_emotional', 112, false, 'pop-rock guitar and bass', 'driving backbeat', 'confident'],
-        ['modern_emotional', 92, false, 'electric piano and round bass', 'laid-back R&B groove', 'smooth'],
-        ['modern_emotional', 96, false, 'plucked synth and bass', 'reggaeton-style syncopation', 'playful'],
-        ['modern_chaharpareh', 78, true, 'rubab and soft strings', 'flowing six-eight pulse', 'tender'],
-        ['modern_chaharpareh', 70, false, 'piano ballad', 'gently swaying triplets', 'reflective'],
-        ['modern_chaharpareh', 88, false, 'acoustic guitar', 'light fingerpicked pulse', 'warm'],
-        ['modern_chaharpareh', 84, false, 'electric piano and light drums', 'soft backbeat', 'dreamy'],
+        ['modern_emotional', 108, true, 'rubab leading over harmonium and tabla, light drums, bass and keyboard', 'steady lilting six-eight', 'bright'],
+        ['modern_emotional', 104, true, 'rubab answering the singer over harmonium and tabla, light drums, bass and keyboard', 'steady lifted four-beat pulse', 'hopeful'],
+        ['modern_emotional', 112, true, 'rubab leading short phrases with harmonium and tabla, light drums, walking bass and keyboard', 'steady rolling pulse', 'confident'],
+        ['modern_emotional', 88, true, 'rubab answering softly over harmonium and tabla, light drums, rounded bass and keyboard', 'steady gently lifted pulse', 'reflective'],
+        ['modern_emotional', 96, true, 'rubab alternating with the singer over harmonium and tabla, light drums, bass and keyboard chords', 'steady flowing six-eight', 'warm'],
+        ['modern_chaharpareh', 78, true, 'harmonium with rubab replies, very soft tabla and light strings', 'calm flowing six-eight', 'tender'],
+        ['modern_chaharpareh', 70, true, 'piano chords beneath rubab, very soft tabla and light strings', 'calm swaying triplets', 'reflective'],
+        ['modern_chaharpareh', 88, true, 'rubab melody over sustained harmonium, very soft tabla and light strings', 'calm even pulse', 'warm'],
+        ['modern_chaharpareh', 84, true, 'piano arpeggios with rubab echoes, very soft tabla and light strings', 'calm four-beat pulse', 'intimate'],
         ['romantic', 90, true, 'rubab, tabla and light strings', 'lilting six-eight rhythm', 'affectionate'],
         ['romantic', 96, false, 'Spanish guitar', 'syncopated strumming', 'passionate'],
         ['romantic', 72, false, 'piano and cello', 'slow triple meter', 'yearning'],
@@ -76,12 +76,15 @@ final class Performance
         ['tappas', null, true, 'rubab and tabla', '', ''],
         ['tappas', null, true, 'sarinda and tabla', '', ''],
         ['tappas', null, true, 'harmonium and tabla', '', ''],
+        ['modern_ghazal', 74, true, 'harmonium and tabla', 'soft triplet pulse', 'yearning'],
+        ['modern_ghazal', 92, true, 'sarinda and tabla', 'flowing six-eight pulse', 'warm'],
+        ['wedding_song', 125, true, 'dhol, harmonium and rubab', 'rolling wedding rhythm', 'festive'],
     ];
 
     private const LOCKED = ['slow_ghazal' => 'ghazal', 'fast_ghazal' => 'ghazal', 'tappa' => 'tappas', 'modern_tappa' => 'tappas'];
 
     private const STYLES = [
-        'modern_emotional' => 'Polished modern Pashto pop song', 'modern_chaharpareh' => 'Soft Pashto pop ballad',
+        'modern_emotional' => 'New Pashto music', 'modern_chaharpareh' => 'Soft Pashto music',
         'modern_ghazal' => 'Modern Pashto ghazal', 'romantic' => 'Romantic Pashto song',
         'sad_migration' => 'Pashto lament', 'rubab_tabla' => 'Pashto rubab and tabla folk song',
         'wedding_song' => 'Pashto wedding song', 'attan_wedding' => 'Traditional Pashtun Attan',
@@ -162,19 +165,24 @@ final class Performance
         $grief = ($reading['grief'] ?? false) || in_array($theme,['loss','migration','separation','longing'],true);
         $avoid = array_column($recent, 'band');
         foreach (self::BANDS as $id => [$kind,$speed,$local,$instruments]) {
-            if ($auto ? $id > 38 : $kind !== $style) {
+            // Keep historical band numbers stable for saved performances.
+            if (($kind === 'modern_ghazal' && !$local) || in_array($id, [24, 26], true)
+                || ($auto ? $id > 36 : $kind !== $style)) {
                 continue;
             }
             if ($auto && (($energyTarget === 'high' && $speed < 100) || ($energyTarget === 'low' && ($speed > 88 || $kind === 'wedding_song')))) {
                 continue;
             }
-            if ($force === 'low' && $speed > 92) {
+            if ($force === 'low' && $speed > ($kind === 'modern_emotional' ? 96 : 92)) {
                 continue;
             }
             if ($force === 'high' && $speed < 100) {
                 continue;
             }
             $score = in_array($id, self::FIT[$theme] ?? [], true) ? 14 : 0;
+            if ($kind === 'modern_chaharpareh' && $energyTarget === 'high' && $speed >= 84) {
+                $score += 5;
+            }
             if ($grief) {
                 if ($auto && $kind === 'wedding_song') continue;
                 $score += match(self::BANDS[$id][5]) {
@@ -268,7 +276,7 @@ final class Performance
         $band = $pick['band'];
         $label = match (true) {
             $band < 39 => $band, $band < 54 => 39 + intdiv($band - 39, 3), $band <= 57 => $band - 10,
-            default => [58 => 45, 59 => 46, 60 => 44][$band],
+            default => [58 => 45, 59 => 46, 60 => 44, 61 => 44, 62 => 46, 63 => 24][$band],
         };
         $name = isset($pick['constraints']['instruments']) ? $labels[9] : __('performance.bands.'.$label);
         $theme = $labels[4].': '.($pick['theme'] ? __('performance.themes.'.array_search($pick['theme'], PoemReading::THEMES, true)) : '—').' · ';
@@ -283,7 +291,7 @@ final class Performance
         if (! self::eligible($model, $language, $shape)) {
             return $prompt;
         }
-        if (isset(self::LOCKED[$shape])) {
+        if (isset(self::LOCKED[$shape]) || in_array($shape, ['modern_ghazal', 'attan_wedding'], true)) {
             $style = $shape;
         }
         if (! str_contains($prompt, "Lyrics:\n")) {
@@ -375,6 +383,8 @@ final class Performance
 
     public static function render(string $prompt, string $shape, array $pick, string $sound): string
     {
+        // Recovered jobs may still carry a retired dance or rock arrangement.
+        $pick['band'] = [24 => 63, 26 => 25, 37 => 2][$pick['band']] ?? $pick['band'];
         [$kind,$speed,,$instruments,$rhythm,$mood] = self::BANDS[$pick['band']];
         $flags = $pick['constraints'];
         $lead = $pick['lead'];
@@ -426,8 +436,12 @@ final class Performance
         if ($palette !== '') {
             $music .= ' '.ucfirst($palette).'.';
         }
-        if (! $group) {
-            $music .= " Use one $lead singer".($tone ? " with a $tone" : '').'.';
+        if (!isset($flags['vocalTone'])) {
+            $music .= match ($kind) {
+                'modern_emotional' => ' Use a close, natural voice with few ornaments.',
+                'modern_chaharpareh' => ' Use a soft, close voice.',
+                default => '',
+            };
         }
         $music .= ' '.self::OPEN[$pick['turn'] % count(self::OPEN)];
 

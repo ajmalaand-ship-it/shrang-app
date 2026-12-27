@@ -254,8 +254,8 @@ final class SongShape
 
     /** Arrange whole prepared lines. Tappa and three-minute Ghazal supply their own labels. */
     public const CHORUS = [
-        'modern_emotional' => 'Modern Pashto pop, about 105 BPM. Punchy drums, deep bass, warm synths and a catchy rubab hook. Clean, close lead vocal. The chorus is bigger and more melodic than the verses.',
-        'modern_chaharpareh' => 'Soft modern Pashto pop ballad, about 80 BPM. Piano, acoustic guitar, soft strings and light drums. Intimate verses, wide emotional chorus.',
+        'modern_emotional' => 'New Pashto music. Rubab leads the melody or answers the singer. Harmonium and tabla play together with light drums, bass and keyboard. Keep a steady, gently lively pulse. Use a close, natural voice with few ornaments. Let the tempo and mood follow the poem. The chorus is bigger and more melodic than the verses.',
+        'modern_chaharpareh' => 'Soft Pashto music. Harmonium or piano supports rubab, very soft tabla and light strings. Keep a calm pulse and a soft, close voice. Let the tempo and mood follow the poem. Intimate verses, wide emotional chorus.',
         'modern_ghazal' => 'Contemporary Pashto ghazal song, about 85 BPM. Piano, acoustic guitar, soft rubab, warm bass and light drums. Emotional, ornamented vocal. A memorable chorus melody.',
     ];
 

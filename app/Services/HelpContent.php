@@ -131,6 +131,13 @@ final class HelpContent
             $body .= "\n\n".__('create_start.format_help');
         }
 
+        if ($article->slug === 'style-and-voice') {
+            $body .= "\n\n**".__('style_descriptions.pashto_language')."**";
+            foreach (['ps_modern_emotional' => 'modern_emotional', 'ps_soft_pop' => 'ps_soft_pop'] as $name => $description) {
+                $body .= "\n\n**".__('ui.music_style_labels.'.$name).'** · '.__('style_descriptions.'.$description);
+            }
+        }
+
         if ($article->slug === 'song-languages') {
             $body .= "\n\n".implode(' · ', array_column(app(LanguageService::class)->generationLanguages(), 'english'));
         }

@@ -16,7 +16,7 @@ final class Prompt
         'wedding_song' => ['Daira or dholak and handclaps; buoyant medium-fast Neemakai. Joyful lead calls and increasingly lively group replies within the selected voice setting.', 'Open with drums and claps and end on the group refrain.'],
         'pashto_folk' => ['Rubab, mangay and tabla; moderate lilting beat. Raw natural village singing lifts into the refrain.', 'Rubab opening and brief rubab interludes. End on the refrain.'],
         'rubab_tabla' => ['Rubab and tabla; medium tempo. Clear lyrical singing with growing instrumental interplay.', 'Open with rubab alone, bring in tabla, feature a central instrumental duet, then finish with refrain and brief rubab tail.'],
-        'modern_emotional' => ['Beat, keyboard and rubab hook; upbeat modern Pashto pop. Clean catchy vocals build to a bright peak.', 'Open on beat and keys with the rubab hook. Instrumental bridge to final refrain.'],
+        'modern_emotional' => [SongShape::CHORUS['modern_emotional'], 'Instrumental bridge to final refrain.'],
         'sufi_kalam' => ['Begin with a short, free vocal alaap: the lead voice sings a soft "aaa" for a few seconds, without words, before the first line.', ''],
         'lullaby' => ['Very light rubab, no drums. Very slow soft intimate singing, gently rocking and settling.', 'Return softly to the opening line and fade slowly.'],
         'sad_migration' => ['Sparse rubab and sarinda; slow plaintive singing with long held vowels. Swell slightly into the refrain then recede.', 'Finish quietly.'],
@@ -88,6 +88,9 @@ final class Prompt
             .' Music style: '.($style !== '' ? $style : 'traditional Pashto folk, rubab, tabla').'.';
         if (isset(SongShape::CHORUS[$styleKey])) {
             $direction = "Create a song of about {$seconds} seconds. ".SongShape::CHORUS[$styleKey].' Follow every supplied section in order. Repeat the same melody for each chorus. Leave labels unsung.';
+            if ($styleKey !== 'modern_ghazal' && trim($creativeDirection) !== '') {
+                $direction .= ' Where the creative direction differs, follow it for instruments, tempo, mood and voice.';
+            }
             $intro = "Use the full {$seconds} seconds, with no long empty ending.";
         } elseif ($styleKey !== null) {
             $direction .= ' '.(SongShape::isChaharpareh($styleKey)

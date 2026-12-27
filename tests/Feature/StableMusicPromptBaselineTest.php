@@ -1053,7 +1053,7 @@ final class StableMusicPromptBaselineTest extends TestCase
                     $out = $record->request_metadata['song_outbound_attempts'][0];
                     self::assertSame($source, $record->clip->lyrics_input);
                     if ($language === 'ps' && $style === 'modern_chaharpareh') {
-                        self::assertStringContainsString('Soft modern Pashto pop ballad, about 80 BPM.', $out['prompt']);
+                        self::assertStringContainsString('Soft Pashto music. Harmonium or piano supports rubab, very soft tabla and light strings.', $out['prompt']);
                         self::assertStringStartsWith("[Verse]\n", $out['lyrics']);
                         continue;
                     }

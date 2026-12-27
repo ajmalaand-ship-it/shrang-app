@@ -15,7 +15,7 @@ final class LyricsController extends Controller
     public function __invoke(Request $request, LyricsWriter $writer, PromptService $prompts): JsonResponse
     {
         $language = $request->input('language');
-        $styles = $prompts->getStylesForLanguage(is_string($language) ? $language : '');
+        $styles = $language === 'ps' ? $prompts->pashtoOptions() : $prompts->getStylesForLanguage(is_string($language) ? $language : '');
         if ($prompts::canRecite($request->user(), $language)) {
             $styles['recitation'] = 'Recitation';
         }

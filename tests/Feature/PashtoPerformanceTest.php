@@ -133,6 +133,45 @@ final class PashtoPerformanceTest extends TestCase
         }
     }
 
+    public function test_pashto_music_choices_keep_their_instruments_and_vary_the_rhythm(): void
+    {
+        foreach (['modern_emotional', 'modern_chaharpareh'] as $style) {
+            $base = Prompt::build('Sample', 60, '', null, styleKey: $style);
+            $recent = [];
+            $bands = [];
+            foreach (self::CASES as [$theme, $energy, $world]) {
+                $pick = Performance::choose($style, null, '', compact('theme', 'energy', 'world'), $recent);
+                $bands[] = $pick['band'];
+                $recent = array_slice([$pick, ...$recent], 0, 3);
+                $music = strtolower(Performance::render($base, $style, $pick, ''));
+                self::assertDoesNotMatchRegularExpression('/\b(?:pop|rap|reggaeton|dance beat|synth|rock)\b|r&b/', $music);
+                $required = $style === 'modern_emotional'
+                    ? ['rubab', 'harmonium', 'tabla', 'light drums', 'bass', 'keyboard']
+                    : ['rubab', 'very soft tabla', 'light strings'];
+                foreach ($required as $instrument) {
+                    self::assertStringContainsString($instrument, $music);
+                }
+                self::assertMatchesRegularExpression('/harmonium|piano/', $music);
+            }
+            self::assertGreaterThanOrEqual(3, count(array_unique($bands)));
+        }
+    }
+
+    public function test_automatic_never_sends_retired_music_even_with_a_legacy_shape(): void
+    {
+        $recent = [];
+        foreach (self::CASES as [$theme, $energy, $world]) {
+            $pick = Performance::choose('', null, '', compact('theme', 'energy', 'world'), $recent);
+            $recent = array_slice([$pick, ...$recent], 0, 3);
+            foreach (['modern_emotional', 'modern_chaharpareh'] as $shape) {
+                $base = Prompt::build("Clouds rise\nLight returns", 60, '', null, styleKey: $shape);
+                $text = Performance::render($base, $shape, $pick, '');
+                self::assertDoesNotMatchRegularExpression('/\\b(?:pop|rap|reggaeton|dance beat|synth|rock)\\b|R&B/i', $text);
+                self::assertStringEndsWith("Clouds rise\nLight returns", $text);
+            }
+        }
+    }
+
     public function test_all_styles_preserve_words_voices_and_opening_rules(): void
     {
         $service = app(PromptService::class);
@@ -149,7 +188,7 @@ final class PashtoPerformanceTest extends TestCase
                 $recent = array_slice([$pick, ...$recent], 0, 3);
                 $actual = Performance::render($base, $style, $pick, '');
                 self::assertStringEndsWith("Lyrics:\n".$lyrics, $actual);
-                if (in_array($style, ['tappa', 'modern_tappa', 'slow_ghazal', 'fast_ghazal', 'attan_wedding', 'rubab_tabla'])) {
+                if (in_array($style, ['tappa', 'modern_tappa', 'modern_ghazal', 'slow_ghazal', 'fast_ghazal', 'attan_wedding', 'rubab_tabla'])) {
                     self::assertDoesNotMatchRegularExpression('/piano|guitar|synth|cajon|cello/i', $actual);
                 }
                 if (isset(SongVoices::PROMPTS[$voice])) {
@@ -264,7 +303,9 @@ final class PashtoPerformanceTest extends TestCase
         self::assertStringNotContainsString('rubab', $result);
         self::assertGreaterThanOrEqual(110, Performance::speed($pick));
         self::assertSame('male',Performance::choose('',null,'',$reading,[])['lead']);
-        self::assertSame('female',Performance::choose('',null,'',['speaker' => 'female'],[])['lead']);
+        $first = Performance::choose('',null,'',['speaker' => 'female'],[]);
+        self::assertSame('male', $first['lead']);
+        self::assertSame('female', Performance::choose('',null,'',$reading,[$first])['lead']);
         foreach ([['lyria-4', 'fa'], ['lyria-3.5', 'ps'], ['lyria-4', 'ur']] as [$model,$language]) {
             self::assertSame($base,(new Performance)->forJob(new GenerationJob,$model,$language,self::POP,$base,'','',null,'',false));
         }

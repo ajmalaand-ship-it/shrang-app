@@ -46,7 +46,7 @@ final class SongEditTest extends TestCase
     {
         $this->post(route('create.song'), ['visibility'=>'private','submission_token'=>(string)Str::uuid(),
             'language'=>$language,'song_length'=>$seconds,'lyrics'=>$text,'pronounce'=>(int)$enabled,
-            'style'=>$language==='ps' ? 'modern_emotional' : '', 'voice'=>'male',
+            'style'=>$language==='ps' ? 'romantic' : '', 'voice'=>'male',
         ])->assertSessionHasNoErrors()->assertRedirect();
         $worker = Queue::pushed(GenerateSongJob::class)->last();
         $job = GenerationJob::whereJobClass(GenerateSongJob::class)->whereStatus('pending')->sole();
