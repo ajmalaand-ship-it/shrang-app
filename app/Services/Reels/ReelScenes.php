@@ -159,6 +159,26 @@ final class ReelScenes
                 $job->refresh()->update(['request_metadata' => [...$job->request_metadata, ...$values]]);
             }), \RuntimeException::class, 'inactive');
         };
+        // A repaired starting image belongs only to these private reel parts.
+        foreach ($savedParts as $kind => $folder) {
+            if ($folder && in_array($kind, $parts, true) && $folder === self::saved($clip, $kind, $asset->id, $input['scene_audio'])
+                && $disk->exists("$folder/start")) {
+                $cover = $disk->path("$folder/start");
+                break;
+            }
+        }
+        if ($cover === Storage::disk($asset->storage_disk)->path($asset->storage_key)
+            && ($asset->metadata['source'] ?? '') === 'ai_generated' && ($asset->metadata['picture_check'] ?? '') !== 'good'
+            && array_filter($parts, fn ($kind) => empty($savedParts[$kind]))) {
+            throw_unless($input['scene_quote'] > 0 && (int) $job->attempts === 1, \RuntimeException::class, 'duplicate_attempt');
+            $original = file_get_contents($cover);
+            $fixed = $generator->paint($record, $cover, 'Repaint this square cover retaining its identity, setting and palette. No lettering.', $artist, 'start', $original);
+            $bytes = base64_decode($fixed['image_data'], true);
+            if ($bytes !== $original) {
+                $cover = $dir.'/checked-cover.png';
+                throw_unless($bytes && @getimagesizefromstring($bytes) && file_put_contents($cover, $bytes), \RuntimeException::class, 'invalid_image');
+            }
+        }
         foreach ($parts as $part) {
             $story = $part === 'story_reel';
             $path = $savedParts[$part] ?? null;
@@ -189,17 +209,20 @@ final class ReelScenes
             $choruses = self::choruses($cues, $last['lyrics'] ?? ClipLyricTiming::lyrics($clip));
         }
 
-        return ['files' => $paths, 'focus' => $focus, 'starts' => array_column($groups, 'start'),
+        return ['cover' => $cover, 'files' => $paths, 'focus' => $focus, 'starts' => array_column($groups, 'start'),
             'loop_focus' => $loopFocus, 'choruses' => $choruses];
     }
 
-    public static function publish(GenerationJob $job, Clip $clip, array $input, array $paths): void
+    public static function publish(GenerationJob $job, Clip $clip, array $input, array $paths, ?string $cover = null): void
     {
         if ($input['scene_saved'] || !$input['scene_quote']) {
             return;
         }
         $disk = Storage::disk(config('media.private_disk'));
         $dir = self::directory($clip).'/'.$job->id;
+        if ($cover && in_array(basename($cover), ['start', 'checked-cover.png'], true)) {
+            throw_unless($disk->put("$dir/start", file_get_contents($cover), 'private'), \RuntimeException::class, 'storage_failed');
+        }
         foreach ($paths as $i => $file) {
             if (isset($input['scene_parts'][$i === 3 ? 'living_cover' : 'story_reel'])) {
                 continue;

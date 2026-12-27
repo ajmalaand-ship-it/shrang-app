@@ -216,7 +216,7 @@ class GenerateReelJob implements ShouldQueue
 
             $visuals = $scene ? ReelScenes::prepare($genJob, $clip, $template, $coverPath, $input, $cues, $overlayDir) : null;
             if ($lyricTemplate) {
-                $renderer->render($overlayDir, $uploaded ? $videoPath : $imagePath, $audioPath, $outputPath, [
+                $renderer->render($overlayDir, $uploaded ? $videoPath : ($visuals['cover'] ?? $imagePath), $audioPath, $outputPath, [
                     ...ReelHeader::intro($clip, $hasLyrics, $input),
                     'template' => $scene ? 'moving_camera' : $template,
                     'visuals' => $visuals,
@@ -392,7 +392,7 @@ class GenerateReelJob implements ShouldQueue
                 ]);
                 if ($genJob) {
                     if ($visuals) {
-                        ReelScenes::publish($genJob, $clip, $input, $visuals['files']);
+                        ReelScenes::publish($genJob, $clip, $input, $visuals['files'], $visuals['cover']);
                     }
                     $billing->completeAfterDurableOutput($genJob->id, 'reel_video');
                 }

@@ -25,7 +25,7 @@ class GenerateCoverImageJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
     use \App\Jobs\Concerns\UsesGenerationTemporaryStorage;
 
-    public int $timeout = 180;
+    public int $timeout = 420;
 
     public int $tries = 3;
 
@@ -92,7 +92,16 @@ class GenerateCoverImageJob implements ShouldQueue
                 return;
             }
             $prompt = $promptService->buildCoverPrompt($coverParams);
-            $result = $gemini->generateCover(array_merge($coverParams, ['prompt' => $prompt]));
+            $result = app(\App\Services\PictureCheck::class)->run(
+                $prompt, (string) ($coverParams['visual_direction'] ?? ''),
+                fn (string $text) => $gemini->generateCover([...$coverParams, 'prompt' => $text]),
+                static function (array $state) use ($genJob): void {
+                    throw_unless(AccountWriteGuard::generationOutput($genJob->id, function () use ($genJob, $state) {
+                        $genJob->refresh()->update(['request_metadata' => [...$genJob->request_metadata, 'picture_checks' => ['cover' => $state]]]);
+                    }), \RuntimeException::class, 'inactive');
+                },
+                $genJob->request_metadata['picture_checks']['cover'] ?? []
+            );
             if ($result['status'] === 'done' && ! empty($result['image_data'])) {
                 AccountWriteGuard::progress($genJob->id, 'saving');
                 AccountWriteGuard::generationOutput($genJob->id, function () use ($genJob, $clip, $result, $mediaStorage, $billing, $managed) {
@@ -169,6 +178,7 @@ class GenerateCoverImageJob implements ShouldQueue
                         'is_temp' => false,
                         'metadata' => [
                             'source' => 'ai_generated',
+                            'picture_check' => $result['picture_check'] ?? 'unchecked',
                             'cover_version' => $managed,
                             'cover_mode' => $genJob?->request_metadata['cover_mode'] ?? null,
                             'parent_audio_job' => $genJob?->parent_generation_job_id,

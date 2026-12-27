@@ -637,9 +637,11 @@ final class ReelWatermarkTest extends TestCase
         ]]]);
         $image = (new \Symfony\Component\Process\Process(['/usr/bin/magick', '-size', '360x640', 'xc:blue', 'png:-']))->mustRun()->getOutput();
         $reply = fn ($part) => ['candidates' => [['content' => ['parts' => [$part]]]]];
+        config(['ai.gemini.api_key' => 'fake']);
         $sequence = Http::sequence()->push($reply(['text' => '{"x":42,"y":31,"scenes":["one","two","three"]}']));
         foreach (range(1, 3) as $i) {
             $sequence->push($reply(['inlineData' => ['data' => base64_encode($image)]]));
+            $sequence->push(['candidates' => [['finishReason' => 'STOP', 'content' => ['parts' => [['text' => '{"result":"good"}']]]]]]);
         }
         Http::fake(['*' => $sequence->push([], 503)]);
         foreach ([8, 0, 8] as $index => $cost) {
@@ -662,7 +664,7 @@ final class ReelWatermarkTest extends TestCase
             foreach ($saved as $file) {
                 Storage::disk($file->storage_disk)->assertExists($file->storage_key);
             }
-            Http::assertSentCount($index === 2 ? 5 : 4);
+            Http::assertSentCount($index === 2 ? 8 : 7);
             Http::assertSent(fn ($request)=>str_contains($request['contents'][0]['parts'][1]['text'] ?? '', '20–35')
                 && str_contains($request['contents'][0]['parts'][1]['text'] ?? '', 'Moment:'));
         }
@@ -717,7 +719,15 @@ final class ReelWatermarkTest extends TestCase
         (new \Symfony\Component\Process\Process(['/usr/bin/ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=d=6', $disk->path($audio->storage_key)]))->mustRun();
         (new \Symfony\Component\Process\Process(['/usr/bin/ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=blue:s=720x1280:r=24:d=5',
             '-i', $disk->path($audio->storage_key), '-t', '5', '-threads', '2', $disk->path('sample.mp4')]))->mustRun();
-        Http::fake(['*' => Http::sequence()->push(['candidates' => [['content' => ['parts' => [
+        config(['ai.gemini.api_key' => 'fake']);
+        $cover->update(['metadata' => ['source' => 'ai_generated']]);
+        $initial = $disk->get($cover->storage_key);
+        $replacement = (new \Symfony\Component\Process\Process(['/usr/bin/magick', '-size', '512x512', 'xc:orange', 'png:-']))->mustRun()->getOutput();
+        $check = fn ($result) => ['candidates' => [['finishReason' => 'STOP', 'content' => ['parts' => [['text' => json_encode(compact('result'))]]]]]];
+        Http::fake(['*' => Http::sequence()->push($check('legs'))
+            ->push(['candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode($replacement)]]]]]]])
+            ->push($check('good'))
+            ->push(['candidates' => [['content' => ['parts' => [
             ['text' => '{"motion":"clouds","x":50,"y":40}'],
         ]]]]])->push(['steps' => [['type' => 'model_output', 'content' => [
             ['type' => 'video', 'data' => base64_encode($disk->get('sample.mp4'))],
@@ -729,7 +739,10 @@ final class ReelWatermarkTest extends TestCase
         $path = $disk->path('reel-scenes/'.$clip->id.'/'.$job->id.'/0');
         $probe = new \Symfony\Component\Process\Process(['/usr/bin/ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', $path]);
         self::assertSame('video', trim($probe->mustRun()->getOutput()));
-        Http::assertSentCount(2);
+        Http::assertSentCount(5);
+        self::assertSame(['legs'], $job->request_metadata['picture_checks']['start']['faults']);
+        self::assertSame($initial, $disk->get($cover->storage_key));
+        self::assertSame($replacement, file_get_contents(dirname($path).'/start'));
         Http::assertSent(fn ($request)=>str_contains($request['input'][2]['text'] ?? '', 'Preserve the existing people'));
         self::assertSame('clouds', $job->request_metadata['loop_motion']);
         Http::assertSent(fn ($request) => isset($request['input']) && $request['input'][0] === $request['input'][1]
@@ -758,9 +771,11 @@ final class ReelWatermarkTest extends TestCase
         ]]]);
         $image = (new \Symfony\Component\Process\Process(['/usr/bin/magick', '-size', '360x640', 'xc:blue', 'png:-']))->mustRun()->getOutput();
         $reply = fn ($part) => ['candidates' => [['content' => ['parts' => [$part]]]]];
+        config(['ai.gemini.api_key' => 'fake']);
         $sequence = Http::sequence()->push($reply(['text' => '{"x":42,"y":31,"scenes":["one","two","three"]}']));
         foreach (range(1, 3) as $i) {
             $sequence->push($reply(['inlineData' => ['data' => base64_encode($image)]]));
+            $sequence->push(['candidates' => [['finishReason' => 'STOP', 'content' => ['parts' => [['text' => '{"result":"good"}']]]]]]);
         }
         $plan = $reply(['text' => '{"motion":"rain","x":45,"y":30}']);
         if (!$bundle) {
@@ -793,7 +808,7 @@ final class ReelWatermarkTest extends TestCase
                 $billing->completeAfterDurableOutput($job->id, 'reel_video');
             }
             self::assertSame($bundle ? 81 : ($i < 2 ? 92 : 77), app(\App\Services\CreditService::class)->spendableBalance($admin->fresh()));
-            Http::assertSentCount($calls);
+            Http::assertSentCount($calls + 3);
         }
         $quote = \App\Services\Reels\ReelScenes::quote($clip, 'living_cover', $cover->id, $audio->id);
         self::assertSame(0, $quote['scene_quote']);

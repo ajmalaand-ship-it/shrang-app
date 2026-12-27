@@ -181,11 +181,21 @@ class AutomaticCoverTest extends TestCase
         (new Process(['/usr/bin/convert', '-size', '512x512', 'xc:orange', $path]))->mustRun();
         $mock = $this->mock(GeminiProvider::class);
         $mock->shouldReceive('describePoemTheme')->once()->andReturn('Synthetic scene');
-        $mock->shouldReceive('generateCover')->once()->andReturn(['status' => 'done', 'image_data' => base64_encode(file_get_contents($path)), 'mime_type' => 'image/png']);
+        config(['ai.gemini.api_key' => 'fake']);
+        $sequence = Http::sequence();
+        foreach (['legs', 'good'] as $result) {
+            $sequence->push(['candidates' => [['finishReason' => 'STOP', 'content' => ['parts' => [['text' => json_encode(compact('result'))]]]]]]);
+        }
+        Http::fake(['*' => $sequence]);
+        $mock->shouldReceive('generateCover')->twice()->andReturn(['status' => 'done', 'image_data' => base64_encode(file_get_contents($path)), 'mime_type' => 'image/png']);
         app()->call([Bus::dispatched(GenerateCoverImageJob::class)->first(), 'handle']);
         $this->assertSame('done', $cover->fresh()->status);
         $this->assertSame(0, $cover->fresh()->credits_charged);
         $asset = MediaAsset::where('generation_job_id', $cover->id)->firstOrFail();
+        Http::assertSentCount(2);
+        $this->assertSame(['legs'], $cover->fresh()->request_metadata['picture_checks']['cover']['faults']);
+        $this->assertSame('good', $asset->metadata['picture_check']);
+        $this->assertSame(1, MediaAsset::where('generation_job_id', $cover->id)->count());
         $this->assertStringContainsString($cover->id, $asset->storage_key);
         $this->assertTrue($asset->fresh()->is_primary);
         $this->assertSame('ready', $asset->fresh()->lifecycle_status);

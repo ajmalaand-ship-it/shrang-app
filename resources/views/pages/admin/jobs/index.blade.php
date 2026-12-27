@@ -61,7 +61,18 @@
                             <button type="button" class="sh-btn sh-btn--ghost sh-btn--sm" aria-expanded="false"
                                     aria-controls="details-{{ $job->id }}">{{ __('admin_sections.details') }}</button>
                             <div style="font-weight:500;font-size:0.875rem;">{{ $job->clip?->title ?? '—' }}</div><div class="sh-text-muted" style="font-size:0.75rem;">{{ substr($job->id, 0, 8) }}…</div>
-                            @if(isset($job->request_metadata['performance']))
+                            @foreach($job->request_metadata['picture_checks'] ?? [] as $check)
+                                <div style="white-space:normal">
+                                    {{ __('picture_check.label') }}:
+                                    @foreach($check['faults'] as $n => $fault)
+                                        @if($n + 1 < $check['attempt']){{ __('picture_check.again') }} · @endif
+                                        {{ __('picture_check.'.$fault) }} ·
+                                    @endforeach
+                                    @if(in_array($check['result'], ['good', 'unchecked'], true)){{ __('picture_check.'.$check['result']) }}@endif
+                                    <bdi>+{{ !empty($check['partial']) ? '≥' : '' }}${{ number_format($check['usd'], 6) }}</bdi>
+                                </div>
+                            @endforeach
+                            @if(empty($job->request_metadata['music_library']['custom_music']) && isset($job->request_metadata['performance']))
                                 <div data-performance style="white-space:normal;overflow-wrap:anywhere;color:var(--sh-orange);font-weight:600">@if(($job->request_metadata['effective_model'] ?? 'lyria-4') !== 'lyria-4')Lyria 4 · @endif{{ \App\Services\Pashto\Performance::summary($job->request_metadata['performance']) }}</div>
                             @endif
                             @if(isset($job->request_metadata['scene_style']))

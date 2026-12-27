@@ -7,7 +7,7 @@
             <article class="sh-card" style="margin-block:1.25rem">
                 <h2>{{ __('artwork.themes.'.$index) }}</h2>
                 <div style="overflow:hidden;aspect-ratio:1;border-radius:12px">
-                <img width="1024" height="1024" loading="lazy" style="display:block;width:100%;height:auto;@if($index === 1) transform:scale(1.53);transform-origin:50% 0; @endif"
+                <img width="1024" height="1024" loading="lazy" style="display:block;width:100%;height:auto;"
                      src="{{ route('admin.artwork.image',$index) }}" alt="{{ __('artwork.themes.'.$index) }}">
                 </div>
                 <details>

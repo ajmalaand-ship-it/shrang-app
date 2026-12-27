@@ -269,7 +269,10 @@ class GeminiProvider implements AIProviderInterface
                 }
                 $decoded = base64_decode($image, true);
                 if ($decoded !== false && @getimagesizefromstring($decoded) !== false) {
-                    return [...$metadata, 'status' => 'done', 'image_data' => $image, 'mime_type' => $mime,
+                    $cost = $model === 'gemini-3.1-flash-image' && isset($metadata['prompt_tokens'], $metadata['output_tokens'])
+                        ? ($metadata['prompt_tokens'] * .5 + $metadata['output_tokens'] * 60 + $response->json('usageMetadata.thoughtsTokenCount', 0) * 3) / 1000000
+                        : null;
+                    return [...$metadata, 'picture_usd' => $cost, 'status' => 'done', 'image_data' => $image, 'mime_type' => $mime,
                         'engine' => 'gemini31', 'provider' => 'gemini31_flash_image', 'model' => $model];
                 }
             }

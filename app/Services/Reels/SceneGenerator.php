@@ -169,15 +169,10 @@ TEXT;
         $record(['scene_descriptions' => encrypt($scenes), 'scene_focus' => $focus]);
         $paths = [];
         foreach ($scenes as $i => $scene) {
-            $part = $this->request($record, self::IMAGE, [
-                'contents' => [['parts' => [
-                    ['inlineData' => ['mimeType' => 'image/jpeg', 'data' => $image]],
-                    ['text' => 'Keep the reference identity, clothing, lighting, color palette and painting technique. Paint this new moment from the specified different viewpoint. Recompose the entire background. Full-bleed vertical artwork with colour and detail to all four edges. No paper edge, white margin, empty border, frame, text, lettering, signature or logo. Keep the entire head and hands within the central 60 percent, with room above the head. Natural action, no yoga or meditation poses.'.($direction ?: ' No religious imagery unless the moment explicitly requires it.').' Moment: '.$scene.'. Pure visual art only. No words, captions, speech bubbles or typography anywhere.'],
-                ]]],
-                'generationConfig' => ['maxOutputTokens' => 1664, 'responseModalities' => ['IMAGE'], 'imageConfig' => ['aspectRatio' => '9:16', 'imageSize' => '1K']],
-            ]);
+            $prompt = 'Keep the reference identity, clothing, lighting, color palette and painting technique. Paint this new moment from the specified different viewpoint. Recompose the entire background. Full-bleed vertical artwork with colour and detail to all four edges. No paper edge, white margin, empty border, frame, text, lettering, signature or logo. Keep the entire head and hands within the central 60 percent, with room above the head. Natural action, no yoga or meditation poses.'.($direction ?: ' No religious imagery unless the moment explicitly requires it.').' Moment: '.$scene.'. Pure visual art only. No words, captions, speech bubbles or typography anywhere.';
+            $result = $this->paint($record, $image, $prompt, $artist, "scene$i");
             $path = $dir."/scene$i.jpg";
-            $bytes = base64_decode($part['inlineData']['data'], true);
+            $bytes = base64_decode($result['image_data'], true);
             $size = $bytes ? @getimagesizefromstring($bytes) : false;
             throw_unless($size && abs($size[0] / $size[1] - 9 / 16) < .04 && file_put_contents($path, $bytes), \RuntimeException::class, 'invalid_image');
             $paths[] = $path;
@@ -185,4 +180,30 @@ TEXT;
 
         return $paths;
     }
+
+    public function paint(Closure $record, string $image, string $prompt, string $artist, string $slot, ?string $original = null): array
+    {
+        $result = app(\App\Services\PictureCheck::class)->run($prompt, $artist,
+            function (string $text, int $attempt) use ($record, $image, $original) {
+                if ($original !== null && $attempt === 1) return ['image_data' => base64_encode($original)];
+                if ($original !== null && $attempt === 2) {
+                    $image = base64_encode((new Process(['/usr/bin/magick', $image, '-thumbnail', '1280x1280>', '-strip', 'jpeg:-']))->mustRun()->getOutput());
+                }
+                $parts = $attempt === 3 ? [] : [['inlineData' => ['mimeType' => 'image/jpeg', 'data' => $image]]];
+                $parts[] = ['text' => $text];
+                $part = $this->request($record, self::IMAGE, [
+                    'contents' => [['parts' => $parts]],
+                    'generationConfig' => ['maxOutputTokens' => 1664, 'responseModalities' => ['IMAGE'],
+                        'imageConfig' => ['aspectRatio' => $original === null ? '9:16' : '1:1', 'imageSize' => '1K']],
+                ]);
+                return ['image_data' => $part['inlineData']['data'], 'picture_usd' => $this->calls[array_key_last($this->calls)]['usd']];
+            }, function (array $state) use ($slot, $record) {
+                $this->checks[$slot] = $state;
+                $record(['picture_checks' => $this->checks]);
+            });
+        throw_if(empty($result['image_data']), \RuntimeException::class, 'invalid_image');
+        return $result;
+    }
+
+    private array $checks = [];
 }
