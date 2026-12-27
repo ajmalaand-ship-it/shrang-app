@@ -32,7 +32,6 @@ return [
     'next' => 'ماذا بعد؟',
     'make' => 'أنشئ ريل',
     'cover' => 'غلاف جديد',
-    'share' => 'شارك',
     'light_leaks' => 'توهج الضوء',
     'floating_sparks' => 'شرارات عائمة',
     'photo_card' => 'بطاقة صورة',

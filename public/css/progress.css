@@ -1,7 +1,7 @@
 .shrang-progress { max-width:520px; margin:0 auto; padding:28px 24px 48px; color:var(--sh-text); text-align:center; }
 .shrang-progress [hidden] { display:none!important; }
 .shrang-progress__header { display:flex; align-items:center; justify-content:space-between; font-size:13px; color:var(--sh-text-muted); }
-.shrang-progress__header a { display:grid; place-items:center; width:44px; height:44px; color:var(--sh-text); font-size:30px; text-decoration:none; }
+
 .shrang-progress__symbol { position:relative; display:grid; place-items:center; width:150px; height:150px; border:2px solid var(--sh-dark-4); border-radius:50%; margin:30px auto; }
 .shrang-progress__ring { position:absolute; inset:-2px; border:3px solid transparent; border-top-color:var(--sh-orange); border-right-color:var(--sh-orange); border-radius:50%; animation:shrang-progress-spin 1.5s linear infinite; }
 .shrang-progress__equalizer { display:flex; align-items:center; gap:6px; height:52px; }

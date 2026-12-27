@@ -88,6 +88,11 @@
         if (typical) find('[data-typical]').textContent = labels.typical.replace(':low', format(typical.p50)).replace(':high', format(typical.p75));
         const another = find('[data-another-song]');
         if (another) another.hidden = state.status !== 'done';
+        const back = find('[data-song-back]');
+        if (back && state.status === 'done' && state.result_url) {
+            back.href = back.dataset.studio;
+            back.querySelector('span').textContent = back.dataset.readyLabel;
+        }
         const open = find('[data-open]');
         open.hidden = state.status !== 'done' || !state.result_url;
         if (state.result_url) open.href = state.result_url;
@@ -98,7 +103,7 @@
             if (state.status === 'done' && state.result_url && !openTimer && !document.hidden) {
                 openTimer = setTimeout(() => {
                     if (disposed || document.hidden) { openTimer = null; return; }
-                    location.assign(state.result_url);
+                    location.replace(state.result_url);
                 }, 1500);
             }
         }

@@ -32,7 +32,6 @@ return [
     'next' => 'What next?',
     'make' => 'Make a reel',
     'cover' => 'New cover',
-    'share' => 'Share',
     'light_leaks' => 'Light Leaks',
     'floating_sparks' => 'Floating Sparks',
     'photo_card' => 'Photo Card',

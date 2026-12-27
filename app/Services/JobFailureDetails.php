@@ -40,6 +40,9 @@ final class JobFailureDetails
 
     public static function fields(GenerationJob $job): array
     {
+        if (isset($job->request_metadata['scene_error'])) {
+            return $job->request_metadata['scene_error'];
+        }
         $failure = $job->request_metadata['failure'] ?? [];
         $response = $job->provider_response ?? [];
         $raw = self::safeFields($failure['provider_fields'] ?? []);
@@ -89,6 +92,9 @@ final class JobFailureDetails
 
     public static function summary(GenerationJob $job, FailurePresentationService $presenter): string
     {
+        if (isset($job->request_metadata['scene_error'])) {
+            return Reels\SceneFailure::summary(self::fields($job));
+        }
         $code = self::evidence($job);
         if ($job->ai_provider === 'lyria') {
             if ($code === 'known_work') {

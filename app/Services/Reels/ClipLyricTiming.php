@@ -177,23 +177,32 @@ final class ClipLyricTiming
         }
     }
 
-    public function section(string $audio, string $directory, array $lines, string $language, int $index, float $duration): array
+    public function section(string $audio, string $directory, array $lines, string $language, int $index, float $duration, ?int $through = null): array
     {
         $wave = $directory.'/align.wav';
         $this->run(['/usr/bin/ffmpeg', '-v', 'error', '-nostdin', '-y', '-i', $audio, '-vn',
             '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', $wave], 20);
         $cues = array_column($this->mms($wave, $directory, $lines, $language) ?? [], null, 'line_id');
-        $cue = $cues[$index + 1] ?? null;
-        if (!$cue || $cue['end'] <= $cue['start']) {
-            throw new \RuntimeException('Missing line timing');
+        return self::span($cues, count($lines), $index, $through ?? $index, $duration);
+    }
+
+    public static function span(array $cues, int $count, int $first, int $last, float $duration): array
+    {
+        for ($id = $first+1; $id <= $last+1; $id++) {
+            if (!isset($cues[$id]) || $cues[$id]['end'] <= $cues[$id]['start']) {
+                throw new \RuntimeException('Missing line timing');
+            }
         }
-        $first = $last = $index;
-        if ($cue['end'] - $cue['start'] < 2 && count($lines) > 1) {
-            $first = min($index - $index % 2, count($lines) - 2);
-            $last = $first + 1;
-        }
-        if (!isset($cues[$first+1], $cues[$last+1])) {
-            throw new \RuntimeException('Missing pair timing');
+        while ($cues[$last+1]['end'] - $cues[$first+1]['start'] < 10) {
+            $left = $first>0 && isset($cues[$first]);
+            $right = $last+1<$count && isset($cues[$last+2]);
+            if (!$left && !$right) break;
+            if ($right && (!$left || $cues[$last+2]['end'] - $cues[$last+1]['end']
+                <= $cues[$first+1]['start'] - $cues[$first]['start'])) {
+                $last++;
+            } else {
+                $first--;
+            }
         }
         $start = max(0, $cues[$first+1]['start'] - 0.35, $cues[$first]['end'] ?? 0);
         $end = min($duration, $cues[$last+1]['end'] + 0.35, $cues[$last+2]['start'] ?? $duration);

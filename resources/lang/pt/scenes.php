@@ -9,4 +9,13 @@ return [
     'free' => 'Escolher um estilo grátis',
     'failed' => 'Não conseguimos concluir seu reel. Nenhum crédito foi cobrado.',
     'changed' => 'Confira a capa e o preço e tente novamente.',
+    'blocked' => 'O provedor bloqueou a imagem ou o texto.',
+    'invalid' => 'O provedor rejeitou o formato ou os dados.',
+    'limit' => 'O limite de solicitações foi atingido.',
+    'unavailable' => 'O provedor não retornou um resultado utilizável.',
+    'refused' => 'Não é possível animar esta capa. Nenhum crédito foi descontado. Escolha outra capa, o Reel com história ou um estilo gratuito.',
+    'music_video' => 'Videoclipe',
+    'only_clip' => 'Imagens salvas. Você paga só pelo clipe.',
+    'only_pictures' => 'Clipe salvo. Você paga só pelas imagens.',
+    'reuse_both' => 'Clipe e imagens salvos. Sem custo extra.',
 ];

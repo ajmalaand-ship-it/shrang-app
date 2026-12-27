@@ -13,6 +13,14 @@ class MediaAsset extends Model
 
     use HasUuids;
 
+    // Historical retired assets stay excluded. Only new publications set this marker.
+    public function scopeFinishedReels($query)
+    {
+        return $query->where('type', 'reel_video')->where('lifecycle_status', 'ready')
+            ->where('is_temp', false)
+            ->where(fn ($q) => $q->where('is_primary', true)->orWhere('metadata->kept_reel', true));
+    }
+
     protected $fillable = [
         'clip_id', 'user_id', 'generation_job_id',
         'type', 'storage_disk', 'storage_key',

@@ -164,7 +164,12 @@ class PublicDiskInvariantTest extends TestCase
         foreach (['app/Jobs/GenerateSongJob.php', 'app/Jobs/GenerateBedMusicJob.php', 'app/Jobs/GenerateCoverImageJob.php',
             'app/Jobs/GenerateReelJob.php', 'app/Services/UploadedMediaService.php'] as $path) {
             $source = file_get_contents(base_path($path));
-            $this->assertStringContainsString('retireClipAssets(', $source, $path);
+            if ($path === 'app/Jobs/GenerateReelJob.php') {
+                $this->assertStringContainsString('keepPreviousReels(', $source);
+                $this->assertStringNotContainsString('retireClipAssets(', $source);
+            } else {
+                $this->assertStringContainsString('retireClipAssets(', $source, $path);
+            }
             $this->assertStringNotContainsString("'lifecycle_status' => 'retired'", $source, $path.' still retires without moving the file');
         }
     }

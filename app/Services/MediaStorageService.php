@@ -297,6 +297,10 @@ final class MediaStorageService
      */
     public function isSuperseded(MediaAsset $asset): bool
     {
+        if ($asset->type === 'reel_video' && ($asset->metadata['kept_reel'] ?? false)) {
+            return false;
+        }
+
         return $asset->lifecycle_status === 'ready' && ! $asset->is_primary && ! $asset->is_temp
             && MediaAsset::query()->where('clip_id', $asset->clip_id)->where('type', $asset->type)->where('id', '!=', $asset->id)
                 ->where('is_primary', true)->where('lifecycle_status', 'ready')->where('is_temp', false)->exists();
@@ -475,6 +479,26 @@ final class MediaStorageService
         }
 
         return $ok;
+    }
+
+    /** Only the current reel can be played publicly. Keep previous ones for the owner. */
+    public function keepPreviousReels(Clip $clip): void
+    {
+        foreach ($clip->mediaAssets()->finishedReels()->where('is_primary', true)->lockForUpdate()->get() as $asset) {
+            $disk = $asset->storage_disk;
+            $key = $asset->storage_key;
+            if ($disk !== $this->writeDisk()) {
+                $this->copyVerified($asset, $this->writeDisk());
+                $asset->storage_disk = $this->writeDisk();
+                DB::afterCommit(static function () use ($disk, $key) {
+                    if (! MediaAsset::where('storage_disk', $disk)->where('storage_key', $key)->exists()) {
+                        Storage::disk($disk)->delete($key);
+                    }
+                });
+            }
+            $asset->update(['is_primary' => false, 'cdn_url' => null,
+                'metadata' => [...($asset->metadata ?? []), 'kept_reel' => true]]);
+        }
     }
 
     private function copyVerified(MediaAsset $asset, string $targetDisk): array

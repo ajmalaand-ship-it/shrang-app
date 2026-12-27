@@ -60,6 +60,10 @@ def end_card(reel, directory, payload):
     art.png(still)
 
 
+def caption_start(design):
+    return INTRO_END if any(design.get("opening_lines", [])) else 2.7
+
+
 def intro_filter(input_index, source, output):
     return (f"[{input_index}:v]loop=-1:1:0,format=rgba,"
             f"fade=t=out:st={INTRO_START}:d={INTRO_END - INTRO_START:.2f}:alpha=1,"
@@ -454,7 +458,7 @@ def render_template(reel, directory, cover, audio, output, design):
         words, y = lyric_layer(reel, directory, design, template)
         words_input = 5 + extra.count("-i")
         extra += ["-f", "concat", "-safe", "0", "-i", str(words)]
-        stage += f"[stage][{words_input}:v]overlay=0:{y}:enable='gte(t,2.7)'[words];"
+        stage += f"[stage][{words_input}:v]overlay=0:{y}:enable='gte(t,{caption_start(design)})'[words];"
         badge_base = "words"
     graph = stage + intro_filter(4, badge_base, "intro") + f"[intro][3:v]overlay={reel.BADGE_X}:{reel.BADGE_Y},format=yuv420p[v]"
     graph, audio_filter = reel.finish(graph, design)

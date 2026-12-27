@@ -80,9 +80,11 @@ final class GenerationProgressService
             $result = route('admin.clips.index');
         }
 
+        $refused = in_array($job->request_metadata['scene_style'] ?? '', ['living_cover', 'music_video'], true)
+            && Reels\SceneFailure::refused($job->request_metadata['scene_error'] ?? []);
         $failureMessage = $failure ? __($failure['reason_key']) : null;
         if ($failure && isset($job->request_metadata['scene_style'])) {
-            $failureMessage = __('scenes.failed');
+            $failureMessage = $refused && $this->released($job) ? __('scenes.refused') : __('scenes.failed');
         }
         if ($failure && $kind === 'song' && (int) ($job->request_metadata['requested_duration'] ?? 0) === 30
             && GenerationErrorCatalog::code(JobFailureDetails::evidence($job)) === 'provider_rejected') {
@@ -101,7 +103,7 @@ final class GenerationProgressService
             'title' => $spoken ? __('narration.'.($displayStatus === 'done' ? 'ready' : ($displayStatus === 'failed' ? 'failed' : 'working'))) : $labels[$displayStatus === 'done' ? 'ready' : ($displayStatus === 'failed' ? 'failed' : 'creating')][$kind],
             'failure_presentation' => $failure ? ['recovery' => $failure['recovery'] ?? null, 'known_work' => isset($failure['known_work_job']), 'message' => $failureMessage, 'help_url' => $failure['help_url'], 'credits_released' => $this->released($job), 'credits_message' => __($failure['billing_key'])] : null,
             'result_url' => $job->status === 'done' ? $result : null,
-            'can_retry' => ($failure['recovery']['action'] ?? 'retry') === 'retry' && !isset($failure['known_work_job']) && $job->status === 'failed' && $job->user_id === auth()->id() && GenerationRetryService::hasReplay($job),
+            'can_retry' => !$refused && ($failure['recovery']['action'] ?? 'retry') === 'retry' && !isset($failure['known_work_job']) && $job->status === 'failed' && $job->user_id === auth()->id() && GenerationRetryService::hasReplay($job),
         ];
     }
 }

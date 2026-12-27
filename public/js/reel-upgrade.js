@@ -147,6 +147,7 @@
 
     function animate() {
         form.querySelectorAll('video').forEach(player => {
+            if (player.hasAttribute('data-sample') && player.closest('[data-screen="1"]')) return;
             if (!reduceMotion.matches && !panel.hidden && (step === 4 ? summary.contains(player) : step === 1 && current()?.contains(player))) {
                 player.play().catch(() => {});
             } else player.pause();
@@ -155,7 +156,7 @@
 
     function updatePrice() {
         const choice = current()?.dataset || {};
-        const submit = find('[type=submit]');
+        const submit = find('button[data-original-price]');
         const renew = find('[data-renew]');
         renew.hidden = !choice.newCost;
         renew.querySelector('span').textContent = renew.hidden ? '' : choice.newLabel + ' · ' + choice.newPrice;
@@ -184,7 +185,7 @@
         panel.querySelector('[data-reel-price]').hidden = step !== 1;
         find('[data-prev]').hidden = step === 1;
         find('[data-next]').hidden = step === 4 || !current();
-        find('[type=submit]').hidden = step !== 4;
+        find('button[data-original-price]').hidden = step !== 4;
         if (step === 3 && current()) brandingPreviews();
         syncLogo();
         if (step === 4) preview();
@@ -274,7 +275,7 @@
         if (!draft?.confirmed || draft.path !== location.pathname || draft.expires <= Date.now()) return;
         sessionStorage.removeItem(key);
     } catch { return; }
-    history.replaceState(null, '', location.pathname);
+    history.replaceState(history.state, '', location.pathname);
     panel.hidden = false;
     if (draft.audio !== audio || draft.media !== (draft.template === 'uploaded_video_basic' ? video : cover) || !restore(draft)) {
         show(1);

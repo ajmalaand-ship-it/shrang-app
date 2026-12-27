@@ -26,6 +26,17 @@ class ReelController extends Controller
 {
     public function __construct(private readonly GenerationBillingService $billing, private readonly MediaStorageService $mediaStorage) {}
 
+    public function sample(Request $request, Clip $clip, string $style)
+    {
+        $this->authorize('view', $clip);
+        abort_unless(\App\Services\StudioAccess::enabled($request->user()) && !$clip->filesUnavailable()
+            && isset(ReelScenes::styles($clip, $request->user()->isAdmin(), app(\App\Services\AdminSettingsService::class))[$style]), 404);
+
+        return response()->file(resource_path("reels/samples/$style.mp4"), [
+            'Content-Type'=>'video/mp4', 'Cache-Control'=>'private, no-store', 'X-Robots-Tag'=>'noindex',
+        ]);
+    }
+
     public function store(Request $request, Clip $clip): RedirectResponse
     {
         $this->authorize('generateReel', $clip);
@@ -98,14 +109,11 @@ class ReelController extends Controller
 
         $quote = [];
         if (isset(ReelScenes::PRICES[$template])) {
-            $saved = $coverPath ? ReelScenes::saved($clip, $template, $coverAsset->id, $audioAsset->id) : null;
-            $cost = $saved && ! $request->boolean('new_scenes') ? 0 : ReelScenes::price($template);
-            if (! $coverPath || (string) $request->input('scene_quote') !== (string) $cost) {
+            $fresh = $template !== 'music_video' && $request->boolean('new_scenes');
+            $quote = $coverPath ? ReelScenes::quote($clip, $template, $coverAsset->id, $audioAsset->id, $fresh) : [];
+            if (!$quote || (string) $request->input('scene_quote') !== (string) $quote['scene_quote']) {
                 return back()->withErrors(['reel' => __('scenes.changed')]);
             }
-            $quote = ['scene_quote' => $cost, 'new_scenes' => $request->boolean('new_scenes'),
-                'scene_cover' => $coverAsset->id, 'scene_audio' => $audioAsset->id,
-                'scene_saved' => $cost ? null : $saved];
         }
 
         $watermark = app(ReelWatermark::class);
@@ -170,15 +178,11 @@ class ReelController extends Controller
     {
         $this->authorize('update', $clip);
 
-        $assets = MediaAsset::where('clip_id', $clip->id)
-            ->where('type', 'reel_video')
-            ->get();
-
-        foreach ($assets as $asset) {
-            if ($asset->storage_key) {
-                $this->mediaStorage->deleteAsset($asset);
-            }
-        }
+        $id = $request->validate(['reel_id' => 'sometimes|required|string'])['reel_id'] ?? null;
+        $asset = $clip->mediaAssets()->finishedReels()
+            ->when($id !== null, fn ($q) => $q->whereKey($id), fn ($q) => $q->where('is_primary', true))
+            ->firstOrFail();
+        $this->mediaStorage->deleteAsset($asset);
 
         return redirect()->route('studio.show', $clip)
             ->with('success', __('ui.notices_labels.reel_reel_video_removed'));

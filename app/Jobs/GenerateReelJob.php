@@ -373,20 +373,7 @@ class GenerateReelJob implements ShouldQueue
                 if (Storage::disk($destination)->size($outputFilename) !== $fileSize) {
                     throw new \RuntimeException('Reel publication verification failed.');
                 }
-                // Mark old reels not primary
-                if ($old) {
-                    $purgeAt = now()->addDays(7);
-                    $mediaStorage->retireClipAssets((string) $clip->id, ['reel_video'], $outputFilename, onlyAssetId: $old->id);
-                    $old->update(['metadata' => [
-                        ...($old->metadata ?? []),
-                        'showcase_replacement_key' => $outputFilename, 'showcase_purge_after' => $purgeAt->getTimestamp(),
-                    ]]);
-                    // Enqueue against the recorded replacement. A rolled-back publication leaves nothing eligible to purge.
-                    PurgeReplacedShowcaseReel::dispatch($old->id, $outputFilename, $purgeAt->getTimestamp())
-                        ->onConnection('redis')->onQueue('default')->delay($purgeAt)->beforeCommit();
-                } else {
-                    $mediaStorage->retireClipAssets((string) $clip->id, ['reel_video'], $outputFilename);
-                }
+                $mediaStorage->keepPreviousReels($clip);
                 // Create new reel media asset
                 MediaAsset::updateOrCreate([
                     'generation_job_id' => $this->generationJobId,

@@ -10,14 +10,14 @@ use Illuminate\Support\Facades\Storage;
 
 final class ReelScenes
 {
-    public const PRICES = ['story_reel' => 8, 'living_cover' => 15];
+    public const PRICES = ['story_reel' => 8, 'living_cover' => 15, 'music_video' => 20];
 
     public static function styles(Clip $clip, bool $admin, AdminSettingsService $settings): array
     {
         $styles = [];
         foreach (self::PRICES as $style => $_) {
             if (($admin || filter_var($settings->get($style.'_everyone', false), FILTER_VALIDATE_BOOLEAN))
-                && ($style !== 'story_reel' || count(LyricTiming::lines(ClipLyricTiming::lyrics($clip))) >= 4)) {
+                && ($style === 'living_cover' || count(LyricTiming::lines(ClipLyricTiming::lyrics($clip))) >= 4)) {
                 $styles[$style] = __('scenes.'.$style);
             }
         }
@@ -38,18 +38,69 @@ final class ReelScenes
     public static function saved(Clip $clip, string $style, string $cover, string $audio): ?string
     {
         $jobs = $clip->generationJobs()->where('status', 'done')
-            ->where('request_metadata->scene_style', $style)
+            ->whereIn('request_metadata->scene_style', [$style, 'music_video'])
             ->where('request_metadata->scene_cover', $cover)
             ->where('request_metadata->scene_audio', $audio)
-            ->latest()->pluck('id');
-        foreach ($jobs as $id) {
-            $path = self::directory($clip).'/'.$id;
-            if (self::complete($path, $style)) {
+            ->latest()->get(['id', 'request_metadata']);
+        foreach ($jobs as $source) {
+            $path = self::directory($clip).'/'.$source->id;
+            if (self::complete($path, $style, $source->request_metadata['scene_style'] === 'music_video')) {
                 return $path;
             }
         }
 
         return null;
+    }
+
+    public static function quote(Clip $clip, string $style, string $cover, string $audio, bool $fresh = false): array
+    {
+        $parts = $style === 'music_video' ? ['story_reel', 'living_cover'] : [$style];
+        $saved = [];
+        foreach ($parts as $part) {
+            if (!$fresh && ($path = self::saved($clip, $part, $cover, $audio))) {
+                $saved[$part] = $path;
+            }
+        }
+        $missing = array_values(array_diff($parts, array_keys($saved)));
+        $cost = !$missing ? 0 : self::price(count($missing) === 1 ? $missing[0] : $style);
+
+        return ['scene_quote' => $cost, 'new_scenes' => $fresh, 'scene_cover' => $cover, 'scene_audio' => $audio,
+            'scene_saved' => $saved[$style] ?? null, 'scene_parts' => $saved];
+    }
+
+    public static function choruses(array $cues, string $lyrics = ''): array
+    {
+        $marked = [];
+        $line = 0;
+        foreach (preg_split('/\R/u', $lyrics) as $text) {
+            $text = trim($text);
+            if (preg_match('/^\[(?:Chorus|Refrain)\b[^]]*\]$/iu', $text)) {
+                $marked[] = $line;
+            } elseif ($text !== '' && !preg_match('/^\[[^]]+\]$/u', $text)) {
+                $line++;
+            }
+        }
+        if ($line === count($cues) && $marked) {
+            return array_values(array_map(fn ($i) => $cues[$i]['start'], array_intersect($marked, array_keys($cues))));
+        }
+        // Older timing caches contain only the words. Match repeated adjacent lines
+        // as a unit, not every repeated word or every line inside the same chorus.
+        $keys = array_map(fn ($c) => preg_replace('/[^\pL\pN]/u', '', mb_strtolower(
+            implode(' ', array_column($c['words'], 'text')))), $cues);
+        $pairs = [];
+        for ($i = 0; $i + 1 < count($keys); $i++) {
+            if ($keys[$i] !== '' && $keys[$i+1] !== '') {
+                $pairs[$keys[$i].' '.$keys[$i+1]][] = $i;
+            }
+        }
+        $best = [];
+        foreach ($pairs as $indices) {
+            if (count($indices) > max(1, count($best))) {
+                $best = $indices;
+            }
+        }
+
+        return array_map(fn ($i) => (float) $cues[$i]['start'], $best);
     }
 
     public static function split(array $cues): array
@@ -73,10 +124,10 @@ final class ReelScenes
         return $groups;
     }
 
-    private static function complete(string $path, string $style): bool
+    private static function complete(string $path, string $style, bool $combined): bool
     {
         $disk = Storage::disk(config('media.private_disk'));
-        foreach (range(0, $style === 'story_reel' ? 2 : 0) as $i) {
+        foreach (($style === 'story_reel' ? [0, 1, 2] : [$combined ? 3 : 0]) as $i) {
             if (! $disk->exists("$path/$i") || ! $disk->size("$path/$i")) {
                 return false;
             }
@@ -87,39 +138,72 @@ final class ReelScenes
 
     public static function prepare(GenerationJob $job, Clip $clip, string $style, string $cover, array $input, array $cues, string $dir): array
     {
-        $groups = $style === 'story_reel' ? self::split($cues) : [];
+        $groups = $style !== 'living_cover' ? self::split($cues) : [];
         $disk = Storage::disk(config('media.private_disk'));
         $saved = $input['scene_saved'] ?? null;
         $asset = $clip->mediaAssets()->whereKey($input['scene_cover'])->where('type', 'cover_image')->where('is_primary', true)->firstOrFail();
         throw_unless(Storage::disk($asset->storage_disk)->path($asset->storage_key) === $cover
             && $job->request_metadata['scene_style'] === $style
             && (int) $job->credits_reserved === $input['scene_quote'], \RuntimeException::class, 'invalid_quote');
-        if ($saved) {
-            throw_unless($saved === self::saved($clip, $style, $asset->id, $input['scene_audio']), \RuntimeException::class, 'missing_saved_files');
-            $focus = $clip->generationJobs()->findOrFail(basename($saved))->request_metadata['scene_focus'] ?? null;
-            $paths = array_map(fn ($i) => $disk->path("$saved/$i"), range(0, $groups ? 2 : 0));
-        } else {
-            throw_unless($input['scene_quote'] > 0 && (int) $job->attempts === 1, \RuntimeException::class, 'duplicate_attempt');
-            $record = static function (array $values) use ($job): void {
-                throw_unless(AccountWriteGuard::generationOutput($job->id, function () use ($job, $values) {
-                    $job->refresh()->update(['request_metadata' => [...$job->request_metadata, ...$values]]);
-                }), \RuntimeException::class, 'inactive');
-            };
-            $paths = app(SceneGenerator::class)->make($record, $cover, $groups, $dir);
-            $focus = $job->request_metadata['scene_focus'] ?? null;
+        $parts = $style === 'music_video' ? ['story_reel', 'living_cover'] : [$style];
+        $savedParts = $input['scene_parts'] ?? ($saved ? [$style => $saved] : []);
+        $paths = [];
+        $focus = $loopFocus = null;
+        $generator = app(SceneGenerator::class);
+        $artLanguage = \App\Services\ArtworkDirection::enabled($clip->user) ? $clip->language : null;
+        $artist = $artLanguage && $asset->generation_job_id
+            ? $clip->generationJobs()->where('user_id',$clip->user_id)->find($asset->generation_job_id)?->retry_request['input']['visual_direction'] ?? ''
+            : '';
+        $record = static function (array $values) use ($job): void {
+            throw_unless(AccountWriteGuard::generationOutput($job->id, function () use ($job, $values) {
+                $job->refresh()->update(['request_metadata' => [...$job->request_metadata, ...$values]]);
+            }), \RuntimeException::class, 'inactive');
+        };
+        foreach ($parts as $part) {
+            $story = $part === 'story_reel';
+            $path = $savedParts[$part] ?? null;
+            if ($path) {
+                throw_unless($path === self::saved($clip, $part, $asset->id, $input['scene_audio']),
+                    \RuntimeException::class, 'missing_saved_files');
+                $metadata = $clip->generationJobs()->findOrFail(basename($path))->request_metadata;
+                $indices = $story ? [0, 1, 2] : [($metadata['scene_style'] === 'music_video' ? 3 : 0)];
+                foreach ($indices as $index) {
+                    $paths[] = $disk->path("$path/$index");
+                }
+            } else {
+                throw_unless($input['scene_quote'] > 0 && (int) $job->attempts === 1, \RuntimeException::class, 'duplicate_attempt');
+                array_push($paths, ...$generator->make($record, $cover, $story ? $groups : [], $dir, $artLanguage, $artist));
+                $metadata = $job->request_metadata;
+            }
+            if ($story) {
+                $focus = $metadata['scene_focus'] ?? null;
+            } else {
+                $loopFocus = $metadata['loop_focus'] ?? null;
+            }
+        }
+        $choruses = [];
+        if ($style === 'music_video') {
+            $audio = $clip->mediaAssets()->findOrFail($input['scene_audio']);
+            $metadata = $clip->generationJobs()->find($audio->generation_job_id)?->request_metadata ?? [];
+            $last = collect($metadata['song_outbound_attempts'] ?? [])->last();
+            $choruses = self::choruses($cues, $last['lyrics'] ?? ClipLyricTiming::lyrics($clip));
         }
 
-        return ['files' => $paths, 'focus' => $focus, 'starts' => array_column($groups, 'start')];
+        return ['files' => $paths, 'focus' => $focus, 'starts' => array_column($groups, 'start'),
+            'loop_focus' => $loopFocus, 'choruses' => $choruses];
     }
 
     public static function publish(GenerationJob $job, Clip $clip, array $input, array $paths): void
     {
-        if ($input['scene_saved']) {
+        if ($input['scene_saved'] || !$input['scene_quote']) {
             return;
         }
         $disk = Storage::disk(config('media.private_disk'));
         $dir = self::directory($clip).'/'.$job->id;
         foreach ($paths as $i => $file) {
+            if (isset($input['scene_parts'][$i === 3 ? 'living_cover' : 'story_reel'])) {
+                continue;
+            }
             throw_unless($disk->put("$dir/$i", file_get_contents($file), 'private')
                 && $disk->size("$dir/$i") === filesize($file), \RuntimeException::class, 'storage_failed');
         }

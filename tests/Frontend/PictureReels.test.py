@@ -15,6 +15,12 @@ import picture_artwork as picture
 
 
 class PictureReels(unittest.TestCase):
+    def test_optional_lines_survive_immediate_vocals(self):
+        design = dict(duration=30, cues=[dict(start=0)])
+        for lines in (["First", "Second"], ["First", ""], ["", "Second"]):
+            self.assertEqual(picture.intro_end(dict(design, opening_lines=lines)), 3.2)
+        self.assertEqual(picture.intro_end(dict(design, opening_lines=["", ""])), 0)
+
     def test_omit_short_intro_including_both_fades_and_frame_guard(self):
         limit = .25 + .42 + 1.5 + .42 + 1/30
         for onset in (.54, 1.8, limit - .001):
@@ -81,10 +87,57 @@ class PictureReels(unittest.TestCase):
         shots = picture.story_shots(starts, 180)
         self.assertEqual([next(t for t, src in shots if src == j) for j in range(4)], starts)
         self.assertEqual(shots[-1][1], 0)
+        self.assertEqual([src for _, src in shots], [0, 1, 2, 3, 0])
         times = [t for t, _ in shots] + [180]
         for a, b in zip(times, times[1:]):
-            self.assertTrue(7 <= b-a <= 10)
+            self.assertGreaterEqual(b-a, 8)
         self.assertEqual(len({picture.camera_move(i, 240, (.4, .25)) for i in range(6)}), 6)
+
+    def test_continuous_camera_speed_and_turns(self):
+        import math
+        for duration in (60, 180):
+            shots = picture.story_shots([0, duration*.22, duration*.5, duration*.74], duration)
+            for i, (start, _) in enumerate(shots):
+                length = (shots[i+1][0] if i+1 < len(shots) else duration) - start
+                for focus in ((.5, .5), (.08, .85), (.97, .1)):
+                    bounds = [compile(expr, "camera", "eval") for expr in picture.camera_bounds(i, focus)]
+                    env = dict(PI=math.pi, sin=math.sin, cos=math.cos, __builtins__={})
+                    previous = speed = None
+                    for frame in range(int(30*(length+.75))+3):
+                        env["on"] = frame
+                        x, y, right, bottom = (eval(expr, env) for expr in bounds)
+                        self.assertTrue(0 <= x <= focus[0] <= right <= 1)
+                        self.assertTrue(0 <= y <= focus[1] <= bottom <= 1)
+                        self.assertAlmostEqual(right-x, bottom-y)
+                        state = (x*1080, y*1920, 1920/(right-x))
+                        if previous:
+                            step = [a-b for a, b in zip(state, previous)]
+                            self.assertLess(max(map(abs, step)), .68)
+                            if speed:
+                                self.assertLess(max(abs(a-b) for a, b in zip(step, speed)), .009)
+                            speed = step
+                        previous = state
+
+    def test_forward_loop_and_music_video_schedule(self):
+        for anchored in (False, True):
+            graph = picture.loop_source(8, anchored)
+            self.assertNotIn("reverse", graph)
+            self.assertIn("xfade", graph)
+            self.assertIn("loop=loop=-1", graph)
+        starts = [0, 45, 90, 135]
+        for chorus, expected in (([], [0, 45, 90, 135, 175]),
+                                 ([12, 79, 153], [0, 12, 79, 153, 175])):
+            shots = picture.music_shots(starts, 180, chorus)
+            self.assertEqual([t for t, source in shots if source == 4], expected)
+            self.assertEqual(shots[1], (5, 0))
+            self.assertEqual(shots[-1], (175, 4))
+            for (start, src), (end, nxt) in zip(shots, shots[1:]):
+                self.assertGreater(end, start)
+                self.assertNotEqual(src, nxt)
+                if src != 4:
+                    self.assertEqual(src, max(i for i,t in enumerate(starts) if t <= start))
+        self.assertEqual([t for t, src in picture.music_shots([0, 15, 30, 45], 60, []) if src == 4],
+                         [0, 45, 55])
 
     def test_story_removes_paper_and_keeps_off_center_subject(self):
         with tempfile.TemporaryDirectory() as temp:

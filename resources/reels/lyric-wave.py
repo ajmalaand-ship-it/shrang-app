@@ -360,7 +360,7 @@ def finish(graph, design):
 
 def render(directory, cover, audio, output, design):
     duration = float(design["duration"])
-    from template_artwork import intro_art, intro_filter
+    from template_artwork import intro_art, intro_filter, caption_start
 
     plate, logo = (directory / name for name in ("plate.jpg", "badge.png"))
     title = intro_art(sys.modules[__name__], directory, design)
@@ -389,7 +389,7 @@ def render(directory, cover, audio, output, design):
     bars = equalizer(directory, audio)
     graph = (
         background +
-        "[cover][3:v]overlay=0:670:enable='gte(t,2.7)'[lyrics];[lyrics][4:v]overlay=330:1160[bars];"
+        f"[cover][3:v]overlay=0:670:enable='gte(t,{caption_start(design)})'[lyrics];[lyrics][4:v]overlay=330:1160[bars];"
         + intro_filter(2, "bars", "intro") +
         f"[intro][5:v]overlay={BADGE_X}:{BADGE_Y},format=yuv420p[v]"
     )

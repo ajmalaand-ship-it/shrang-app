@@ -32,7 +32,6 @@ return [
     'next' => 'E agora?',
     'make' => 'Criar um reel',
     'cover' => 'Nova capa',
-    'share' => 'Compartilhar',
     'light_leaks' => 'Feixes de luz',
     'floating_sparks' => 'Faíscas flutuantes',
     'photo_card' => 'Cartão de foto',

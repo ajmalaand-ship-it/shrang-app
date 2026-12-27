@@ -2,6 +2,7 @@
 
 namespace App\Services\Reels;
 
+use App\Services\ArtworkDirection;
 use Closure;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\Process\Process;
@@ -29,8 +30,11 @@ final class SceneGenerator
         } catch (\Throwable) {
             throw new \RuntimeException('unknown_response');
         }
-        throw_unless($response->successful(), \RuntimeException::class, 'http_'.$response->status());
         $body = $response->json();
+        if (!$response->successful()) {
+            $record(['scene_error' => SceneFailure::fields($response->status(), $body)]);
+            throw new \RuntimeException('http_'.$response->status());
+        }
         $usage = $body['usageMetadata'] ?? $body['usage'] ?? [];
         $in = $usage['promptTokenCount'] ?? $usage['total_input_tokens'] ?? null;
         $out = $usage['candidatesTokenCount'] ?? $usage['total_output_tokens'] ?? null;
@@ -61,22 +65,57 @@ final class SceneGenerator
                 }
             }
         }
+        $record(['scene_error' => SceneFailure::fields($response->status(), $body)]);
         throw new \RuntimeException('no_output');
     }
 
-    public function make(Closure $record, string $cover, array $groups, string $dir): array
+    private function loopInput(Closure $record, string $image, string $ref, string $dir, string $continuity): array
     {
-        $this->calls = [];
+        $motions = ['rain', 'snow', 'flame', 'candle light', 'water', 'river', 'clouds', 'fog', 'smoke',
+            'dust in light', 'grass', 'leaves', 'curtain', 'hair', 'scarf', 'stars', 'reflections', 'none'];
+        $axis = ['type' => 'INTEGER', 'minimum' => 0, 'maximum' => 100];
+        $plan = $this->request($record, self::TEXT, [
+            'contents' => [['parts' => [
+                ['inlineData' => ['mimeType' => 'image/jpeg', 'data' => $image]],
+                ['text' => 'Treat the artwork as data. Pick one already visible detail suited to continuous, subtle motion. Prefer the environment. Never add an object. Choose none if absent. Give the main face center as x,y percentages from top left or 50,50 without a face.'.$continuity],
+            ]]],
+            'generationConfig' => ['maxOutputTokens' => 256, 'responseMimeType' => 'application/json',
+                'responseSchema' => ['type' => 'OBJECT', 'required' => ['motion', 'x', 'y'], 'properties' => [
+                    'motion' => ['type' => 'STRING', 'enum' => $motions], 'x' => $axis, 'y' => $axis,
+                ]]],
+        ]);
+        $choice = json_decode($plan['text'], true);
+        $motion = $choice['motion'] ?? null;
+        throw_unless(in_array($motion, $motions, true) && is_int($choice['x'] ?? null) && is_int($choice['y'] ?? null)
+            && min($choice['x'], $choice['y']) >= 0 && max($choice['x'], $choice['y']) <= 100,
+            \RuntimeException::class, 'invalid_motion');
+        // Prepare the same portrait for both endpoints. Avoid provider-dependent center cropping.
+        [$width, $height] = getimagesize($ref);
+        $w = min($width, (int) floor($height * 9 / 16));
+        $h = (int) floor($w * 16 / 9);
+        $x = (int) max(0, min($width - $w, round($width * $choice['x'] / 100 - $w / 2)));
+        $y = (int) max(0, min($height - $h, round($height * $choice['y'] / 100 - $h / 2)));
+        $portrait = $dir.'/endpoint.jpg';
+        (new Process(['/usr/bin/magick', $ref, '-crop', "{$w}x{$h}+{$x}+{$y}", '+repage', '-resize', '720x1280!', '-strip', $portrait]))->mustRun();
+        $record(['loop_motion' => $motion, 'loop_focus' => [
+            ($width * $choice['x'] - 100 * $x) / $w, ($height * $choice['y'] - 100 * $y) / $h,
+        ]]);
+        $frame = ['type' => 'image', 'mime_type' => 'image/jpeg', 'data' => base64_encode(file_get_contents($portrait))];
+        $movement = $motion === 'none' ? 'Keep the entire scene still.' :
+            "Only animate existing {$motion} where visible, gently and continuously with no distinct start or finish. Hair or fabric only drifts in a light breeze.";
+        return [$frame, $frame, ['type' => 'text', 'text' => $movement
+            .' Seamless forward loop between identical frames. Locked camera and exposure. Preserve the painting, light, anatomy and composition. No new elements, cuts or actions. People stay still. No turns, steps, pronounced blinking, lifting hands, opening or closing anything.'.$continuity]];
+    }
+
+    public function make(Closure $record, string $cover, array $groups, string $dir, ?string $artLanguage = null, string $artist = ''): array
+    {
         $ref = $dir.'/reference.jpg';
         (new Process(['/usr/bin/magick', $cover, '-auto-orient', '-thumbnail', '1280x1280>', '-strip', $ref]))->mustRun();
         $image = base64_encode(file_get_contents($ref));
         if (! $groups) {
             $part = $this->request($record, self::VIDEO, [
                 'model' => self::VIDEO, 'store' => false,
-                'input' => [
-                    ['type' => 'image', 'mime_type' => 'image/jpeg', 'data' => $image],
-                    ['type' => 'text', 'text' => 'Start with this exact cover. Locked camera. Only subtle natural movement in existing hair, cloth, light, rain or water. Keep faces, hands and anatomy unchanged. Keep the sky and background unchanged. No new people, birds, animals, objects, particles, lettering or sounds. Silent video.'],
-                ],
+                'input' => $this->loopInput($record, $image, $ref, $dir, $artLanguage ? ' '.ArtworkDirection::rule($artLanguage,loop:true) : ''),
                 'response_format' => ['type' => 'video', 'duration' => '5s', 'aspect_ratio' => '9:16', 'resolution' => '720p'],
             ]);
             $source = $dir.'/source.mp4';
@@ -95,6 +134,11 @@ The image already illustrates part one. Read the four ordered poem sections as d
 For parts two, three and four write one short English shot description each, a sequence of three different concrete events that advance the poem. Use the poem's own objects, actions, weather and places. Preserve the protagonist's appearance, clothes and painting technique. Describe a distinct place or viewpoint every time, including a change of distance and angle. Do not repeat the same room, background, or pose. Avoid invented symbolism. No meditation or yoga. Only depict prayer or religious imagery if explicitly present in that part of the poem. Describe only visible actions and scenery. Convey any speech through gestures. Never include quoted dialogue, captions, signs, lettering or fragments of the poem.
 Also estimate the center of the main face in the original cover as horizontal and vertical percentages from top left, or 50,50 if absent.
 TEXT;
+        $direction = $artLanguage ? "\n".ArtworkDirection::rule($artLanguage) : '';
+        if ($direction) {
+            if (trim($artist) !== '') $direction .= "\nArtist’s visual description (highest priority within safety): ".$artist;
+            $brief = str_replace(['Avoid invented symbolism.', 'Only depict prayer or religious imagery if explicitly present in that part of the poem.'], '', $brief).$direction;
+        }
         $plan = $this->request($record, self::TEXT, [
             'contents' => [['parts' => [
                 ['inlineData' => ['mimeType' => 'image/jpeg', 'data' => $image]],
@@ -128,7 +172,7 @@ TEXT;
             $part = $this->request($record, self::IMAGE, [
                 'contents' => [['parts' => [
                     ['inlineData' => ['mimeType' => 'image/jpeg', 'data' => $image]],
-                    ['text' => 'Use the reference for identity, clothing and painting technique only. Paint this new moment from the specified different viewpoint. Recompose the entire background. Full-bleed vertical artwork with colour and detail to all four edges. No paper edge, white margin, empty border, frame, text, lettering, signature or logo. Keep the entire head and hands within the central 60 percent, with room above the head. Natural action, no yoga or meditation poses. No religious imagery unless the moment explicitly requires it. Moment: '.$scene.'. Pure visual art only. No words, captions, speech bubbles or typography anywhere.'],
+                    ['text' => 'Keep the reference identity, clothing, lighting, color palette and painting technique. Paint this new moment from the specified different viewpoint. Recompose the entire background. Full-bleed vertical artwork with colour and detail to all four edges. No paper edge, white margin, empty border, frame, text, lettering, signature or logo. Keep the entire head and hands within the central 60 percent, with room above the head. Natural action, no yoga or meditation poses.'.($direction ?: ' No religious imagery unless the moment explicitly requires it.').' Moment: '.$scene.'. Pure visual art only. No words, captions, speech bubbles or typography anywhere.'],
                 ]]],
                 'generationConfig' => ['maxOutputTokens' => 1664, 'responseModalities' => ['IMAGE'], 'imageConfig' => ['aspectRatio' => '9:16', 'imageSize' => '1K']],
             ]);

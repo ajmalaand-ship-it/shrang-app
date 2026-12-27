@@ -83,6 +83,9 @@ INTRO_START, INTRO_FADE = .25, .42
 
 
 def intro_end(design):
+    if any(design.get("opening_lines", [])):
+        # Dedications have their own band above captions, even for immediate vocals.
+        return min(3.2, design["duration"])
     end = min([3.2, design["duration"]] + [cue["start"] for cue in design["cues"]]) - 1/30
     return end if end >= INTRO_START + 2 * INTRO_FADE + 1.5 else 0
 
@@ -243,13 +246,9 @@ def story_shots(starts, duration):
     for part, (start, end) in enumerate(zip(starts, starts[1:] + [duration])):
         if end - start < .1:
             raise ValueError("Unusable scene timing")
-        count = max(1, round((end - start) / 8.4))
-        if (end - start) / count > 10.25:
-            count += 1
-        for take in range(count):
-            # Return to the opening image at the close when there is room for a coda.
-            source = 0 if part == 3 and count >= 3 and take == count - 1 else part
-            shots.append((start + (end - start) * take / count, source))
+        shots.append((start, part))
+        if part == 3 and end - start >= 21:
+            shots.append((end - 8.4, 0))
     return shots
 
 
@@ -288,48 +287,112 @@ def illustration(r, directory, path, index, focus):
     return str(target), (max(0, min(1, (x-a)/w)), max(0, min(1, (y-b)/h)))
 
 
-def camera_move(i, frames, focus):
-    # Ease through alternating wide, detail, tracking and pullback shots.
-    moves = [(1.02, 1.17, .24, .72), (1.23, 1.08, .8, .18),
-             (1.13, 1.18, .10, .90), (1.20, 1.025, .78, .28),
-             (1.05, 1.21, .85, .24), (1.18, 1.11, .12, .85)]
-    z0, z1, x0, x1 = moves[i % len(moves)]
-    ease = f"(.5-.5*cos(PI*on/{frames-1}))"
+def camera_bounds(i, focus):
+    """Normalized source rectangle. All four corners follow the same continuous clock."""
+    # One slow 24s orbit. Offset phases so a zoom reversal never freezes the pan.
+    phase = f"(on*PI/360+{i*1.17:.6f})"
+    room = max(0., min(.5, *focus, *(1-v for v in focus)))
+    crop = f"({room:.8f}*(0.112+0.064*cos({phase})))"
+    x = f"({crop}*({focus[0]:.8f}+{room*.19:.8f}*sin({phase})))"
+    y = f"({crop}*({focus[1]:.8f}+{room*.14:.8f}*cos({phase})))"
+    return x, y, f"({x}+1-{crop})", f"({y}+1-{crop})"
 
-    def axis(dim, point, start, finish):
-        # Keep movement anchored at the face even on a cover with an off-centre subject.
-        room = min(.5, point, 1-point)
-        return (f"({dim}-{dim}/zoom)*({point:.5f}+{room:.5f}*"
-                f"({2*start-1:.4f}+({2*(finish-start):.4f})*{ease}))")
-    x = axis("iw", focus[0], x0, x1)
-    y = axis("ih", focus[1], .7 if i % 2 else .25, .28 if i % 2 else .72)
-    return (f"zoompan=z='{z0}+({z1-z0:.4f})*{ease}':x='{x}':y='{y}':"
-            f"d={frames}:s=810x1440:fps=30,setsar=1,settb=1/30")
+
+def moving_filter(i, frames, focus, video=False):
+    if video:
+        # A slow drift and a separate breathing zoom, neither synchronized to the clip.
+        x0, y0 = focus
+        room = max(0., min(.5, x0, y0, 1-x0, 1-y0))
+        crop = f"({room:.7f}*(.076+.046*sin(on*PI/587+{i})))"
+        x = f"({crop}*({x0:.7f}+{room*.23:.7f}*sin(on*PI/853+{i})))"
+        y = f"({crop}*({y0:.7f}+{room*.17:.7f}*cos(on*PI/719+{i})))"
+        right, bottom = f"({x}+1-{crop})", f"({y}+1-{crop})"
+    else:
+        x, y, right, bottom = camera_bounds(i, focus)
+    repeat = "" if video else "loop=loop=-1:size=1:start=0,"
+    return (f"{repeat}trim=end_frame={frames},settb=1/30,setpts=N,"
+            f"perspective=x0='W*{x}':y0='H*{y}':x1='W*{right}':y1='H*{y}':"
+            f"x2='W*{x}':y2='H*{bottom}':x3='W*{right}':y3='H*{bottom}':"
+            "eval=frame:interpolation=linear,setsar=1,fps=30,settb=1/30")
+
+
+def camera_move(i, frames, focus):
+    return moving_filter(i, frames, focus)
+
+
+def loop_source(index, anchored):
+    # Split off the first frames, fade the tail into them and continue from the
+    # very next source frame. A longer overlap also handles older unanchored clips.
+    overlap = 6 if anchored else 18
+    period = 150 - overlap
+    return (f"[{index}:v]fps=30,tpad=stop_mode=clone:stop_duration=0.2,trim=end_frame=150,"
+            "settb=1/30,setpts=N,format=yuv444p,split[head][rest];"
+            f"[head]trim=end_frame={overlap},setpts=PTS-STARTPTS,fps=30[first];"
+            f"[rest]trim=start_frame={overlap},setpts=PTS-STARTPTS,fps=30[forward];"
+            f"[forward][first]xfade=transition=fade:duration={overlap/30}:offset={(period-overlap)/30},"
+            f"trim=end_frame={period},loop=loop=-1:size={period}:start=0,settb=1/30,setpts=N")
+
+
+def music_shots(starts, duration, choruses):
+    # A single time axis for all picture groups. A cutaway never shifts the lyrics.
+    import bisect
+    if duration < 7:
+        return [(0, 4)]
+    end = duration - 5
+    times = sorted(choruses) if choruses else range(45, int(duration), 45)
+    windows = [(0, 5)]
+    for t in times:
+        if t >= windows[-1][1] + 1.5 and t <= end - 2.5:
+            windows.append((t, min(t + 5, end - 1.25)))
+    if end >= windows[-1][1] + 1:
+        windows.append((end, duration))
+    result = []
+    for t in sorted(set(starts + [v for pair in windows for v in pair if v < duration])):
+        source = 4 if any(a <= t < b for a, b in windows) else bisect.bisect_right(starts, t)-1
+        if not result or result[-1][1] != source:
+            result.append((t, source))
+    return result
 
 
 def scene_background(r, directory, cover, visuals, duration):
     files, starts = visuals["files"], visuals["starts"]
+    anchored = bool(visuals.get("loop_focus"))
+    focus_video = tuple(max(0, min(1, v/100)) for v in (visuals.get("loop_focus") or [50, 50]))
     if not starts:
-        # Reverse only the five-second source. Exclude both repeated endpoints.
-        return ["-i", files[0]], (
-            "[8:v]fps=30,scale=1080:1920,split[fwd][rev];"
-            "[rev]reverse,trim=start_frame=1:end_frame=149,setpts=PTS-STARTPTS[back];"
-            "[fwd][back]concat=n=2:v=1:a=0,loop=loop=-1:size=298:start=0,settb=1/30,setpts=N[moving];")
-    shots = story_shots(starts, duration)
+        move = moving_filter(0, int(duration*30)+3, focus_video, True)
+        return ["-i", files[0]], (loop_source(8, anchored) +
+            f",{move},scale=1080:1920,setsar=1,format=yuv420p[moving];")
+    music = len(files) == 4
+    shots = (music_shots(starts, duration, visuals.get("choruses", [])) if music
+             else story_shots(starts, duration))
+    # Remove consecutive duplicates even when stored under separate asset paths.
+    from hashlib import sha256
+    fingerprints = [sha256(Path(f).read_bytes()).digest() for f in [cover, *files]]
+    shots = [shot for i, shot in enumerate(shots)
+             if not i or fingerprints[shot[1]] != fingerprints[shots[i-1][1]]]
     cuts = [shot[0] for shot in shots] + [duration]
     fades = [0] + [min(.75, (b-a)*.5, (c-b)*.5)
                    for a, b, c in zip(cuts, cuts[1:], cuts[2:])] + [0]
     inputs, graph, centers = [], [], []
-    for j, path in enumerate([cover, *files]):
+    for j, path in enumerate([cover, *files[:3]]):
         focus = (visuals.get("focus") if not j else None) or [50, 50]
         art, center = illustration(r, directory, path, j, focus)
         centers.append(center)
         inputs += ["-i", art]
         labels = [f"[s{i}]" for i, (_, src) in enumerate(shots) if src == j]
-        graph.append(f"[{8+j}:v]scale=2160:3840,format=yuv444p,split={len(labels)}" + "".join(labels))
+        if not labels:
+            continue
+        graph.append(f"[{8+j}:v]scale=810:1440,format=yuv444p,split={len(labels)}" + "".join(labels))
+    if music:
+        inputs += ["-i", files[3]]
+        labels = [f"[s{i}]" for i, (_, src) in enumerate(shots) if src == 4]
+        # At most five seconds plus both fade handles. Share the decoded frames.
+        graph.append(loop_source(12, anchored) + ",trim=end_frame=185,scale=810:1440,setsar=1,"
+                     + f"split={len(labels)}" + "".join(labels))
     for i, (start, src) in enumerate(shots):
         length = cuts[i+1]-start + (fades[i]+fades[i+1])/2
-        move = camera_move(i, int(length*30)+3, centers[src])
+        move = (moving_filter(i, int(length*30)+3, focus_video, True) if src == 4
+                else camera_move(i, int(length*30)+3, centers[src]))
         graph.append(f"[s{i}]{move}[p{i}]")
     graph.append("[p0]null[m0]")
     for i in range(1, len(shots)):
@@ -382,10 +445,11 @@ def render_picture(r, directory, cover, audio, output, design):
         graph = background + "[moving][3:v]overlay[scene];[scene][5:v]overlay=0:115[branded];"
     end = intro_end(design)
     if end:
-        fade = INTRO_FADE
+        fade = min(INTRO_FADE, end / 4)
+        opening_top = top - 440 if any(design.get("opening_lines", [])) else top
         graph += (f"[6:v]loop=-1:1:0,settb=1/30,setpts=N,format=rgba,fade=in:st={INTRO_START}:d={fade}:alpha=1,"
                   f"fade=out:st={end-fade}:d={fade}:alpha=1,trim=duration={end}[intro];"
-                  f"[branded][intro]overlay=0:'{top}+12*(1-min(t/{end},1))':eof_action=pass[base];")
+                  f"[branded][intro]overlay=0:'{opening_top}+12*(1-min(t/{end},1))':eof_action=pass[base];")
     else:
         graph += "[branded]null[base];"
     graph += f"[base][7:v]overlay=0:{top}:eof_action=pass,format=yuv420p[v]"
