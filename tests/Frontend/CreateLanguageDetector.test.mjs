@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
-import {omittedLines, cleanLyrics, lyricChecks, ghazalOmission, fitWrittenLyrics, chaharparehFit, tappaFit, ghazalFit, countLyricsWords, fittingLyricLines, measureLyrics, detectLyricsScript, isMismatch} from '../../resources/js/create-language-detector.js';
+import {omittedLines, cleanSongLines, cleanLyrics, lyricChecks, ghazalOmission, fitWrittenLyrics, chaharparehFit, tappaFit, ghazalFit, countLyricsWords, fittingLyricLines, measureLyrics, detectLyricsScript, isMismatch} from '../../resources/js/create-language-detector.js';
 
 // PHP owns the configuration; both implementations exercise the same cases.
 const root = new URL('../../', import.meta.url);
@@ -146,3 +146,10 @@ for (const style of ['modern_emotional', 'modern_ghazal', 'modern_chaharpareh'])
     assert.equal(omittedLines(planets,'ps',style,30,{30:24},null,limits,tappaLimits,stanzaLimits),8);
 }
 assert.equal(omittedLines(planets,'en','',60,{60:24},null,limits,tappaLimits,stanzaLimits),8);
+
+const socialLine = new RegExp(execFileSync('php', ['-r', "require 'vendor/autoload.php'; echo App\\Services\\LyricsFormatting::ACTION;"], {cwd:root, encoding:'utf8'}), 'iu');
+assert.equal(cleanSongLines('@sample: '+verse+'\nRepost please', socialLine), verse);
+assert.equal(cleanSongLines(verse+'\nشریک یې کړئ', socialLine), verse);
+assert.equal(cleanSongLines(verse+'\nQ', socialLine), verse);
+assert.equal(cleanSongLines('Share a quiet morning\nLike a bird', socialLine), 'Share a quiet morning\nLike a bird');
+assert.equal(cleanSongLines(verse+'\n\n(One Last Echo)', socialLine), verse+'\n\n(One Last Echo)');

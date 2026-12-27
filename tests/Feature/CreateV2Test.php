@@ -392,8 +392,9 @@ final class CreateV2Test extends TestCase
         self::assertSame($prompts->pashtoOptions(forCreate: true), $styles['ps']);
         self::assertSame([
             '',
-            'modern_emotional', 'modern_chaharpareh', 'modern_ghazal', 'modern_tappa', 'romantic', 'sad_migration',
-            'wedding_song', 'attan_wedding', 'fast_ghazal', 'rubab_tabla', 'patriotic', 'sufi_kalam', 'slow_ghazal',
+            'modern_ghazal', 'modern_emotional', 'modern_chaharpareh',
+            'slow_ghazal', 'fast_ghazal', 'modern_tappa', 'attan_wedding', 'rubab_tabla', 'sufi_kalam',
+            'romantic', 'sad_migration', 'wedding_song', 'patriotic',
         ], array_keys($styles['ps']));
         self::assertArrayNotHasKey('lullaby', $prompts->pashtoOptions());
         self::assertSame('Lullaby', $prompts->getStylesForLanguage('ps')['lullaby']);
@@ -406,7 +407,7 @@ final class CreateV2Test extends TestCase
             self::assertArrayNotHasKey('modern_ghazal', $options);
         }
         self::assertSame('ټپې', __('ui.music_style_labels.ps_modern_tappa', [], 'ps'));
-        self::assertSame('Soft Pop', $styles['ps']['modern_chaharpareh']);
+        self::assertSame('Soft music', $styles['ps']['modern_chaharpareh']);
         self::assertArrayNotHasKey('chaharpareh', $styles['ps']);
         foreach (['fa_af', 'ur'] as $language) {
             self::assertSame('Chaharpareh', $styles[$language]['chaharpareh']);
@@ -415,7 +416,11 @@ final class CreateV2Test extends TestCase
         self::assertArrayNotHasKey('chaharpareh', $styles['en']);
         foreach (['en','ps','fa','fa-ir','ur','ar','hi','de','es','fr','pt','ja','ko'] as $locale) {
             self::assertSame($locale === 'ps' ? 'ولسي ټپې' : 'Folk Tappa', __('ui.music_style_labels.ps_tappa', [], $locale));
-            self::assertSame($locale === 'ps' ? 'پښتو پاپ' : 'Pashto Pop', __('ui.music_style_labels.ps_modern_emotional', [], $locale));
+            foreach (['modern_emotional', 'modern_chaharpareh'] as $style) {
+                self::assertSame($style, $prompts::styleForReuse($style, null, 'ps'));
+                $name = __($prompts->styleTranslation('ps', $style), [], $locale);
+                self::assertDoesNotMatchRegularExpression('/pop|پاپ|بوب|ポップ|팝|पॉप/iu', $name);
+            }
             foreach (array_keys($styles['ps']) as $option) {
                 self::assertTrue(\Illuminate\Support\Facades\Lang::hasForLocale('ui.music_style_labels.ps_'.($option ?: 'automatic'), $locale));
             }

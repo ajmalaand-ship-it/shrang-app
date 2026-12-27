@@ -39,6 +39,41 @@ class AudioRegenerationFeedbackTest extends TestCase
         AdminSetting::create(['key' => 'credit_cost_bed', 'value' => '5', 'cast' => 'int', 'group' => 'credits']);
     }
 
+    public function test_language_preview_and_song_submission_use_the_same_decision(): void
+    {
+        Schema::table("users", fn (Blueprint $table) => $table->string("song_language")->nullable());
+        \Illuminate\Support\Facades\Queue::fake();
+        $user = User::factory()->create(['role'=>'user','song_language'=>'en','is_active'=>true,'credit_balance'=>200]);
+        $input = ['language'=>'en', 'lyrics'=>'د سهار رڼا'];
+        $this->actingAs($user)->postJson(route('create.lyrics.language'), $input)
+            ->assertOk()->assertJson(['language'=>'ps','ask'=>false]);
+        $this->post(route('create.song'), $input + [
+            'visibility'=>'private','submission_token'=>(string)Str::uuid(),'style'=>'acoustic',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        $job = \App\Models\GenerationJob::sole();
+        self::assertSame('en',$user->fresh()->song_language);
+        self::assertSame('ps',$job->clip->language);
+        self::assertSame('ps',$job->retry_request['input']['language']);
+        self::assertSame('',$job->retry_request['input']['style']);
+        self::assertSame('en',$job->request_metadata['poem_language']['selected']);
+        \Illuminate\Support\Facades\Queue::assertPushed(\App\Jobs\GenerateSongJob::class);
+    }
+
+    public function test_another_version_uses_the_words_without_changing_the_source(): void
+    {
+        Bus::fake();
+        [$user, $clip] = $this->readySong(100);
+        $clip->update(['lyrics_input'=>'د سهار رڼا']);
+        $this->actingAs($user)->post(route('studio.audio.regenerate', $clip), [
+            'submission_token'=>(string) Str::uuid(), 'style'=>'acoustic', 'song_length'=>60,
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        self::assertSame('en', $clip->fresh()->language);
+        $child = Clip::where('user_id',$user->id)->where('id','!=',$clip->id)->sole();
+        self::assertSame('ps', $child->language);
+        self::assertSame('rtl', $child->getRawOriginal('script_direction'));
+        self::assertSame('ps', $child->generationJobs()->sole()->request_metadata['poem_language']['language']);
+    }
+
     public function test_insufficient_regeneration_is_visible_and_financially_fail_closed(): void
     {
         Bus::fake();

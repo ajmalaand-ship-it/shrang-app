@@ -230,6 +230,15 @@
                                     @endforeach
                                 </ul>
                             @endif
+                            @if($poem = $job->request_metadata['poem_language'] ?? null)
+                                @php $songNames = app(\App\Services\LanguageService::class)->generationLanguages(); @endphp
+                                <p>{{ __('poem_language.'.($poem['override'] ? 'chosen' : 'language')) }}
+                                    @if($poem['selected'] !== $poem['language'])
+                                        {{ $songNames[$poem['selected']]['english'] ?? $poem['selected'] }} →
+                                    @endif
+                                    {{ $songNames[$poem['language']]['english'] ?? $poem['language'] }}
+                                </p>
+                            @endif
                             @if(array_key_exists('detected_language', $job->request_metadata ?? []))
                                 <p>{{ __('create_smart.detected') }} {{ $job->request_metadata['detected_language'] ?? __('create_smart.unsure') }}</p>
                                 @if(($job->request_metadata['singing_language'] ?? null) !== ($job->request_metadata['selected_language'] ?? null))

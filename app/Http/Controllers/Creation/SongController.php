@@ -36,7 +36,6 @@ class SongController extends Controller
     {
         $controls = app(\App\Services\SongControls::class);
         abort_if($request->has('pronounce') && !$controls->feature('button'), 403);
-        abort_if($request->integer('song_length') === 300 && !in_array($request->input('language'), $controls->fiveLanguages(), true), 403);
         $preview = OwnerSongs::enabled($request->user()) && ($request->hasAny(["pronounce", "owner_preview"]) || $request->integer("song_length") === 300);
         abort_if(!$preview && ($request->has('pronounce') || $request->integer('song_length') === 300), 403);
         $credits = app(\App\Services\CreditService::class);
@@ -60,6 +59,8 @@ class SongController extends Controller
 
         $publishing = app(\App\Services\AdminSongPublication::class)->enabled();
         $validated = $request->validate([
+            'language_choice' => ['nullable','string',Rule::in(LanguageService::SUPPORTED)],
+            'language_from' => ['nullable','string',Rule::in(LanguageService::SUPPORTED)],
             'visibility' => $publishing
                 ? ['required', Rule::in($request->user()->email_verified_at ? ['private', 'public'] : ['private'])]
                 : ['exclude'],
@@ -76,6 +77,12 @@ class SongController extends Controller
             'writer_link' => ['nullable', 'string', 'max:100000'],
         ]);
 
+        $decision = app(\App\Services\PoemLanguage::class)->resolve($validated, $validated['lyrics'], $validated['language'], $request->user());
+        abort_if($request->integer('song_length') === 300 && !in_array($decision['language'], $controls->fiveLanguages(), true), 403);
+        $request->attributes->set('poem_language', $decision);
+        if ($decision['language'] !== $decision['selected']) {
+            unset($validated['pashto_mode']);
+        }
         if ($validated['language'] !== 'ps' && ! empty($validated['pashto_mode'])) {
             throw ValidationException::withMessages(['pashto_mode' => __('ui.create_v2.pashto_option_pashto_only')]);
         }
@@ -123,7 +130,7 @@ class SongController extends Controller
         if (($validated['style'] ?? '') === 'recitation' && ! in_array($validated['voice'] ?? null, ['male', 'female'], true)) {
             throw ValidationException::withMessages(['voice' => __('ui.create_v2.option_unavailable')]);
         }
-        $singing = LyricsFormatting::forSinging($validated['lyrics']);
+        $singing = LyricsFormatting::forSinging($validated['lyrics'], $validated['style'] ?? '');
         if (!preg_match('/[\p{L}\p{N}]/u', preg_replace('/^\h*\[[^\]\r\n]+\]\h*$/mu', '', $singing))) {
             throw ValidationException::withMessages(['lyrics' => __('ui.create_v2_text_labels.please_add_your_lyrics_to_continue')]);
         }
@@ -144,7 +151,7 @@ class SongController extends Controller
         if (! empty($validated['writer_link'])) {
             try {
                 $source = \Illuminate\Support\Facades\Crypt::decrypt($validated['writer_link']);
-                if (($source['owner'] ?? null) === $user->id && ($source['language'] ?? null) === $validated['language'] && ($source['expires'] ?? 0) >= now()->timestamp) {
+                if (($source['owner'] ?? null) === $user->id && in_array($source['language'] ?? null, [$validated['language'], $decision['selected']], true) && ($source['expires'] ?? 0) >= now()->timestamp) {
                     unset($source['owner'], $source['expires']);
                     $writerSource = $source;
                 }
@@ -157,6 +164,16 @@ class SongController extends Controller
             $validated['writer_source'] = $writerSource;
         }
         return $this->submit($request, $validated, $songLength, $generationMode, $detectedScript, $writerSource);
+    }
+
+    public function language(Request $request, \App\Services\PoemLanguage $reader): \Illuminate\Http\JsonResponse
+    {
+        $data = $request->validate([
+            'lyrics' => ['required','string','max:50000'],
+            'language' => ['required', 'string', Rule::in(LanguageService::SUPPORTED)],
+        ]);
+        return response()->json($reader->forUser($data['lyrics'], $data['language'], $request->user()))
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function narrate(Request $request, AdminSettingsService $settings): RedirectResponse
@@ -225,6 +242,7 @@ class SongController extends Controller
             $theme = $occasion->detect($writerSource['idea'] ?? '') ?? $occasion->detect($validated['lyrics']) ?? 'none';
         }
         $job->update(['request_metadata' => [...($job->request_metadata ?? []),
+            ...($request->attributes->has('poem_language') ? ['poem_language'=>$request->attributes->get('poem_language')] : []),
             'detected_language' => app(LyricsLanguageDetector::class)->language($validated['lyrics'], $validated['language']),
             ...(isset($validated['pronounce']) ? ['owner_pronounce' => $validated['pronounce'], 'requested_duration' => $songLength] : []),
             'has_writer_source' => $writerSource !== null,

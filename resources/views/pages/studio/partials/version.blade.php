@@ -1,6 +1,6 @@
 @php
-    $styles = [''=>__('ui.music_style_labels.ps_automatic')] + app(\App\Services\PromptService::class)->createChoices($clip->language);
-    if (\App\Services\PromptService::canRecite(auth()->user(),$clip->language)) $styles['recitation'] = __('ui.music_style_labels.ps_recitation'); else unset($styles['recitation']);
+    $styles = [''=>__('ui.music_style_labels.ps_automatic')] + app(\App\Services\PromptService::class)->createChoices($reading['language']);
+    if (\App\Services\PromptService::canRecite(auth()->user(),$reading['language'])) $styles['recitation'] = __('ui.music_style_labels.ps_recitation'); else unset($styles['recitation']);
     $newVoices = $settings->newVoicesEnabled(auth()->user());
     $savedVoice = \App\Services\SongVoices::savedFor($audioAsset);
     $choices = $newVoices ? \App\Services\SongVoices::values() : \App\Services\SongVoices::LEGACY;
@@ -13,6 +13,7 @@
     <form id="audio-regeneration-form" method="POST" action="{{ route('studio.audio.regenerate', $clip) }}"
           data-regeneration-cost="{{ $regenerationCost }}" data-spendable-balance="{{ $regenerationSpendable }}">
         @csrf
+        @include('pages.studio.partials.language-note')
         <input type="hidden" name="submission_token" value="{{ Str::uuid() }}">
         <input type="hidden" name="quoted_cost" value="{{ $regenerationCost }}">
         <label>{{ __('ui.studio.music_style_label') }}

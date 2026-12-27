@@ -216,6 +216,7 @@
                     <label class="sh-label" for="song-lyrics">{{ __('ui.create.lyrics_label') }}</label>
                     <textarea id="song-lyrics" name="lyrics" class="sh-textarea sh-textarea--ltr create-lyrics-textarea" maxlength="{{ $lyricsMax }}"
                               rows="8" placeholder="{{ __('ui.create.lyrics_ph') }}">{{ old('lyrics') }}</textarea>
+                    @include('pages.create.partials.language-note')
                     @error('lyrics') <span class="sh-field-error">{{ $message }}</span> @enderror
                     <div class="create-lyrics-meta">
                         <span class="create-lyrics-rtl" id="song-rtl-hint" style="display:none;">✓ {{ __('ui.create.rtl_detected') }}</span>

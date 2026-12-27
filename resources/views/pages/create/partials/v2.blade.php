@@ -86,13 +86,14 @@
     $safeOld = fn ($key, $default = '') => is_scalar(old($key, $default)) ? old($key, $default) : $default;
 @endphp
 <div class="create-v2" id="create-v2" @if($ownerSong) data-owner-preview @endif @if($fiveLanguages) data-five-languages="{{ implode(',', $fiveLanguages) }}" data-five="{{ __('music_lab.five') }}" data-five-limit="{{ \App\Services\OwnerSongs::LIMIT }}" @endif @if($newSteps) data-new-steps @endif
+     data-social-line="{{ \App\Services\LyricsFormatting::ACTION }}"
      data-labels="{{ json_encode([
         'review' => array_replace(__('ui.create_review', [], 'en'), __('ui.create_review')),
         'sound_examples' => $soundExamples,
         'sound_labels' => array_combine(
             array_values(__('ui.create_sound_chips', [], 'en')),
             array_values(array_replace(__('ui.create_sound_chips', [], 'en'), __('ui.create_sound_chips')))
-        ),'step_count' => __('ui.create_v2_text_labels.step_count'), 'style_default' => __('ui.create_v2_text_labels.style_default'), 'style_descriptions' => $styleDescriptions, 'style_default_description' => $newSteps ? $sentences['automatic'] : __('ui.create_v2_text_labels.style_default_description'), 'styles_for_language' => __('ui.create_v2_text_labels.styles_for_language'), 'lyrics_too_long' => __('ui.create_v2_text_labels.lyrics_too_long'), 'lyrics_required' => __('ui.create_v2_text_labels.please_add_your_lyrics_to_continue'), 'creating' => __('ui.create_v2_text_labels.creating'), 'credit_count' => __('ui.create_v2_text_labels.credit_count')], JSON_THROW_ON_ERROR) }}"
+        ),'step_count' => __('ui.create_v2_text_labels.step_count'), 'style_default' => __('ui.create_v2_text_labels.style_default'), 'pashto_groups' => $sentences['pashto_groups'], 'style_descriptions' => $styleDescriptions, 'style_default_description' => $newSteps ? $sentences['automatic'] : __('ui.create_v2_text_labels.style_default_description'), 'styles_for_language' => __('ui.create_v2_text_labels.styles_for_language'), 'lyrics_too_long' => __('ui.create_v2_text_labels.lyrics_too_long'), 'lyrics_required' => __('ui.create_v2_text_labels.please_add_your_lyrics_to_continue'), 'creating' => __('ui.create_v2_text_labels.creating'), 'credit_count' => __('ui.create_v2_text_labels.credit_count')], JSON_THROW_ON_ERROR) }}"
      @if(app()->isLocale('ar'))
      data-arabic-counts="{{ json_encode(['points' => \App\Services\ArabicCount::browserForms('points'), 'lines' => \App\Services\ArabicCount::browserForms('lines')], JSON_THROW_ON_ERROR) }}"
      @endif
@@ -115,6 +116,11 @@
      data-lyrics-timeouts='@json(app(\App\Services\AdminSettingsService::class)->lyricsTimeouts())' data-lyrics-timeout-margin="{{ \App\Services\AdminSettingsService::LYRICS_TIMEOUT_MARGIN }}"
      data-lyrics-url="{{ route('create.lyrics') }}" data-writer-enabled="{{ $lyricsWriterEnabled ? '1' : '0' }}"
      data-lyric-length-rules='@json(\App\Services\SongContentRetry::lengthRules())'
+     @if(auth()->user()->isAdmin())
+     data-classical-limits='{{ json_encode(array_filter(\App\Services\MusicGuide::limits(), fn($limit,$seconds) => app(\App\Services\SongControls::class)->useFour("ps",$seconds,true,$seconds>=60 && ($ownerSong || app(\App\Services\AdminSettingsService::class)->pashtoFourAudience()!=="off")), ARRAY_FILTER_USE_BOTH)) }}'
+     data-classical-times='@json(\App\Services\MusicGuide::estimates())' data-expected="{{ __('library.expected') }}"
+     data-classical-description="{{ __('library.classical') }}"
+     @endif
      data-ghazal-limits='@json(app(\App\Services\AdminSettingsService::class)->ghazalLimits())'
      data-modern-ghazal-fit="{{ __('ui.music_style_labels.modern_ghazal_fit') }}"
      data-ghazal-fit="{{ __('ui.music_style_labels.ghazal_fit') }}"
@@ -135,6 +141,7 @@
      @if($studioReturn ?? null) data-return-song @endif data-studio-reuse="{{ old('_studio_reuse') ? '1' : '0' }}" data-prefill-step="{{ old('_progress_step', '') }}" data-prefill-mode="{{ old('mode', request('mode') === 'bed' ? 'bed' : (isset($prefilledStyle) ? 'song' : '')) }}" data-exit-url="{{ \App\Services\InterfaceLinks::route('dashboard') }}"
      data-uses-template="{{ \App\Services\ArabicCount::label('ui.create_v2.uses_balance', ['credits'=>'__CREDITS__', 'balance'=>'__BALANCE__']) }}">
     <style>
+        #create-v2-style-cards > h3 { grid-column: 1 / -1; font-size: .95rem; margin: .6rem 0 0; }
         #create-v2-check mark {display:block;white-space:pre-wrap;overflow-wrap:anywhere;text-align:start;padding:.5rem;margin-block:.5rem;max-height:28vh;overflow:auto;border-radius:.4rem;background:#ffe39d;color:#281e09}
         #create-v2-cleaned {font-size:.9rem;margin-block:.3rem}
         #create-v2-cleaned button {min-height:44px}
@@ -308,6 +315,7 @@
             <section class="create-v2__step" data-step="3" aria-labelledby="create-v2-heading-3" hidden>
                 <div data-occasion-tag class="create-v2__mismatch" hidden><p></p><button type="button" class="sh-btn sh-btn--ghost">{{ __('ui.create_smart.remove_occasion') }}</button></div>
                 <h2 id="create-v2-heading-3" tabindex="-1">{{ __('ui.create_v2_text_labels.choose_a_music_style') }}</h2><p class="create-v2__subtitle" id="create-v2-style-subtitle">{{ __('ui.create_v2_text_labels.styles_for_language', ['language' => $v2Languages[$lengthLanguage]['in_sentence']]) }}</p>
+                @include('pages.create.partials.language-note')
                 <select id="create-v2-style" name="style" class="create-v2__sr-only" tabindex="-1" aria-label="{{ __('ui.create.music_style_label') }}" data-selected="{{ $safeOld('style', $prefilledStyle ?? '') }}"></select><div class="create-v2__style-grid" id="create-v2-style-cards"></div>
                 <div class="sh-field create-v2__sound-description">
                     <label class="sh-label" for="create-v2-direction">{{ __('ui.create_v2_text_labels.describe_the_sound') }}</label>
@@ -334,6 +342,7 @@
             </section>
             <section class="create-v2__step" data-step="5" aria-labelledby="create-v2-heading-5" hidden>
                 <h2 id="create-v2-heading-5" tabindex="-1">{{ __('ui.create_v2_text_labels.song_length') }}</h2>@unless($ownerSong)<p class="create-v2__subtitle">{{ __('ui.create_v2_text_labels.longer_songs_use_more_credits') }}</p>@endunless
+                @if(auth()->user()->isAdmin())<p data-classical-time aria-live="polite" hidden></p>@endif
                 <div class="create-v2__mismatch" id="create-v2-couplets" role="alert" hidden data-lengths="{{ json_encode(__('ui.song_studio.lengths') + ($fiveLanguages ? [300=>__('music_lab.five')] : [])) }}">
                     <p></p>
                     <div class="create-v2__mismatch-actions">
@@ -378,6 +387,7 @@
                 </div>
             </section>
             <section class="create-v2__step" data-step="6" aria-labelledby="create-v2-heading-6" hidden>
+                @if(auth()->user()->isAdmin())<p data-classical-time aria-live="polite" hidden></p>@endif
                 <h2 id="create-v2-heading-6" tabindex="-1">{{ __('ui.create_v2_text_labels.ready_to_create') }}</h2><p data-review-fit role="alert" hidden></p><div class="create-v2__review">@foreach(['language','lyrics','style','voice','length'] as $index => $field)
                     @php($label = $stepLabels[$index])<div class="create-v2__review-row"><span>{{ $label }}</span><strong data-review-value="{{ $field }}" @if($field === 'lyrics') dir="auto" @endif @if(in_array($field, ['lyrics', 'style'], true)) data-ph-sensitive @endif></strong><button type="button" class="sh-btn sh-btn--ghost" data-edit-step="{{ $loop->iteration }}" aria-label="{{ __('ui.create_review.edit_'.$field) }}">{{ __('ui.common.edit') }}</button></div>@endforeach</div>
                 @if($ownerSong && !$songControls->feature("button"))

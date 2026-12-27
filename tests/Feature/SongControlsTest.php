@@ -49,7 +49,7 @@ final class SongControlsTest extends TestCase
         self::assertTrue($songs->useFour('ps', 300, true, false));
         $save('audience', 'off');
         self::assertFalse($songs->useFour('ps', 300, true, true));
-        $this->post(route('create.song'), ['language' => 'ps', 'song_length' => 300])->assertForbidden();
+        $this->post(route('create.song'), ['language' => 'ps', 'song_length' => 300, 'visibility' => 'private', 'lyrics' => str_repeat('ټ ', 12)])->assertForbidden();
         $save('button', '0');
         self::assertTrue(OwnerSongs::enabled($admin));
         $save('five', '0');

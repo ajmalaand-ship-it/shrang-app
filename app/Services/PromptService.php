@@ -354,6 +354,13 @@ class PromptService
             ."Duration: {$seconds} seconds.";
     }
 
+    public function songLanguageLabel(string $language): string
+    {
+        return $language === 'fa_ir'
+            ? 'Iranian Farsi with a standard Tehran accent'
+            : ($this->languageLabels[$language] ?? $language);
+    }
+
     public function buildSongPrompt(array $params): string
     {
         $lyrics = Clean::withoutTatweel($params['lyrics'] ?? '');
@@ -361,9 +368,7 @@ class PromptService
         $title = $params['title'] ?? '';
         $style = $params['style'] ?? '';
         $voice = SongVoices::normalize($params['voice'] ?? null);
-        $langLabel = $language === 'fa_ir'
-            ? 'Iranian Farsi with a standard Tehran accent'
-            : ($this->languageLabels[$language] ?? $language);
+        $langLabel = $this->songLanguageLabel($language);
         $musicStyle = $style === 'fast_ghazal' ? ($language === 'ur' ? 'ghazal' : 'dari_ghazal') : $style;
         $styleLabel = $this->getStylesForLanguage($language)[$musicStyle] ?? $style;
         $seconds = $this->songDurationSeconds($language, $params['generation_mode'] ?? null);

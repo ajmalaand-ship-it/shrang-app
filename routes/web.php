@@ -156,6 +156,7 @@ Route::middleware(['auth'])->group(function () {
     $workspacePages();
     Route::prefix('fa-ir')->name('interface.fa-ir.')->group($workspacePages);
 
+    Route::post('/create/lyrics/language', [\App\Http\Controllers\Creation\SongController::class, 'language'])->middleware(['verified', 'throttle:60,1'])->name('create.lyrics.language');
     Route::post('/create/lyrics/intent', \App\Http\Controllers\Creation\LyricIntentController::class)->middleware(['verified', 'throttle:lyrics-intent'])->name('create.lyrics.intent');
     Route::post('/create/lyrics', \App\Http\Controllers\Creation\LyricsController::class)->middleware(['verified', 'throttle:lyrics-writing'])->name('create.lyrics');
     Route::get('/create/pricing', \App\Http\Controllers\Creation\PricingController::class)->name('create.pricing');

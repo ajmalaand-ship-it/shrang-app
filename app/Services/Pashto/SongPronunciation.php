@@ -25,7 +25,7 @@ final class SongPronunciation
         $detected = $detector->language($original, $selected);
         $source = SongShape::withoutHeading($original);
         $literal = $plain || $admin && ($metadata['owner_pronounce'] ?? true) === false;
-        $language = $literal ? $selected : $detector->route($selected, $detected);
+        $language = $literal || isset($metadata['poem_language']) ? $selected : $detector->route($selected, $detected);
         $this->language = $language;
         $this->detected = $detected;
         $eligible = in_array($language, ['ps', 'fa_af'], true);
@@ -58,7 +58,7 @@ final class SongPronunciation
         }
         $this->source = $source;
         $wrongScript = $eligible && ! preg_match('/(?=\p{L})\p{Arabic}/u', $this->conversion ?? $body);
-        $this->skipPashto = $language === 'ps' && ($wrongScript || ($detected !== null && $detected !== 'ps' && ! $this->conversion));
+        $this->skipPashto = $language === 'ps' && ($wrongScript || (!isset($metadata['poem_language']) && $detected !== null && $detected !== 'ps' && ! $this->conversion));
         if ($wrongScript || $this->skipPashto) {
             $this->issues[] = 'No applicable pronunciation: '.($detected ?? 'no Arabic-script words');
             $enabled = false;

@@ -169,14 +169,17 @@ $coverDefaults = session('progress_cover', []);
         : ($cost === 0 ? __('ui.pricing_live.free') : \App\Services\ArabicCount::label('ui.pricing_live.credits', ['credits' => $cost]));
     $editor = $audioAsset && \App\Services\OwnerSongs::enabled(auth()->user(), \App\Services\OwnerSongs::FIX)
         ? \App\Services\SongTakes::panel($clip,$audioAsset) : null;
+    $reading = $canRegenerate && $audioAsset->type === 'song_audio'
+        ? app(\App\Services\PoemLanguage::class)->forUser((string)$clip->lyrics_input, $clip->language, auth()->user()) : null;
+    $versionLanguage = $reading['language'] ?? $clip->language;
     $lengthPrices = [];
     if ($canRegenerate && $audioAsset->type === 'song_audio') {
         $settings = app(\App\Services\AdminSettingsService::class);
         $controls = app(\App\Services\SongControls::class);
         $songLength = $clip->ai_metadata['owner_seconds'] ?? $songLength;
         foreach ([30,60,180,300] as $length) {
-            if (!$controls->available($clip->language,$length,auth()->user()->isAdmin())
-                || ($length===180 && !$settings->threeMinuteAllowed($clip->language))) continue;
+            if (!$controls->available($versionLanguage,$length,auth()->user()->isAdmin())
+                || ($length===180 && !$settings->threeMinuteAllowed($versionLanguage))) continue;
             $preview = \App\Services\OwnerSongs::enabled(auth()->user()) && ($length===300 || isset($clip->ai_metadata['owner_pronounce']));
             $lengthPrices[$length] = $preview ? 0 : $settings->songCreditCost($length);
         }
@@ -404,8 +407,8 @@ $coverDefaults = session('progress_cover', []);
                     'hi' => ['bollywood'=>__('ui.music_style_labels.bollywood'),'classical'=>__('ui.music_style_labels.hindustani_classical'),'folk'=>__('ui.music_style_labels.indian_folk'),'romantic'=>__('ui.music_style_labels.romantic'),'sad'=>__('ui.music_style_labels.sad_and_emotional'),'devotional'=>__('ui.music_style_labels.devotional')],
                     'en' => ['pop'=>__('ui.music_style_labels.pop'),'folk'=>__('ui.music_style_labels.folk'),'rnb'=>__('ui.music_style_labels.r_b_soul'),'cinematic'=>__('ui.create.mood_cinematic'),'acoustic'=>__('ui.music_style_labels.acoustic'),'sad'=>__('ui.music_style_labels.sad_and_emotional')],
                 ];
-                $currentStyleOptions = $styleOptions[$clip->language] ?? $styleOptions['en'];
-                if ($clip->language !== 'ps' && $audioAsset->type === 'song_audio' && \App\Services\PromptService::canRecite(auth()->user(), $clip->language)) {
+                $currentStyleOptions = $styleOptions[$versionLanguage] ?? $styleOptions['en'];
+                if ($versionLanguage !== 'ps' && $audioAsset->type === 'song_audio' && \App\Services\PromptService::canRecite(auth()->user(), $versionLanguage)) {
                     $currentStyleOptions['recitation'] = __('ui.music_style_labels.ps_recitation');
                 } else {
                     unset($currentStyleOptions['recitation']);
@@ -434,6 +437,7 @@ $coverDefaults = session('progress_cover', []);
                   data-regeneration-cost="{{ $regenerationCost }}"
                   data-spendable-balance="{{ $regenerationSpendable }}">
                 @csrf
+                @if($reading) @include('pages.studio.partials.language-note') @endif
                 <input type="hidden" name="submission_token" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
 
                 <div class="sh-field" style="margin-bottom:0.75rem;">
@@ -448,7 +452,7 @@ $coverDefaults = session('progress_cover', []);
                         <div class="sh-radio-group sh-radio-group--pills">
                             <label class="sh-radio">
                                 <input type="radio" name="style" value="" checked>
-                                <span>{{ $clip->language === 'ps' ? __('ui.music_style_labels.ps_automatic') : __('ui.studio.keep_flexible') }}</span>
+                                <span>{{ $versionLanguage === 'ps' ? __('ui.music_style_labels.ps_automatic') : __('ui.studio.keep_flexible') }}</span>
                             </label>
                             @foreach($currentStyleOptions as $styleValue => $styleLabel)
                             <label class="sh-radio">
@@ -491,7 +495,7 @@ $coverDefaults = session('progress_cover', []);
                     @php
                         $threeMinuteRestricted = $audioAsset->type === 'song_audio'
                             && $songLength === 180
-                            && ! app(\App\Services\AdminSettingsService::class)->threeMinuteAllowed((string) $clip->language);
+                            && ! app(\App\Services\AdminSettingsService::class)->threeMinuteAllowed((string) $versionLanguage);
                     @endphp
                     <button data-charge="{{ $regenerationCost }}" id="audio-regeneration-open" @disabled($regenerationCost===null || $threeMinuteRestricted) type="button" class="sh-btn sh-btn--primary sh-btn--sm" onclick="studioOpenRegenerationDialog()">{{ __('ui.studio.start_regen') }} @if($regenerationCost!==null) · {{ $regenerationCost===0 ? __('ui.pricing_live.free') : \App\Services\ArabicCount::label('ui.pricing_live.credits', ['credits'=>$regenerationCost]) }} @endif</button>
                     @if($threeMinuteRestricted)<p role="status">{{ __('ui.studio_text_labels.three_minute_songs_are_unavailable_for_this') }}</p>@elseif($regenerationCost===null)<p role="status">{{ __('ui.pricing_live.duration_unknown') }}</p>@endif

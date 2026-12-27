@@ -329,14 +329,14 @@ class ClipSongPolicyTest extends TestCase
         $admin = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'admin']);
         $this->actingAs($admin)->post(route('create.song'), ['visibility' => 'private',
             'submission_token' => (string) Str::uuid(), 'language' => 'en', 'lyrics' => str_repeat('ټ ', 12), 'legal' => '1',
-            'detected_script' => 'latin', 'detected_language' => 'ps',
+            'detected_script' => 'latin', 'detected_language' => 'fr',
         ])->assertRedirect()->assertSessionHasNoErrors();
         Bus::assertDispatchedTimes(GenerateSongJob::class, 1);
         $queued = Bus::dispatched(GenerateSongJob::class)->last();
         $params = (new \ReflectionProperty($queued, 'params'))->getValue($queued);
         self::assertSame('arabic', $params['detected_script']);
         self::assertArrayNotHasKey('detected_language', $params);
-        self::assertSame('en', $params['language']);
+        self::assertSame('ps', $params['language']);
     }
 
     public function test_non_pashto_prompts_match_the_old_snapshot_except_for_approved_arrangement_timing_and_tehran_accent(): void

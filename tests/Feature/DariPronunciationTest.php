@@ -242,7 +242,7 @@ final class DariPronunciationTest extends TestCase
     public function test_member_marking_and_outbound_route(string $chosen, string $expected, int $seconds): void
     {
         DB::table('dari_words')->where('source', 'suggest')->update(['source' => 'admin']);
-        $this->actingAs(User::factory()->create(['is_active' => true, 'credit_balance' => 1000]));
+        $this->actingAs(User::factory()->create(['is_active' => true, 'credit_balance' => 1000, 'last_country' => 'AF']));
         Queue::fake();
         DB::table('admin_settings')->updateOrInsert(['key' => 'create_v2_enabled'], ['value' => '1', 'cast' => 'bool', 'label' => 'Create v2']);
         $ps = $expected === 'ps';

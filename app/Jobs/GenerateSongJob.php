@@ -107,7 +107,7 @@ class GenerateSongJob implements ShouldQueue
         }
         $singing = LyricsFormatting::forSinging($original, $this->params['style'] ?? '');
         $detector = app(\App\Services\LyricsLanguageDetector::class);
-        $readingLanguage = $preview && (!$this->params['owner_pronounce'] || $long || $language === 'fa_ir')
+        $readingLanguage = isset($job->request_metadata['poem_language']) || $preview && (!$this->params['owner_pronounce'] || $long || $language === 'fa_ir')
             ? $language : $detector->route($language, $detector->language($singing, $language));
         $legacyFour = $long || ($duration >= 60 && ($preview && in_array($language, ['ps','fa_af','fa_ir'], true)
             || $readingLanguage === 'ps' && $language === 'ps' && in_array($settings->pashtoFourAudience(), $admin ? ['everyone','admins'] : ['everyone'], true)));
@@ -121,7 +121,7 @@ class GenerateSongJob implements ShouldQueue
         $exact = $plain || ($mix !== null && $language === 'fa_ir') || $preview && (!$this->params['owner_pronounce'] || $long || $language === 'fa_ir');
         $selected = $exact ? $readingLanguage : $language;
         $pronunciation = new SongPronunciation($singing, $selected, $mode['duration_seconds'], $job->user?->isAdmin() ?? false,
-            ['user_id' => $job->user_id, 'generation_job_id' => $job->id], $exact ? ['owner_pronounce' => false] : ($job->request_metadata ?? []), $exact, $mix['marks'] ?? true);
+            ['user_id' => $job->user_id, 'generation_job_id' => $job->id], $exact ? ['owner_pronounce' => false, 'poem_language'=>$job->request_metadata['poem_language'] ?? null] : ($job->request_metadata ?? []), $exact, $mix['marks'] ?? true);
         $sourceLyrics = $pronunciation->source;
         $detected = $pronunciation->detected;
         $language = $pronunciation->language;
@@ -368,10 +368,13 @@ class GenerateSongJob implements ShouldQueue
             $hasRules = $usePashtoPipeline || $useDariPipeline || (!$exact && $language === 'fa_af')
                 || ($long && $this->params['owner_pronounce'] && in_array($selected, ['ps','fa_af'], true));
             $outboundLyrics = $providerParams['lyrics'];
-            $providerParams['record_song_request'] = function (array $mode, string $finalPrompt) use ($job, &$outboundLyrics, $social, $retry, &$outbound, $hasRules): void {
+            $sections = $social['sections'] ?? $retry['social_sections'] ?? [];
+            $providerParams['record_song_request'] = function (array $mode, string $finalPrompt) use ($job, &$outboundLyrics, &$sections, &$outbound, $hasRules, $original, $language): void {
+                if ($decision = $job->request_metadata['poem_language'] ?? null) {
+                    app(\App\Services\PoemLanguage::class)->guard($original, $language, $finalPrompt, $decision);
+                }
                 $outbound = ['mode' => $mode, 'prompt' => $finalPrompt, 'lyrics' => $outboundLyrics];
                 $metadata = $job->request_metadata ?? [];
-                $sections = $social['sections'] ?? $retry['social_sections'] ?? [];
                 if ($sections) {
                     $outbound['social_sections'] = $sections;
                 }

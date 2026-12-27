@@ -421,7 +421,7 @@ final class StableMusicPromptBaselineTest extends TestCase
             foreach ([$slow => 3, 'fast_ghazal' => 4] as $style => $limit) {
                 foreach ([2, 3, 5, 8] as $count) {
                     $source = implode("\n", array_map(fn ($i) => "زما غرونه $i\nزما کور $i", range(1, $count)));
-                    $job = $this->queueSong($lang, 180, $source, ++$index, $style);
+                    $job = $this->queueSong($lang, 180, $source, ++$index, $style, forceLanguage: true);
                     app()->call([$job, 'handle']);
                     $record = GenerationJob::where('job_class', GenerateSongJob::class)
                         ->whereHas('clip', fn ($q) => $q->where('title', 'Synthetic sample '.$index))->sole();
@@ -845,6 +845,35 @@ final class StableMusicPromptBaselineTest extends TestCase
         }
     }
 
+    public function test_english_selection_routes_pashto_before_preparation_and_respects_one_override(): void
+    {
+        $this->prepareFixtureOwner();
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://api.openai.com/*' => fn (Request $request) => Http::response(['output'=>[['content'=>[
+                ['text'=>json_encode(['marked_lyrics'=>$request['input']])],
+            ]]]]),
+            'https://generativelanguage.googleapis.com/*' => Http::response(['candidates'=>[]]),
+        ]);
+        foreach (['ps','en','ps'] as $i=>$expected) {
+            $queued = $this->queueSong('en', 60, "په شنو ونو کې باد ګرځي\nد سهار رڼا راځي", $i, 'acoustic', forceLanguage: $i === 1);
+            app()->call([$queued,'handle']);
+            $job = GenerationJob::where('job_class', GenerateSongJob::class)
+                ->whereHas('clip', fn ($q) => $q->where('title','Synthetic sample '.$i))->sole();
+            $meta = $job->request_metadata;
+            self::assertSame($expected,$job->clip->language);
+            self::assertSame($expected,$meta['singing_language']);
+            self::assertSame($i === 1,$meta['poem_language']['override']);
+            self::assertSame($i === 1 ? 'acoustic' : '',$meta['style']);
+            $sent = $meta['song_outbound_attempts'][0]['prompt'];
+            self::assertSame($i === 1,str_contains($sent,'Language: English'));
+            if ($expected === 'ps') {
+                self::assertArrayHasKey('pronunciation',$meta);
+                self::assertFalse($meta['pashto_skipped_for_language']);
+            }
+        }
+    }
+
     public function test_create_language_guard_and_writer_lineage(): void
     {
         $owner = $this->prepareFixtureOwner();
@@ -876,7 +905,9 @@ final class StableMusicPromptBaselineTest extends TestCase
         self::assertStringNotContainsString('Synthetic birthday idea', $job->getRawOriginal('retry_request'));
         app()->call([Queue::pushed(GenerateSongJob::class)->last(), 'handle']);
         $job->refresh();
-        self::assertTrue($job->request_metadata['pashto_skipped_for_language']);
+        self::assertFalse($job->request_metadata['pashto_skipped_for_language']);
+        self::assertSame('ur', $job->clip->language);
+        self::assertSame('ur', $job->request_metadata['singing_language']);
         self::assertSame('ur', $job->request_metadata['detected_language']);
         self::assertArrayNotHasKey('pashto_singing', $job->request_metadata);
         Http::assertSent(fn (Request $request) => str_contains((string) data_get($request->data(), 'contents.0.parts.0.text'), 'Bright, happy, upbeat, celebratory'));
@@ -1548,10 +1579,11 @@ final class StableMusicPromptBaselineTest extends TestCase
         $this->get($asset->download_url)->assertOk()->assertDownload();
     }
 
-    private function queueSong(string $language, int $seconds, string $lyrics, int $index, string $style = '', string $sound = '', ?string $voice = null): GenerateSongJob
+    private function queueSong(string $language, int $seconds, string $lyrics, int $index, string $style = '', string $sound = '', ?string $voice = null, bool $forceLanguage = false): GenerateSongJob
     {
         $this->post(route('create.song'), ['visibility' => 'private',
             'submission_token' => (string) Str::uuid(), 'title' => 'Synthetic sample '.$index,
+            ...($forceLanguage ? ['language_choice'=>$language] : []),
             'language' => $language, 'song_length' => $seconds, 'lyrics' => $lyrics, 'style' => $style, 'creative_direction' => $sound,
             ...($voice ? ['voice' => $voice] : []),
         ])->assertSessionHasNoErrors()->assertRedirect();
