@@ -1,5 +1,27 @@
 # SHRANG MASTER RECORD
 
+## December 26, 2026 · Studio, songs and artwork
+
+Public song rows appear on Discover and home. Studio uses downloads and public song links. Finished reels stay with their song, and another version creates a separate private song. Eligible Admins can preview changes to consecutive sung lines. Pashto Lyria 4 reads the poem with a backup reader before rotating arrangements.
+
+Admin controls Studio and artwork audiences separately. The three deployed Studio sample videos under resources/reels/samples and the six private Admin illustrations and instructions under storage/app/cover-examples are server assets. Provision them separately from Git.
+
+## December 26, 2026 · Songs and pronunciation
+
+Admin now manages song routing and pronunciation by song language and singer. Unset values inherit the existing settings, including the shared dictionary and each singer’s saved letter choices. The four opening times follow the style until a number is set. Zero starts with the voice, including sung calls. The retired short intro control had no generation effect. Admin previews remain free with either Create option enabled. Five minutes requires Admin access and Lyria 4. Interface availability and background music remain separate.
+
+## December 26, 2026 · Forward Living cover and Music video
+
+Living cover selects a continuous detail already visible in the artwork. It sends the same portrait at both endpoints and plays forward with a short overlap and an independent slow camera drift. Music video starts with the clip, returns on marked choruses or repeated lines, uses 45-second spacing otherwise, and closes with the clip. Story pictures follow their lyric groups beneath a single continuous lyric layer.
+
+Music video starts at 20 credits with its own Admin price and audience. All three scene styles default to Admins only. Reuse is tied to the same private song, audio and cover. Existing Story pictures or an existing moving clip reduce the quote to the missing component. With both saved there is no charge. Successful new components are available to the standalone styles. The shared daily limit, credit reservation and durable completion rules still apply.
+
+## December 26, 2026 · Scene diagnostics, camera movement and Admin audit
+
+Story reel and Living cover retain bounded provider fields without raw responses. An explicit Living cover refusal offers alternatives after credit release. A bare HTTP 400 does not prove a refusal. The earlier failed request has no saved provider explanation.
+
+Story reel uses one continuous fractional crop per picture and fades between different images. Living cover eases the loop turns. Free picture styles are unchanged. AI settings audit entries show changed values. Intro timing still follows the existing style rules. The saved short-song setting is not used by generation.
+
 ## December 26, 2026 · Session save from 0264648f
 
 Unfinished purchases take reminder priority. Stalled alerts account for remaining limits. Create and Studio show a pronunciation note and Studio offers your own video first. Mini is hidden while inactive. Old pack links offer available choices. Admin letter rules follow the selected singer, including fallback. Story reel and Living cover have separate audience and price controls and reuse saved scenes. This records the existing session changes without a new deployment.

@@ -31,3 +31,8 @@ error_log
 
 # CSS deploy-script backups
 /public/css/backups/
+
+# Machine-local settings, environment backups and deployed Studio previews
+/.claude/settings.local.json
+/.env.bak-*
+/resources/reels/samples/*.mp4

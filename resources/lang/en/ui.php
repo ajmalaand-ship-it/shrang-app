@@ -45,10 +45,6 @@ return [
         'remake_blocked' => 'You can make a new version of the song only when it has no reel and no reel is being made.',
         'cover_changed' => 'Make a new reel to use this cover.',
         'download_song' => 'Download song (MP3)',
-        'send_reel' => 'Send reel to an app',
-        'send_song' => 'Send song to an app',
-        'send_failed' => 'Could not send the file. You can download it instead.',
-        'send_ready' => 'File ready. Tap to send',
         'rename' => 'Rename song',
         'private_description' => 'This page opens only from your account.',
         'change' => 'Change something',
@@ -320,7 +316,6 @@ return [
         'heading' => 'Studio',
 
         // Extended — context header
-        'context_sub' => 'Manage, share, and improve this clip.',
         'back_my_clips' => '← My Clips',
 
         // Processing / failed states
@@ -508,18 +503,13 @@ return [
         'badge_reel' => 'REEL',
         'back_to_discover' => 'Back to Discover',
         'badge_audio' => 'AUDIO',
-        'share_via' => 'Share via',
         'like' => 'Like',
         'audio_unavailable' => 'Audio not available.',
         'background_music' => 'Background music',
         'song' => 'Song',
         'download_reel' => 'Download reel',
         'download_mp3' => 'Download MP3',
-        'share' => 'Share',
-        'whatsapp' => 'WhatsApp',
-        'facebook' => 'Facebook',
-        'link_copied' => 'Link copied!',
-        'share_link_label' => 'Share link',
+        'link_copied' => 'Link copied',
         'copy' => 'Copy',
         'show_embed' => 'Show embed code',
         'made_with' => 'Made with',
@@ -1056,7 +1046,6 @@ return [
     ],
     'player_javascript' => [
         'copied' => 'Copied',
-        'share_link_copied' => 'Share link copied',
         'embed_code_copied' => 'Embed code copied',
     ],
     'studio_javascript' => [

@@ -23,7 +23,7 @@ JS_COPY = re.compile(
 )
 PUBLIC_SCRIPTS = (
     "create-language-detector.js", "generation-progress.js", "google-password-reminder.js",
-    "help-helper.js", "homepage.js", "shrang-ui.js", "song-covers.js",
+    "help-helper.js", "workspace.js", "shrang-ui.js", "song-covers.js",
 )
 
 
