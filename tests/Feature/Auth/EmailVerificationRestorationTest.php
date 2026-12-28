@@ -195,7 +195,7 @@ class EmailVerificationRestorationTest extends TestCase
         $this->get(route('verification.notice'))
             ->assertOk()
             ->assertSee('<title>Verify Email — Shrang</title>', false)
-            ->assertSee('Verify your email')->assertSee('Resend verification email')->assertSee('Log out');
+            ->assertSee('Verify your email')->assertSee('Send again')->assertSee('Change email address')->assertSee('Log out');
         $url = $this->verificationUrl($user);
         $this->get($url)->assertRedirect();
         $this->get($url)->assertRedirect();
@@ -301,7 +301,7 @@ class EmailVerificationRestorationTest extends TestCase
         $this->assertNotInstanceOf(ShouldQueue::class, $verification);
         $this->assertCount(1, $verificationMail->to);
         $this->assertTrue($verificationMail->hasTo($user->email));
-        $this->assertStringContainsString('Confirm your email', $verificationHtml);
+        $this->assertStringContainsString(__('confirmation.message'), $verificationHtml);
         $this->assertStringContainsString('Confirm my email', $verificationHtml);
         $this->assertStringContainsString('/email/verify/'.$user->id, $verificationHtml);
         $this->assertStringContainsString('signature=', $verificationHtml);
@@ -320,8 +320,14 @@ class EmailVerificationRestorationTest extends TestCase
         foreach ([$welcomeHtml, $verificationHtml, $resetHtml] as $html) {
             $this->assertStringContainsString(rtrim(config('app.url'), '/').'/favicons/shrang-mark-flat.png', $html);
             $this->assertStringNotContainsString('shrang-mark-flat-2x.png', $html);
-            $this->assertStringContainsString('The Shrang team', $html);
-            $this->assertStringContainsString('shrang.com', $html);
+            if ($html === $verificationHtml) {
+                $this->assertStringNotContainsString('The Shrang team', $html);
+                $this->assertStringContainsString(__('confirmation.ignore'), $html);
+                $this->assertSame(2, substr_count($html, 'href='));
+            } else {
+                $this->assertStringContainsString('The Shrang team', $html);
+                $this->assertStringContainsString('shrang.com', $html);
+            }
             $this->assertStringNotContainsString('Laravel', $html);
         }
     }

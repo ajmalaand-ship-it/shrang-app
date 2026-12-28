@@ -159,7 +159,7 @@ final class HelpCenterTest extends TestCase
             $this->assertSame($subject, $mail->envelope()->subject);
             $html = $mail->render();
             $this->assertStringContainsString($body, html_entity_decode(strip_tags($html)));
-            $this->assertSame(1, substr_count($html, 'With warmth, The Shrang team'));
+            $this->assertSame($body === 'Confirm my email' ? 0 : 1, substr_count($html, 'With warmth, The Shrang team'));
             $this->assertStringNotContainsString('Regards,', $html);
         }
     }

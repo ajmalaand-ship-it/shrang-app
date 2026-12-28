@@ -63,7 +63,7 @@ final class UserEmailLinksTest extends TestCase
         }
     }
 
-    private function links(string $html, int $actions): array
+    private function links(string $html, int $actions, bool $footer = true): array
     {
         $doc = new \DOMDocument;
         $doc->loadHTML($html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
@@ -81,10 +81,47 @@ final class UserEmailLinksTest extends TestCase
                 $links[] = $href;
             }
         }
-        $this->assertCount($actions + 1, $anchors);
+        $this->assertCount($actions + (int) $footer, $anchors);
         $this->assertCount($actions, $links);
 
         return $links;
+    }
+
+    #[DataProvider('languages')]
+    public function test_account_mail_has_localized_sender_and_plain_links(string $lang): void
+    {
+        app(LanguageService::class)->setInterfaceEnabled($lang, true);
+        app()->setLocale($lang);
+        $user = User::factory()->unverified()->create(['preferred_language' => $lang]);
+        $mailer = (new \Illuminate\Mail\MailManager($this->app))->mailer('array');
+        foreach (array_keys(require resource_path('lang/en/confirmation.php')) as $key) {
+            self::assertTrue(\Illuminate\Support\Facades\Lang::hasForLocale("confirmation.$key", $lang));
+        }
+        foreach (array_keys(EmailExamples::ACCOUNT) as $type) {
+            $mail = match ($type) {
+                'verify-email' => (new VerifyEmail)->toMail($user),
+                'reset-password' => (new ResetPassword(Str::random()))->toMail($user),
+                default => EmailExamples::example($user, Reminders::settings(), $type, $lang)->to($user),
+            };
+            $message = $mailer->send($mail)->getOriginalMessage();
+            self::assertSame(LanguageService::interfaceProfile()['brand'], $message->getFrom()[0]->getName());
+            self::assertSame('accounts', strstr($message->getFrom()[0]->getAddress(), '@', true));
+            $text = $message->getTextBody();
+            self::assertNotEmpty($text);
+            $doc = new \DOMDocument;
+            $doc->loadHTML($message->getHtmlBody(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+            foreach ($doc->getElementsByTagName('a') as $link) {
+                if (str_starts_with($link->getAttribute('href'), 'http')) {
+                    self::assertStringContainsString($link->getAttribute('href'), $text);
+                }
+            }
+            if ($type === 'verify-email') {
+                self::assertStringContainsString(__('confirmation.message'), $text);
+                self::assertStringContainsString(__('confirmation.ignore'), $text);
+                self::assertSame(1, substr_count($text, '/email/verify/'));
+                self::assertSame(config('mail.reply_to.address'), $message->getReplyTo()[0]->getAddress());
+            }
+        }
     }
 
     #[DataProvider('languages')]
@@ -103,7 +140,7 @@ final class UserEmailLinksTest extends TestCase
         }
 
         $unverified = User::factory()->create(['is_active' => true, 'email_verified_at' => null]);
-        foreach ($this->links((new VerifyEmail)->toMail($unverified)->locale($lang)->render(), 2) as $href) {
+        foreach ($this->links((new VerifyEmail)->toMail($unverified)->locale($lang)->render(), 2, false) as $href) {
             $this->get($href)->assertRedirect();
             $this->assertTrue($unverified->fresh()->hasVerifiedEmail());
         }

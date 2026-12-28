@@ -47,9 +47,12 @@
 
                         @yield('after_action')
 
+                        @empty($confirmationOnly)
                         <p style="margin:28px 0 0;color:#5b4b42;line-height:1.6;">{{ __('pages.mail.mail_signature') }}</p>
+                        @endempty
                     </td>
                 </tr>
+                @empty($confirmationOnly)
                 <tr>
                     <td align="center" style="padding:18px 12px 0;color:#b9aaa0;font-size:12px;line-height:1.5;">
                         {{ $profile['brand'] }} · <a href="{{ rtrim(config('app.url'), '/') }}" style="color:#e99a6c;text-decoration:none;">shrang.com</a>
@@ -57,6 +60,7 @@
                         @yield('footer')
                     </td>
                 </tr>
+                @endempty
             </table>
         </td>
     </tr>

@@ -89,7 +89,7 @@ final class SupportInbox
         try {
             $mail = new ShrangTransactionalMail($subject, $view, ['ticket' => $message], $subjectKey);
             $mail->locale($locale);
-            $mail->from('noreply@shrang.com', 'Shrang')->to($to);
+            $mail->to($to);
             // Set, rather than append, Reply-To after Laravel applies the global default.
             $mail->withSymfonyMessage(fn (Email $email) => $email->replyTo($replyTo));
             $sent = VitalMail::send($receipt === 'owner_mail_id' ? 'Support inbox' : 'Support confirmation', fn () => Mail::send($mail));

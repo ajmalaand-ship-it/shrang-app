@@ -35,7 +35,11 @@ class ShrangTransactionalMail extends Mailable
     {
         return new Envelope(
             subject: isset($this->subjectKey) ? \App\Services\ArabicCount::label($this->subjectKey, $this->subjectParameters) : $this->subjectLine,
-            using: LocalizedBrandHeaders::callbacks(),
+            using: in_array($this->viewName, [
+                'emails.verify-email', 'emails.reset-password', 'emails.confirm-google-login',
+                'emails.purchase-thanks', 'emails.support-confirmation', 'emails.support-owner',
+                'emails.account-deleted', 'emails.welcome', 'emails.credit-gift',
+            ], true) ? AccountMessage::callbacks() : LocalizedBrandHeaders::callbacks(),
         );
     }
 

@@ -95,7 +95,7 @@ final class SupportInboxTest extends TestCase
 
         [$owner, $visitor] = $transport->emails;
         $this->assertSame('support@shrang.com', $owner->getTo()[0]->getAddress());
-        $this->assertSame('noreply@shrang.com', $owner->getFrom()[0]->getAddress());
+        $this->assertSame(\App\Mail\AccountMessage::sender(), $owner->getFrom()[0]->getAddress());
         $this->assertSame(['visitor@example.test'], array_map(fn ($a) => $a->getAddress(), $owner->getReplyTo()));
         $this->assertSame('[Shrang support] Song quality — Support fixture', $owner->getSubject());
         $this->assertStringContainsString(route('admin.support.messages.show', $ticket), $owner->getHtmlBody());
@@ -164,12 +164,13 @@ final class SupportInboxTest extends TestCase
     public function test_email_failure_does_not_lose_message_or_stop_confirmation_attempt(): void
     {
         Log::spy();
-        Mail::shouldReceive('send')->twice()->andReturnUsing(function (ShrangTransactionalMail $mail) {
+        $mailer = (new MailManager($this->app))->mailer('array');
+        Mail::shouldReceive('send')->twice()->andReturnUsing(function (ShrangTransactionalMail $mail) use ($mailer) {
             if ($mail->viewName === 'emails.support-owner') {
                 throw new \RuntimeException('Synthetic delivery failure');
             }
 
-            return null;
+            return $mailer->send($mail);
         });
         $this->post('/support', $this->submission())->assertRedirect()->assertSessionHas('support_sent');
         $ticket = SupportMessage::sole();

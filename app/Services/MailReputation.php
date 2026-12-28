@@ -29,6 +29,12 @@ final class MailReputation
         return self::blockedHashes([Reminders::hash($email)]) !== [];
     }
 
+    public static function hardBounce(string $email): bool
+    {
+        return DB::table('email_suppressions')->where('identity', Reminders::hash($email))
+            ->where('reason', self::HARD)->exists();
+    }
+
     private static function blockedHashes(array $hashes): array
     {
         // Some isolated legacy fixtures predate the reminders migration.

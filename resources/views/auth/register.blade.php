@@ -62,7 +62,7 @@
     const field = document.getElementById('email');
     const suggestion = document.getElementById('email-suggestion');
     const providers = {
-        'gmail.com': ['gmial.com','gmail.co','gmail.cm','gmai.com','gmal.com','gamil.com','gamail.com','gmail.co.com','gmail.con','gmaill.com','gnail.com','gmail.cmo','gmaik.com'],
+        'gmail.com': ['gim.com','gmial.com','gmail.co','gmail.cm','gmai.com','gmal.com','gamil.com','gamail.com','gmail.co.com','gmail.con','gmaill.com','gnail.com','gmail.cmo','gmaik.com'],
         'hotmail.com': ['hotmial.com','hotmal.com','hotamil.com','hotmail.con','hotmai.com','hotmail.co'],
         'outlook.com': ['outlok.com','outloook.com','outllook.com','outlook.con','outlook.co'],
         'yahoo.com': ['yahooo.com','yaho.com','yahoo.con','yahoo.co','yhaoo.com'],
@@ -77,12 +77,12 @@
         const [before, after] = suggestion.dataset.label.split(':email');
         const address = document.createElement('bdi');
         address.dir = 'ltr';
-        address.textContent = local + '@' + match;
+        address.textContent = match;
         suggestion.replaceChildren(before, address, after);
     }
     field.addEventListener('input', update);
     suggestion.addEventListener('click', () => {
-        field.value = suggestion.querySelector('bdi').textContent;
+        field.value = field.value.split('@')[0] + '@' + suggestion.querySelector('bdi').textContent;
         field.dispatchEvent(new Event('input', {bubbles:true}));
         field.focus();
     });

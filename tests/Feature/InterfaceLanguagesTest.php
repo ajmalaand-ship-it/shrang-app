@@ -981,7 +981,7 @@ final class InterfaceLanguagesTest extends TestCase
         $user->refresh();
         Lang::addLines([
             'pages.mail.verify_subject' => 'Localized subject',
-            'pages.mail.verify_message' => 'Localized body',
+            'confirmation.message' => 'Localized body',
         ], 'ps');
         app()->setLocale('en');
         $transport = \Illuminate\Support\Facades\Mail::mailer('array')->getSymfonyTransport();

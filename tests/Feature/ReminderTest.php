@@ -410,7 +410,7 @@ class ReminderTest extends TestCase
             }
         }
         $this->get(route('register'))->assertOk()->assertSee('Did you mean')
-            ->assertSee(['gmial.com', 'gmai.com', 'hotmial.com', 'yaho.com', 'outlok.com']);
+            ->assertSee(['gim.com', 'gmial.com', 'gmai.com', 'hotmial.com', 'yaho.com', 'outlok.com']);
     }
 
     public function test_implicit_mx_warns_on_screen_and_allows_confirmation(): void
@@ -459,7 +459,9 @@ class ReminderTest extends TestCase
         $this->post(route('verification.send'))->assertRedirect(route('verification.notice'));
         $this->get(route('verification.notice'))->assertOk()->assertSee('name="corrected_email"', false);
         app(\App\Services\LanguageService::class)->setInterfaceEnabled('ps', true);
-        $this->get(route('verification.notice'))->assertSee(__('reminders.undeliverable', [], 'ps'));
+        $this->get(route('verification.notice'), ['X-Confirmation-Status' => '1'])
+            ->assertNoContent()->assertHeader('X-Correct-Address', '1');
+        $this->get(route('verification.notice'))->assertSee(__('confirmation.missing', [], 'ps'));
         $other = $this->user();
         $this->post(route('verification.send'), ['corrected_email'=>$other->email])->assertSessionHasErrors('corrected_email');
         \Illuminate\Support\Facades\Notification::assertNothingSent();
@@ -702,14 +704,20 @@ class ReminderTest extends TestCase
             foreach ([...Reminders::TYPES, ...array_keys(EmailExamples::ACCOUNT)] as $type) {
                 $mail = EmailExamples::example($admin, $s, $type, $lang, (string) Str::uuid());
                 $html = $mail->render();
-                $this->assertSame(1, substr_count($html, 'data-postal-address dir="ltr"'));
-                $this->assertSame(1, substr_count($html, nl2br(e($address), false)));
-                $this->assertStringNotContainsString('<City>', $html);
-                $this->assertLessThan(strpos($html, 'data-postal-address'), strpos($html, 'shrang.com</a>'));
+                if ($type === 'verify-email') {
+                    $this->assertStringNotContainsString('data-postal-address', $html);
+                    $this->assertStringNotContainsString('shrang.com</a>', $html);
+                    $this->assertStringContainsString(__('confirmation.ignore', [], $lang), $html);
+                } else {
+                    $this->assertSame(1, substr_count($html, 'data-postal-address dir="ltr"'));
+                    $this->assertSame(1, substr_count($html, nl2br(e($address), false)));
+                    $this->assertStringNotContainsString('<City>', $html);
+                    $this->assertLessThan(strpos($html, 'data-postal-address'), strpos($html, 'shrang.com</a>'));
+                }
                 $this->assertStringContainsString('lang="'.$lang.'" dir="'.$profile['direction'].'"', $html);
                 $this->assertStringContainsString('alt="Shrang"', $html);
                 $this->assertStringContainsString($profile['brand'], $html);
-                $this->assertStringContainsString(e(__('pages.mail.mail_signature', [], $lang)), $html);
+                $this->assertSame($type !== 'verify-email', str_contains($html, e(__('pages.mail.mail_signature', [], $lang))));
                 $this->assertStringNotContainsString('<Test>', $html);
                 $this->assertStringNotContainsString('{name}', $html);
                 $this->assertStringNotContainsString('{credits}', $html);
@@ -1114,7 +1122,7 @@ class ReminderTest extends TestCase
         self::assertNull($send());
         DB::table('reminder_settings')->update(['sending_enabled' => false]);
         $vital = $mailer->to($user->email)->send((new VerifyEmail)->toMail($user));
-        self::assertSame('noreply@example.test', $vital->getOriginalMessage()->getFrom()[0]->getAddress());
+        self::assertSame(\App\Mail\AccountMessage::sender(), $vital->getOriginalMessage()->getFrom()[0]->getAddress());
     }
 
     public function test_signed_sender_separation_and_three_distinct_marketing_bounces(): void

@@ -21,7 +21,7 @@ final class CreditGiftMail extends Mailable
                 'count' => $this->gift->order->purchased_credits,
             ])),
             using: [
-                ...LocalizedBrandHeaders::callbacks(),
+                ...AccountMessage::callbacks(),
                 fn (Email $email) => $email->getHeaders()->addTextHeader('Resend-Idempotency-Key', 'credit-gift-'.$this->gift->id),
             ],
         );

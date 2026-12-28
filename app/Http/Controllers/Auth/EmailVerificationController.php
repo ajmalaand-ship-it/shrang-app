@@ -11,19 +11,30 @@ use App\Services\EmailVerificationPolicy;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class EmailVerificationController extends Controller
 {
-    public function notice(Request $request): View|RedirectResponse
+    public function notice(Request $request): View|RedirectResponse|Response
     {
         if ($request->user()->hasVerifiedEmail()) {
             return redirect()->to(PricingCheckoutController::afterAuth($request, route('create')))->with('info', __('ui.verification_notices.already_verified'));
         }
 
-        return view('auth.verify-email', ['undeliverable' => app(EmailVerificationPolicy::class)->needsCorrection($request->user())]);
+        $user = $request->user();
+        $undeliverable = app(EmailVerificationPolicy::class)->needsCorrection($user);
+        if ($request->header('X-Confirmation-Status') === '1') {
+            return response('', 204, [
+                'Cache-Control' => 'private, no-store',
+                'X-Correct-Address' => (string) (int) $undeliverable,
+            ]);
+        }
+        $hardBounce = $undeliverable && \App\Services\MailReputation::hardBounce($user->email);
+
+        return view('auth.verify-email', compact('undeliverable', 'hardBounce'));
     }
 
     public function verify(Request $request, string $id, string $hash): RedirectResponse
@@ -84,24 +95,25 @@ class EmailVerificationController extends Controller
 
         $policy = app(EmailVerificationPolicy::class);
         $user = $request->user();
-        if ($policy->needsCorrection($user)) {
+        $correcting = $request->boolean('change_address') || $policy->needsCorrection($user);
+        if ($correcting) {
             if (! $request->has('corrected_email')) {
                 return redirect()->route('verification.notice');
             }
             $user = $policy->correct($request, $user);
-            try {
-                $user->sendEmailVerificationNotification();
-            } catch (\Exception) {
-                return redirect()->route('verification.notice')->with('error', __('ui.notices_labels.account_your_email_was_updated_but_the'));
-            }
-
-            return redirect()->route('verification.notice')->with('success', __('ui.notices_labels.account_profile_updated_please_verify_your_new'));
-        }
-        if ($request->has('corrected_email')) {
+        } elseif ($request->has('corrected_email')) {
             return redirect()->route('verification.notice');
         }
-        $user->sendEmailVerificationNotification();
 
-        return back()->with('success', __('ui.notices_labels.emailverification_a_new_verification_email_has_been'));
+        try {
+            $user->sendEmailVerificationNotification();
+        } catch (\Throwable) {
+            return redirect()->route('verification.notice')->with('error', $correcting
+                ? __('ui.notices_labels.account_your_email_was_updated_but_the')
+                : __('confirmation.failed'));
+        }
+
+        return redirect()->route('verification.notice')
+            ->with('confirmation_sent', true)->with('success', __('confirmation.sent'));
     }
 }

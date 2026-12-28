@@ -203,6 +203,11 @@ final class GoogleMeasurementTest extends TestCase
         ])->assertRedirect('/email/verify');
         $user = User::where('email', 'listener@example.test')->sole();
         $pages = [$this->get('/email/verify')->assertOk()];
+        $this->get('/email/verify', ['X-Confirmation-Status' => '1'])
+            ->assertNoContent()->assertHeader('X-Correct-Address', '0');
+        $this->post(route('verification.send'))->assertSessionHas('confirmation_sent', true);
+        $resend = $this->get('/email/verify')->assertOk()->assertSee(__('confirmation.sent'));
+
         $this->get('/create')->assertRedirect('/email/verify');
         $link = \Illuminate\Support\Facades\URL::temporarySignedRoute('verification.verify', now()->addHour(), [
             'id' => $user->id, 'hash' => sha1($user->getEmailForVerification()),
@@ -215,6 +220,7 @@ final class GoogleMeasurementTest extends TestCase
         $this->assertSame('en', $user->refresh()->preferred_language);
         $pages[] = $this->get('/dashboard')->assertOk();
         $this->assertRenderedSignupEvents($pages);
+        $this->assertRenderedSignupEvents([$pages[0], $resend, $pages[1], $pages[2]]);
     }
 
     public function test_google_signup_conversions_and_first_song_language(): void

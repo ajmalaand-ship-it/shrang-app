@@ -127,6 +127,32 @@ class EmailChangeVerificationTest extends TestCase
         Notification::assertSentToTimes($user, VerifyEmail::class, 1);
     }
 
+    public function test_notice_changes_only_the_unverified_address_and_invalidates_old_mail(): void
+    {
+        $user = $this->user(false);
+        $before = $this->verificationUrl($user);
+        $next = User::factory()->make()->email;
+        $this->actingAs($user)->get(route('verification.notice'))->assertSee($user->email);
+        $this->post(route('verification.send'), ['change_address' => 1, 'corrected_email' => $next])
+            ->assertSessionHas('success', __('confirmation.sent'));
+        self::assertSame($next, $user->fresh()->email);
+        self::assertFalse($user->fresh()->hasVerifiedEmail());
+        Notification::assertSentToTimes($user, VerifyEmail::class, 1);
+        $this->get($before);
+        self::assertFalse($user->fresh()->hasVerifiedEmail());
+    }
+
+    public function test_resending_to_the_same_address_keeps_the_previous_signed_link_valid(): void
+    {
+        $user = $this->user(false);
+        $before = $this->verificationUrl($user);
+        $this->travel(1)->minute();
+        $this->actingAs($user)->post(route('verification.send'))->assertSessionHas('confirmation_sent', true);
+        $this->get(route('verification.notice'))->assertSee(__('confirmation.sent'));
+        $this->get($before)->assertRedirect();
+        self::assertTrue($user->fresh()->hasVerifiedEmail());
+    }
+
     public function test_unique_collision_preserves_original_address_and_verification(): void
     {
         $user = $this->user();

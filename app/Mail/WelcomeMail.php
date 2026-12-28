@@ -52,7 +52,7 @@ class WelcomeMail extends Mailable
     {
         return new Envelope(
             subject: __('pages.mail.welcome_subject'),
-            using: LocalizedBrandHeaders::callbacks(),
+            using: AccountMessage::callbacks(),
         );
     }
 

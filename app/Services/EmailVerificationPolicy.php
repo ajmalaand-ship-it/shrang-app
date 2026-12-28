@@ -64,7 +64,7 @@ class EmailVerificationPolicy
         return $changed;
     }
 
-    // Only allow the current failed mailbox to be replaced. No profile or
+    // Signed-out login recovery still requires a failed mailbox. No profile or
     // verification fields from the request are passed to the account update.
     public function correct(Request $request, User $user): User
     {
@@ -76,10 +76,12 @@ class EmailVerificationPolicy
             throw ValidationException::withMessages(['corrected_email' => __('reminders.undeliverable')]);
         }
 
-        return DB::transaction(function () use ($user, $email) {
+        return DB::transaction(function () use ($user, $email, $request) {
             $current = AccountWriteGuard::lock((string) $user->id);
             abort_unless($current->is_active && $current->email === $user->email
-                && $this->needsCorrection($current), 409);
+                && ! $current->hasVerifiedEmail()
+                && ($this->needsCorrection($current) || ($request->routeIs('verification.send')
+                    && $request->boolean('change_address') && $request->user()?->is($current))), 409);
             $this->saveProfile($current, ['email' => $email]);
 
             return $current;
