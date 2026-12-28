@@ -16,13 +16,23 @@ final class LineReadings
         if (empty($context['user_id']) || empty($context['generation_job_id'])) {
             return;
         }
+        if ($language === 'fa_af') {
+            // Discard old lines that may already have lost an initial long ā.
+            $controls['dari_render_version'] = 2;
+            // The small-word switch is applied after restoring the cached reading.
+            unset($controls['kabuli_small_words']);
+        }
         $version = hash('sha256', serialize([$language, $controls]));
         foreach (preg_split('/\R/u', $input) as $i => $line) {
             if (trim($line) === '' || preg_match('/^\h*\[.*\]\h*$/u', $line)) {
                 continue;
             }
             $words = array_flip(array_map($dictionary->wordKey(...), WordDictionary::words($line)));
-            $this->keys[$i] = hash('sha256', serialize([$version, $line,
+            $lineVersion = $version;
+            if ($language === 'fa_af' && isset($words['امید'])) {
+                $lineVersion .= '-ummeed';
+            }
+            $this->keys[$i] = hash('sha256', serialize([$lineVersion, $line,
                 array_intersect_key($entries, $words), array_intersect_key($choices, $words)]));
         }
         $wanted = array_flip($this->keys);

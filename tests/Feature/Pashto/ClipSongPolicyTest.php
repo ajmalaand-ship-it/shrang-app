@@ -376,6 +376,11 @@ class ClipSongPolicyTest extends TestCase
                     'Iranian Farsi Persian, with Iranian pronunciation and musical feeling', $prompt, $changes);
                 self::assertSame(1, $changes, $case);
             }
+            if ($language === 'fa_af') {
+                $prompt = str_replace(\App\Services\Pashto\KabuliDari::SINGER,
+                    'Dari Persian as spoken in Afghanistan, with Afghan/Dari pronunciation and musical feeling', $prompt, $changes);
+                self::assertSame(1, $changes, $case);
+            }
             self::assertSame($hash, hash('sha256', $prompt), $case);
         }
     }

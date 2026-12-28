@@ -137,6 +137,9 @@ final class Harakat
     private function instructions(array $rules, array $notes, bool $dari, ?string $base = null): string
     {
         $instruction = $base ?? ($dari ? self::DARI_INSTRUCTION : self::INSTRUCTION);
+        if ($dari) {
+            $instruction .= ' Use one consistent reading per word except genuine changes of meaning. In Kabuli Dari, preserve open long ē and ō without kasra before ی or damma before و. Keep verb prefixes mē and namē distinct from wine may, including across spaces. Read چه as chi and عطر as atr.';
+        }
         if (! $dari && isset($rules[PronunciationRules::ZWARAKAI])) {
             $instruction = str_replace(
                 'Insert only U+064E, U+064F, U+0650, U+0651 or U+0652 on letters.',
@@ -254,7 +257,8 @@ final class Harakat
         if ($dari) {
             return array_filter(WordDictionary::words($text), fn ($word) => preg_match('/\p{Arabic}/u', $word)
                 && (! isset($dictionary[WordDictionary::key($word, 'fa_af')])
-                    || ($dictionary[WordDictionary::key($word, 'fa_af')]['source'] ?? null) === WordDictionary::SUGGESTED));
+                    || (empty($dictionary[WordDictionary::key($word, 'fa_af')]['verified'])
+                        && ($dictionary[WordDictionary::key($word, 'fa_af')]['source'] ?? null) === WordDictionary::SUGGESTED)));
         }
 
         return array_filter(WordDictionary::words($text), function (string $word) use ($dictionary) {

@@ -57,6 +57,25 @@ final class SongEditTest extends TestCase
         return $job;
     }
 
+    public function test_dari_fix_lines_uses_the_poem_even_when_the_singer_receives_open_vowels(): void
+    {
+        app(\App\Services\AdminSettingsService::class)->updatePashtoPronunciation($this->owner->id,
+            fn ($saved) => ['kabuli_vowels'=>'yeh', 'kabuli_small_words'=>'everyone'] + $saved, 'fa_af');
+        $original = "به پیش امید دیر هیچ کتاب\nپیش امید دیر هیچ کتاب";
+        $job = $this->createSong('fa_af', true, 300, $original);
+        $sent = $job->request_metadata['song_outbound_attempts'][0];
+        self::assertSame(8, substr_count($sent['lyrics'], 'ے'));
+        self::assertStringContainsString('بَپےش', $sent['lyrics']);
+        self::assertDoesNotMatchRegularExpression('/Persian|Farsi|Iranian|Tehran/i', $sent['prompt']);
+        self::assertSame(1, substr_count($sent['prompt'], \App\Services\Pashto\KabuliDari::SINGER));
+        self::assertSame($original, $job->clip->lyrics_input);
+        self::assertSame($original, ClipLyricTiming::lyrics($job->clip));
+        $panel = SongTakes::panel($job->clip, SongTakes::primary($job->clip));
+        self::assertSame(explode("\n", $original), array_column($panel['lines'], 'text'));
+        $this->get(route('studio.show', $job->clip))->assertOk()
+            ->assertSee('به پیش امید دیر هیچ')->assertDontSee('اُمّےد')->assertDontSee('پےش');
+    }
+
     public function test_switches_and_five_minute_stanzas(): void
     {
         foreach (['ps','fa_af','fa_ir'] as $language) {

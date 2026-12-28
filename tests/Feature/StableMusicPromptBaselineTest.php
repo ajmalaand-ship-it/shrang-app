@@ -33,6 +33,21 @@ final class StableMusicPromptBaselineTest extends TestCase
         'english_3min' => '4a8a8793cfe2c4294a48f1e108dd87a0649cbc4ec7139bb1a3e5d57f9e7b0778',
     ];
 
+    // Only the owner-selected Dari pronunciation changes. Compare every other
+    // character, including music, arrangements and lyrics, to the original locks.
+    private static function dariSingerHeader(string $approved): string
+    {
+        [$header, $body] = explode("Lyrics:\n", $approved, 2);
+        $header = str_replace(
+            'Language: Dari Persian as spoken in Afghanistan, with Afghan/Dari pronunciation and musical feeling',
+            'Language: Afghan Dari, as sung in Kabul. Keep ē and ō long and open.',
+            $header
+        );
+        $header = preg_replace('/^(?:Use natural Afghan Kabuli Dari, NOT Iranian Persian|Use the distinct Afghan Kabuli q sound for ق|At word endings, pronounce ح as a clear h)[^\n]*\n/mu', '', $header);
+
+        return $header."Lyrics:\n".$body;
+    }
+
     #[DataProvider('introModes')]
     public function test_current_lyria_lyrics_and_prompts_match_the_approved_baseline(?int $disabled, int $introSeconds): void
     {
@@ -174,6 +189,7 @@ final class StableMusicPromptBaselineTest extends TestCase
 
         $approved = json_decode(file_get_contents($fixture), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame(array_keys($approved), array_keys($actual));
+        $approved['dari_60s']['prompt'] = self::dariSingerHeader($approved['dari_60s']['prompt']);
         foreach ($actual as $name => $result) {
             foreach ($result as $field => $text) {
                 self::assertTrue($approved[$name][$field] === $text, "Music baseline changed for {$name} ({$field}).");
@@ -275,7 +291,8 @@ final class StableMusicPromptBaselineTest extends TestCase
     {
         $owner = $this->prepareFixtureOwner();
         $settings = app(AdminSettingsService::class);
-        // The approved fixture includes the original Dari seed readings. Pin these as Guided in isolation.
+        // Pin the approved dictionary and its original vowel mode together.
+        $settings->updatePashtoPronunciation('test', fn ($saved) => ['kabuli_vowels' => 'distinct'] + $saved, 'fa_af');
         \Illuminate\Support\Facades\DB::table('dari_words')->where('source', 'suggest')->update(['source' => 'admin']);
         $settings->saveLyricWordLimits($settings->lyricWordLimits() + ['slow' => 3, 'fast' => 4], $owner->id);
         self::assertSame(['slow' => 3, 'fast' => 4], $settings->ghazalLimits());
@@ -332,6 +349,9 @@ final class StableMusicPromptBaselineTest extends TestCase
         self::assertSame(array_keys($approved), array_keys($payloads));
         foreach ($payloads as $case => $payload) {
             foreach ($payload as $field => $value) {
+                if (str_starts_with($case, 'fa_af-') && $field === 'prompt') {
+                    $approved[$case][$field] = self::dariSingerHeader($approved[$case][$field]);
+                }
                 // Keep exact text out of failure logs.
                 self::assertSame(hash('sha256', $approved[$case][$field]), hash('sha256', $value), "$case $field changed");
             }

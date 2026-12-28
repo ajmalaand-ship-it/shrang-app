@@ -145,6 +145,57 @@ class PublicLyricsPrivacyTest extends TestCase
         $this->get('/dashboard')->assertOk()->assertDontSee(self::FIRST_LINE);
     }
 
+    public function test_dari_singer_text_is_private_and_reel_words_keep_source_onsets(): void
+    {
+        [$clip, $owner, $audio] = $this->clip(publicLyrics: true);
+        $title = 'به پیش امید دیر هیچ';
+        $original = $title."\n".'پیش امید دیر هیچ';
+        $sung = \App\Services\Pashto\DariSungSpelling::render($original, ['kabuli_vowels'=>'yeh']);
+        $sung = \App\Services\Pashto\KabuliSmallWords::render($sung, []);
+        self::assertStringContainsString('بَپےش', $sung);
+        self::assertSame(8, substr_count($sung, 'ے'));
+        self::assertStringContainsString('اُمّےد', $sung);
+        $clip->forceFill(['language'=>'fa_af', 'lyrics_input'=>$original, 'script_direction'=>'rtl'])->save();
+        $job = new \App\Models\GenerationJob;
+        $job->forceFill(['created_at'=>now(), 'request_metadata'=>[
+            'effective_model'=>'lyria-4', 'lyrics_sent_to_lyria'=>$sung,
+            'lyria_edit'=>\Illuminate\Support\Facades\Crypt::encrypt(['id'=>'test-only']),
+            'song_outbound_attempts'=>[['lyrics'=>$sung]],
+        ]]);
+        $snapshot = \App\Services\SongTakes::snapshot($clip, $audio, $job);
+        self::assertSame($original, $snapshot['poem']);
+        self::assertSame($original, $snapshot['words']);
+        self::assertSame('test-only', \App\Services\SongTakes::interaction($snapshot));
+        self::assertSame($title, $clip->public_display_title);
+        self::assertSame($title, $clip->display_title);
+        $cover = app(\App\Services\PromptService::class)->buildCoverPrompt([
+            'title'=>$clip->display_title, 'language'=>$clip->language, 'lyrics'=>$clip->lyrics_input,
+        ]);
+        self::assertStringContainsString($title, $cover);
+        $public = $this->get(route('player.show', $clip->slug))->assertOk()->assertSee($title);
+        $studio = $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()->assertSee($title);
+        $download = $this->get(route('media.delivery', ['path'=>$audio->storage_key, 'download'=>1]))->assertOk();
+        $filename = rawurldecode($download->headers->get('Content-Disposition'));
+        self::assertStringContainsString($title.'.mp3', $filename);
+        foreach ([$studio->getContent(), $public->getContent(), $filename, $cover] as $output) {
+            self::assertStringNotContainsString('اُمّےد', $output);
+            self::assertStringNotContainsString('پےش', $output);
+        }
+        $lines = LyricTiming::lines(ClipLyricTiming::lyrics($clip->fresh()));
+        self::assertSame(explode("\n", $original), array_column($lines, 'text'));
+        $times = [1.1, 1.35, 1.85, 2.4, 3.5];
+        $words = [];
+        foreach (explode(' ', $title) as $index=>$text) {
+            $words[] = ['index'=>$index, 'text'=>$text, 'start'=>$times[$index], 'end'=>$times[$index]+0.2];
+        }
+        $cues = LyricTiming::merge($lines, [], [['line_id'=>1,'start'=>1,'end'=>4,'words'=>$words]], 5);
+        $visible = LyricWaveRenderer::displayText(['cues'=>$cues])['cues'][0]['words'];
+        self::assertSame(explode(' ', $title), array_column($visible, 'text'));
+        self::assertSame($times, array_column($visible, 'start'));
+        self::assertSame([1.35, 1.85, 2.4, 3.5, 4.0], array_column($visible, 'end'));
+        Http::assertNothingSent();
+    }
+
     public function test_studio_showcase_and_reel_timing_keep_original_tatweel(): void
     {
         [$clip, $owner] = $this->clip(publicLyrics: true);

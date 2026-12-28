@@ -80,6 +80,10 @@ final class SingingPipeline
             }
         }
         $offline?->record('Clean', $original, $clean);
+        if ($dari) {
+            $controls['dari_meanings'] = $choices;
+            if ($paired) $other['dari_meanings'] = $choices;
+        }
         foreach ($entries as &$entry) {
             if ($entry['source'] === 'learned') {
                 $entry['marked'] = Harakat::withoutDisallowedMarks($entry['marked'], $controls['rules'], $safety, $offline);
@@ -221,7 +225,7 @@ final class SingingPipeline
             $marking['fallback_provider'] = $initial->concat($attempts)
                 ->contains(fn ($attempt) => $attempt['role'] === 'backup' && $attempt['code'] === null);
             if ($paired) {
-                $alternateText = $alternateLyrics = $final->restore(DariSungSpelling::render($lyrics, $other));
+                $alternateText = $alternateLyrics = KabuliDari::finish($final->restore(DariSungSpelling::render($lyrics, $other)), $other, $entries);
             }
             try {
                 $lyrics = DariSungSpelling::render($lyrics, $controls, $offline, $swapCount);
@@ -229,7 +233,7 @@ final class SingingPipeline
                 $issues[] = 'Dari letter rules failed: '.class_basename($error);
                 $lyrics = $mix ? $lyrics : strtr($lyrics, DariSungSpelling::LETTERS);
             }
-            $lyrics = $readings->finish($final->restore($lyrics));
+            $lyrics = KabuliDari::finish($readings->finish($final->restore($lyrics)), $controls, $entries);
         }
         $marking['issues'] = [...$marking['issues'], ...$issues];
         $ai = $marking['ai_harakat'];

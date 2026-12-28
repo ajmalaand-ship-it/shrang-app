@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\AI\LyriaModeResolver;
 use App\Services\Pashto\SongShape;
 use App\Services\Pashto\Clean;
+use App\Services\Pashto\KabuliDari;
 
 class PromptService
 {
@@ -321,7 +322,8 @@ class PromptService
             $music = 'Keyboard, soft beat, light strings and a short rubab touch.';
         } else {
             [$region, $instruments] = match ($language) {
-                'fa_af', 'fa' => ['Dari Persian', 'rubab and tar lead the melody, light dayereh'],
+                'fa_af' => ['Afghan Dari', 'rubab and tar lead the melody, light dayereh'],
+                'fa' => ['Dari Persian', 'rubab and tar lead the melody, light dayereh'],
                 'ur' => ['Urdu', 'rubab and sitar lead the melody, light dholak'],
                 default => ['Pashto', 'rubab leads the melody, light dholak and tabla'],
             };
@@ -356,6 +358,10 @@ class PromptService
 
     public function songLanguageLabel(string $language): string
     {
+        if ($language === 'fa_af') {
+            return KabuliDari::SINGER;
+        }
+
         return $language === 'fa_ir'
             ? 'Iranian Farsi with a standard Tehran accent'
             : ($this->languageLabels[$language] ?? $language);
@@ -373,7 +379,8 @@ class PromptService
         $styleLabel = $this->getStylesForLanguage($language)[$musicStyle] ?? $style;
         $seconds = $this->songDurationSeconds($language, $params['generation_mode'] ?? null);
         if ($style === 'recitation') {
-            return \App\Services\Pashto\Prompt::withLyrics(self::poemReadingStyle($language, $voice, $seconds), $lyrics,
+            return \App\Services\Pashto\Prompt::withLyrics(self::poemReadingStyle($language, $voice, $seconds)
+                .($language === 'fa_af' ? "\n".KabuliDari::SINGER : ''), $lyrics,
                 (string) ($params['creative_direction'] ?? ''));
         }
         $ghazal = $params['ghazal'] ?? false;
@@ -409,15 +416,6 @@ class PromptService
         $intro = $chaharpareh ? null : $this->songIntro($seconds, $ghazal, $style, $language);
         if ($intro !== null) {
             $prompt .= $intro."\n";
-        }
-        if ($language === 'fa_af' && ($params['dari_pronunciation'] ?? false)) {
-            $prompt .= \App\Services\Pashto\KabuliDari::RULES." In pronunciation spellings, sing ې as ē and ۆ as ō. Follow the vowel marks and sing only the supplied words in order.\n";
-        }
-        if ($language === 'fa_af' && preg_match('/[قء]/u', $lyrics)) {
-            $prompt .= "Use the distinct Afghan Kabuli q sound for ق and only a soft break for ء. Avoid Arabic throat sounds.\n";
-        }
-        if ($language === 'fa_af' && preg_match('/[حء]\p{M}*(?![\p{L}\p{M}])/u', $lyrics)) {
-            $prompt .= "At word endings, pronounce ح as a clear h and ء as a soft stop. Do not add a vowel.\n";
         }
         $prompt .= "Lyrics:\n{$lyrics}\n";
         $prompt .= "Sing the lyrics exactly as written. Do not translate or rewrite them. Do not imitate any existing artist or song.\n";

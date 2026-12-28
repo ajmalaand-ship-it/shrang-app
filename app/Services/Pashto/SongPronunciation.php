@@ -155,9 +155,6 @@ final class SongPronunciation
             $entries = [];
         }
         // On explicit rollback keep the approved local sound rules and only final Admin overrides.
-        if ($dari) {
-            $entries = array_filter($entries, fn ($entry) => $entry['source'] === 'admin' && ! empty($entry['sing_as']));
-        }
         $hits = count($entries);
         $final = new FinalReadings;
         $text = $final->protect($dictionary->apply($lyrics, $entries, $lyrics), $lyrics, $dictionary, $entries, ! $dari);
@@ -166,10 +163,13 @@ final class SongPronunciation
             $text = $dari ? DariSungSpelling::render($text,$controls)
                 : SingingLetters::spoken($text,$entries,$controls['spoken_heh'],$controls);
         } elseif ($dari) {
-            $text = DariSungSpelling::local($text, four: $four);
+            $controls = SingerRules::controls(app(AdminSettingsService::class)->pashtoControls('fa_af'), 'fa_af', $four);
+            $text = DariSungSpelling::render($text, $controls);
         }
 
-        return $final->restore($text);
+        $text = $final->restore($text);
+
+        return $dari ? KabuliDari::finish($text, $controls, $entries) : $text;
     }
 
     public function localDari(string $lyrics, \Throwable $error, bool $four = false): string

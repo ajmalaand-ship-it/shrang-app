@@ -34,6 +34,186 @@ final class DariPronunciationTest extends TestCase
         Http::preventStrayRequests();
     }
 
+    public function test_small_words_are_limited_to_the_trial_until_enabled(): void
+    {
+        $this->seed(\Database\Seeders\KabuliDariSeeder::class);
+        $this->actingAs(User::factory()->create(['role'=>'admin', 'is_active'=>true]));
+        $url = '/admin/dari-pronunciation/settings';
+        $this->postJson($url, ['kabuli_vowels'=>'yeh'])->assertOk();
+        $this->get('/admin/pronunciation/dari')->assertOk()->assertSee('Kabuli small words')->assertSee('Only me');
+        $this->postJson($url, ['kabuli_small_words'=>'invalid'])->assertUnprocessable();
+        $s = app(AdminSettingsService::class);
+        $sample = "به خانه به پیشِ که چه نه\nبه او به دل";
+        $expected = "بَخانه بَپےشِ کی چی نَ\nبَ او بَ دل";
+        $before = DariSungSpelling::local($sample);
+        self::assertNotSame($expected, $before);
+        $this->postJson($url, ['kabuli_small_words'=>'nobody'])->assertOk();
+        self::assertSame($before, DariSungSpelling::local($sample, ownerTrial:true));
+        $this->postJson($url, ['kabuli_small_words'=>'admin'])->assertOk();
+        foreach ([true,false] as $four) {
+            self::assertSame($expected, DariSungSpelling::local($sample, four:$four, ownerTrial:true));
+            self::assertSame($before, DariSungSpelling::local($sample, four:$four));
+        }
+        $this->postJson($url, ['kabuli_small_words'=>'everyone'])->assertOk();
+        self::assertSame('yeh', $s->pashtoControls('fa_af')['kabuli_vowels']);
+        foreach ([true,false] as $four) {
+            $out = app(SingingPipeline::class)->prepare($sample, 60, '', null, [], language:'fa_af', four:$four, mark:false);
+            self::assertSame($expected, $out['lyrics']);
+            self::assertSame($sample, $out['original']);
+        }
+        self::assertSame('خانَ گِریَ هَمےشَ دِیدَ سِتارَ', DariSungSpelling::local('خانه گریه همیشه دیده ستاره'));
+        self::assertSame('اَگَرچی هَرچی آنچی بَلکی چُنانکی', DariSungSpelling::local('اگرچه هرچه آنچه بلکه چنانکه'));
+        self::assertSame('بے‌صدا', \App\Services\Pashto\KabuliSmallWords::render('بی‌صدا', [], 'yeh'));
+        self::assertSame('ماه راه کوه نگاه ده بهتر بهار بهانه', \App\Services\Pashto\KabuliSmallWords::render('ماه راه کوه نگاه ده بهتر بهار بهانه', []));
+        self::assertSame("بَ، پیش\nبَ\nخانَ", \App\Services\Pashto\KabuliSmallWords::render("به، پیش\nبه\nخانه", []));
+        $dictionary = new WordDictionary('fa_af');
+        $dictionary->save('خانه', 'خَانه', 'خانه', 'خَانه');
+        self::assertSame('خَانه', DariSungSpelling::local('خانه'));
+        Http::assertNothingSent();
+    }
+
+    public function test_one_dari_direction_and_owner_readings_for_both_singers(): void
+    {
+        $service = app(\App\Services\PromptService::class);
+        $expected = 'Afghan Dari, as sung in Kabul. Keep ē and ō long and open.';
+        $settings = app(AdminSettingsService::class);
+        $settings->updatePashtoPronunciation('test', fn ($saved) => ['kabuli_vowels'=>'yeh'] + $saved, 'fa_af');
+        DB::table('dari_words')->whereIn('word', ['خیز','امید'])->delete();
+        DB::table('dari_words')->insert(['word'=>'خیز','base_form'=>'خیز','marked'=>'خیز','source'=>'suggest',
+            'review_readings'=>json_encode(['kabuli'=>['status'=>'verified','marked'=>'خیز','latin'=>'khēz']])]);
+        foreach ([false, true] as $four) {
+            $song = app(SingingPipeline::class)->prepare('امید خیز پیش', 60, '', null, [], language:'fa_af', mark:false, four:$four);
+            self::assertSame('اُمّےد خےز پےش', $song['lyrics']);
+            self::assertSame(1, substr_count($song['prompt'], $expected));
+        }
+        foreach ([30, 60, 180] as $seconds) {
+            foreach (array_unique([...array_keys($service->getStylesForLanguage('fa_af')), 'recitation', '']) as $style) {
+                $prompt = $service->buildSongPrompt(['language'=>'fa_af', 'style'=>$style, 'lyrics'=>'ق ح ء',
+                    'generation_mode'=>\App\Services\AI\LyriaModeResolver::SONG_LENGTH_MODES[$seconds],
+                    'voice'=>'male', 'creative_direction'=>'Soft test flute', 'dari_pronunciation'=>true]);
+                self::assertSame(1, substr_count($prompt, $expected));
+                self::assertStringContainsString('Soft test flute', $prompt);
+                self::assertDoesNotMatchRegularExpression('/Persian|Farsi|Iranian|Tehran/i', $prompt);
+                self::assertStringNotContainsString('Fatha (zabar)', $prompt);
+                self::assertSame($prompt, \App\Services\Pashto\KabuliDari::singerPrompt($prompt));
+            }
+        }
+        $d = new WordDictionary('fa_af');
+        $legacy = "Language: Dari Persian as spoken in Afghanistan, with Afghan/Dari pronunciation and musical feeling\n"
+            .\App\Services\Pashto\KabuliDari::RULES."\nCreative direction: Soft test flute\nLyrics:\nق ح ء";
+        self::assertSame("Language: ".$expected."\nCreative direction: Soft test flute\nLyrics:\nق ح ء",
+            \App\Services\Pashto\KabuliDari::singerPrompt($legacy));
+        $d->save('خیز', 'خِیز', 'خیز', 'خِیز');
+        $d->save('امید', 'اُمید', singAs:'اُمید');
+        self::assertSame('اُمید خِیز', DariSungSpelling::local('امید خیز'));
+        Http::assertNothingSent();
+    }
+
+    public function test_final_kabuli_readings_after_dictionary_and_letter_rules(): void
+    {
+        $this->seed(\Database\Seeders\KabuliDariSeeder::class);
+        $this->actingAs(User::factory()->create(['role'=>'admin', 'is_active'=>true]));
+        $sample = 'عاشق عَاج عاج‌ها عالم عادت عاقبت ساعت شعار دعا چه کسی چه وقت هر چه خویش سیب';
+        foreach (['local', 'prepared'] as $path) {
+            $response = $this->postJson('/admin/dari-pronunciation/try-it',
+                ['sample'=>$sample, 'seconds'=>180, 'path'=>$path, 'line'=>1])->assertOk();
+            foreach (['text', 'four'] as $field) {
+                $text = preg_replace('/\s+/u', ' ', $response->json($field));
+                self::assertStringContainsString('آشِق آج آج‌ها آلم آدت آقبت', $text);
+                self::assertMatchesRegularExpression('/سا[ءع]ت ش[ءع]ار د[ءع]ا/u', $text);
+                self::assertSame(3, substr_count($text, 'چِه'));
+                self::assertStringContainsString('خویش سیب', $text);
+                self::assertDoesNotMatchRegularExpression('/اا|اآ|چَه|[ېۆ]/u', $text);
+            }
+        }
+
+        $groups = [[], []];
+        foreach (array_slice(file(database_path('data/kabuli-dari-approved.tsv'), FILE_IGNORE_NEW_LINES), 1) as $line) {
+            [$word, $marked, $latin, , $reading] = explode("\t", $line);
+            $open = preg_match('/[ēō]/u', $latin);
+            if (count($groups[$open]) >= 100 || $word === 'می' || str_starts_with($word, 'عا')) continue;
+            self::assertSame(substr_count($latin, 'ē'), substr_count($reading, 'ې'));
+            self::assertSame(substr_count($latin, 'ō'), substr_count($reading, 'ۆ'));
+            $groups[$open][$word] = $marked;
+        }
+        foreach ($groups as $pairs) {
+            self::assertCount(100, $pairs);
+            foreach (array_chunk($pairs, 8, true) as $chunk) {
+                $input = implode(' ', array_keys($chunk));
+                $expected = implode(' ', $chunk);
+                foreach ([true, false] as $four) {
+                    self::assertSame($expected, DariSungSpelling::local($input, four:$four));
+                    $result = app(SingingPipeline::class)->prepare($input, 60, '', null, [],
+                        language:'fa_af', mark:false, four:$four);
+                    self::assertSame($expected, $result['lyrics']);
+                }
+            }
+        }
+        Http::assertNothingSent();
+    }
+
+    public function test_kabuli_vowels_are_consistent_without_changing_the_iranian_route(): void
+    {
+        $source = 'رُوْز اِمْرُوز کُوْه گُوش دُوست رُوْی مُوی بُوی زُور پِیْش دِیر هِیچ بِی سِیْر';
+        $plain = ['kabuli_vowels' => 'plain', 'safety'=>['phrases'=>false]];
+        self::assertSame('روز اِمروز کوه گوش دوست روی موی بوی زور پیش دیر هیچ بی سیر', DariSungSpelling::render($source, $plain));
+        self::assertSame('پِیر شِیرین زِیبا دِیدن دُور نُور خُوب بُود', DariSungSpelling::render('پِیر شِیرین زِیبا دِیدن دُور نُور خُوب بُود', $plain));
+        self::assertSame('روی روی روی دیر دیر پیش پیش', DariSungSpelling::render('رُوی روی رُوْی دِیر دیر پیش پِیْش', $plain));
+        self::assertSame('دۆست‌هایم پېشِ', DariSungSpelling::render('دُوست‌هایم پِیشِ', ['kabuli_vowels'=>'distinct']));
+        self::assertSame('دےر روز', DariSungSpelling::render('دِیر رُوز', ['kabuli_vowels'=>'yeh']));
+        self::assertSame('چِه کسی چِه وقت اگرچه بچه کوچه', DariSungSpelling::render('چَه کسی چه وقت اگرچه بچه کوچه', $plain));
+        self::assertSame('آشِق آج آلم آدت آقبت', DariSungSpelling::render('عاشق عَاج عالم عادت عاقبت', $plain));
+        self::assertSame('آج‌ها آب اَتْر', DariSungSpelling::render('عَاج‌ها عآب عِطر', $plain));
+        self::assertSame('سَنگ سَنگِ سَنگ', DariSungSpelling::render('سَنگ سِنگِ سُنگ', $plain));
+        self::assertSame('شیر شِیر', DariSungSpelling::render('شیر شِیر', $plain));
+        self::assertFalse(SingingPipeline::applies('fa_ir', 60, true));
+    }
+
+    public function test_kabuli_wine_and_prefix_use_different_readings_for_both_singers(): void
+    {
+        $d = new WordDictionary('fa_af');
+        DB::table('dari_words')->where('word', 'می')->delete();
+        $d->save('می', 'مَی', null, 'مَی');
+        $source = "می روم نمی‌روم میروم نمی روم می‌رسد میوه میز میان می سرخ";
+        foreach ([true,false] as $four) {
+            $result = app(SingingPipeline::class)->prepare($source, 60, '', null, [], language:'fa_af', mark:false, four:$four);
+            self::assertSame('می روم نَمی‌روم میروم نَمی روم می‌رسد میوَه میز میان مَی سرخ', $result['lyrics']);
+            $verbs = app(SingingPipeline::class)->prepare('می کشانی می نشانی', 60, '', null, [], language:'fa_af', mark:false, four:$four);
+            self::assertSame('می کشانی می نشانی', $verbs['lyrics']);
+            self::assertSame($source, $result['original']);
+        }
+        $this->assertDatabaseHas('dari_words', ['word'=>'می', 'source'=>'admin', 'sing_as'=>'مَی']);
+        Http::assertNothingSent();
+    }
+
+    public function test_kabuli_agreement_and_admin_vowel_setting_are_dari_only(): void
+    {
+        $owner = User::factory()->create(['role'=>'admin', 'is_active'=>true]);
+        $this->actingAs($owner);
+        $settings = app(AdminSettingsService::class);
+        $other = $settings->pashtoControls('ps');
+        $d = new WordDictionary('fa_af');
+        foreach (['برگ'=>'verified','برگها'=>'waiting'] as $word=>$status) {
+            DB::table('dari_words')->where('word',$word)->delete();
+            $marked = 'بَ'.mb_substr($word,1);
+            DB::table('dari_words')->insert(['word'=>$word, 'base_form'=>$word, 'source'=>'suggest', 'marked'=>$marked,
+                'review_readings'=>json_encode(['kabuli'=>compact('status','marked')+['latin'=>'barg']])]);
+        }
+        self::assertSame(['برگ'], array_keys($d->lookup('برگ برگها')));
+        $this->get('/admin/pronunciation/dari?source=admin&search=برگ')->assertOk()->assertSee('barg');
+        $this->get('/admin/pronunciation/dari?source=learned&search=برگ')->assertOk()->assertDontSee('barg');
+        $this->get('/admin/pronunciation/dari?source=waiting')->assertOk()->assertSee('barg')->assertSee('kabuli_vowels');
+        $this->postJson('/admin/dari-pronunciation/settings', ['kabuli_vowels'=>'invalid'])->assertUnprocessable();
+        foreach (['distinct'=>'رۆز پېش مې روم', 'yeh'=>'روز پےش مے روم', 'plain'=>'روز پیش می روم'] as $value=>$expected) {
+            $this->postJson('/admin/dari-pronunciation/settings', ['kabuli_vowels'=>$value])->assertOk();
+            self::assertSame($expected, DariSungSpelling::local('روز پیش می روم'));
+        }
+        self::assertSame($other, $settings->pashtoControls('ps'));
+        $d->save('برگ', 'بِرگ', 'برگ', 'بِرگ');
+        self::assertSame('بِرگ',DariSungSpelling::local('بَرگ'));
+        Http::assertNothingSent();
+    }
+
     public function test_dari_base_form_protects_imports_and_keeps_the_approved_joiner_choice(): void
     {
         DB::table('dari_words')->where('source', 'suggest')->update(['source' => 'admin']);
@@ -221,7 +401,7 @@ final class DariPronunciationTest extends TestCase
         (new WordDictionary('fa_af'))->save('شیر', 'شِیر', 'شیر', singAs: 'شېر');
         $decision = new \App\Services\Pashto\SongPronunciation('شیر و صبر', 'fa_af', 60, false, []);
         $prepared = $decision->prepare('شیر و صبر', 60, '', null, [], language: 'fa_af');
-        self::assertStringContainsString('شېر', $prepared['lyrics']);
+        self::assertStringContainsString('شیر', $prepared['lyrics']);
         self::assertStringContainsString('سَبر', $prepared['lyrics']);
         self::assertStringContainsString('openai missing key', implode(' ', $decision->report()['issues']));
         self::assertStringContainsString('gemini missing key', implode(' ', $decision->report()['issues']));
@@ -316,8 +496,9 @@ final class DariPronunciationTest extends TestCase
             },
             'https://generativelanguage.googleapis.com/v1beta/models/lyria-*' => function (Request $request) {
                 $prompt = data_get($request->data(), 'contents.0.parts.0.text');
-                self::assertStringContainsString("Afghan Kabuli Dari, NOT Iranian Persian", $prompt);
-                self::assertStringContainsString('باغِ نَوْ وَ شېر', $prompt);
+                self::assertSame(1, substr_count($prompt, \App\Services\Pashto\KabuliDari::SINGER));
+                self::assertStringNotContainsString(\App\Services\Pashto\KabuliDari::RULES, $prompt);
+                self::assertStringContainsString('باغِ نَوْ وَ شیر', $prompt);
 
                 return Http::response(['candidates' => []]);
             },
@@ -394,9 +575,9 @@ final class DariPronunciationTest extends TestCase
         $source = 'خنده در خانه، بچه بر کوه و راه';
         $prepared = app(SingingPipeline::class)->prepare($source, 60, '', null, [], language: 'fa_af');
         self::assertSame('خندَه در خانَه، بچَه بر کوه و راه', $prepared['after_harakat']);
-        self::assertSame('خَندَه دَر خانَه، بَچَه بَر کۆهْ وَ راهْ', $prepared['lyrics']);
-        self::assertStringContainsString("Fatha (zabar) before final silent ه = 'a'", $prepared['prompt']);
-        self::assertStringContainsString("Ezafe = '-i'", $prepared['prompt']);
+        self::assertSame('خَندَه دَر خانَه، بَچَه بَر کوهْ وَ راهْ', $prepared['lyrics']);
+        self::assertStringNotContainsString("Fatha (zabar) before final silent ه = 'a'", $prepared['prompt']);
+        self::assertStringNotContainsString("Ezafe = '-i'", $prepared['prompt']);
         self::assertSame($source, $prepared['original']);
         Http::assertSentCount(2);
     }
@@ -514,9 +695,10 @@ final class DariPronunciationTest extends TestCase
 
         self::assertSame($source, $result['original']);
         self::assertSame($marked, $result['after_harakat']);
-        self::assertSame('هُزور بُغز زُلم سَبر تُلو حَدېث اِشْق قَلَم', $result['lyrics']);
+        self::assertSame('هُزور بُغز زُلم سَبر تُلو حَدیث اِشْق قَلَم', $result['lyrics']);
         self::assertStringContainsString($result['lyrics'], $result['prompt']);
-        self::assertStringContainsString('Afghan Kabuli q', $result['prompt']);
+        self::assertStringContainsString(\App\Services\Pashto\KabuliDari::SINGER, $result['prompt']);
+        self::assertStringNotContainsString('Afghan Kabuli q', $result['prompt']);
         self::assertSame('حَدېث', $dictionary->lookup('حدیث')['حدیث']['sing_as']);
         Http::assertSentCount(1);
     }
@@ -527,7 +709,7 @@ final class DariPronunciationTest extends TestCase
         self::assertSame('اِلم مَءنی دُءا سابت زاهر زَر تَن', DariSungSpelling::render('عِلم مَعنی دُعا ثابت ظاهر ضَر طَن'));
         $line = 'یک دو سه چهار پنج، شش هفت هشت نه ده یازده دوازده سیزده';
         $source = $line."\n\n".str_repeat('مې‌روم ', 79);
-        $sung = DariSungSpelling::render($source);
+        $sung = DariSungSpelling::render($source, ['kabuli_vowels'=>'distinct']);
         self::assertStringStartsWith("یک دو سه چهار پنج،\nشش", $sung);
         self::assertSame(WordDictionary::words($source), WordDictionary::words($sung));
         self::assertStringContainsString("\n\n", $sung);
@@ -609,7 +791,7 @@ final class DariPronunciationTest extends TestCase
         self::assertSame($source, $prepared['original']);
         self::assertSame($sung, $prepared['lyrics']);
         self::assertStringContainsString($sung, $prepared['prompt']);
-        self::assertStringContainsString('pronounce ح as a clear h', $prepared['prompt']);
+        self::assertStringNotContainsString('pronounce ح as a clear h', $prepared['prompt']);
         Http::assertNothingSent();
     }
 

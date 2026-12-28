@@ -9,47 +9,22 @@ final class DariSungSpelling
 {
     private const EZAFE = "\u{0650}";
 
-    private const TARGET = '/[حظضذثصطعق]/u';
-
     public const LETTERS = ['ض' => 'ز', 'ظ' => 'ز', 'ذ' => 'ز', 'ث' => 'س', 'ص' => 'س', 'ط' => 'ت'];
 
     private const READINGS = [
         'حضور' => 'هُزور', 'بغض' => 'بُغز', 'ظلم' => 'زُلم', 'صبر' => 'سَبر', 'طلوع' => 'تُلو',
     ];
 
-    // Outside the Admin marking pipeline consult only the words needing a sound change.
-    public static function local(string $text, ?PronunciationTrace $trace = null, bool $four = false): string
+    // The rollback path has no remote marking pass. Use the same dictionary and final renderer.
+    public static function local(string $text, ?PronunciationTrace $trace = null, bool $four = false, bool $ownerTrial = false): string
     {
         $controls = SingerRules::controls(app(AdminSettingsService::class)->pashtoControls('fa_af'), 'fa_af', $four);
-        $targets = self::TARGET;
-        if (! empty($controls['sound_rows'])) {
-            $targets = '/[حظضذثصطعق'.preg_quote(implode('', array_column(array_filter($controls['sound_rows'], fn ($row) => $row['enabled']), 'letter')), '/').']/u';
-        }
-        if (preg_match($targets, $text)) {
-            $dictionary = new WordDictionary('fa_af');
-            $targets = array_filter(WordDictionary::words($text), static fn ($word) => preg_match($targets, $word));
-            $entries = rescue(fn () => $dictionary->lookup(implode(' ', $targets)), [], false);
-            $final = new FinalReadings;
-            $text = $final->protect($text, $text, $dictionary, array_filter($entries, fn ($e) => $e['source'] !== WordDictionary::SUGGESTED), trace: $trace);
-            $text = preg_replace_callback(WordDictionary::WORD, static function ($match) use ($dictionary, $entries, $trace) {
-                $word = $match[0];
-                $entry = $entries[$dictionary->wordKey($word)] ?? null;
-                if (! $entry) {
-                    return $word;
-                }
+        $dictionary = new WordDictionary('fa_af');
+        $entries = rescue(fn () => $dictionary->lookup($text), [], false);
+        $final = new FinalReadings;
+        $protected = $final->protect($dictionary->apply($text, $entries), $text, $dictionary, $entries, trace: $trace);
 
-                $reading = $entry['sing_as'] ?? $entry['marked'];
-
-                $trace?->record('Dictionary', $word, $reading);
-
-                return str_ends_with($word, self::EZAFE) && ! str_ends_with($reading, self::EZAFE)
-                    ? $reading.self::EZAFE : $reading;
-            }, $text) ?? $text;
-
-            return $final->restore(self::render($text, $controls, $trace));
-        }
-
-        return self::render($text, $controls, $trace);
+        return KabuliDari::finish($final->restore(self::render($protected, $controls, $trace)), $controls, $entries, $ownerTrial);
     }
 
     public static function render(string $text, array $controls = [], ?PronunciationTrace $trace = null, int &$swaps = 0): string
@@ -58,6 +33,10 @@ final class DariSungSpelling
         // ezafe, tashdid, sukun and the hamza used in Persian spellings.
         $safety = $controls['safety'] ?? [];
         $rows = SingingLetters::rows($controls, 'fa_af');
+        if ($safety['prefix'] ?? true) {
+            $text = KabuliDari::verbPrefixes($text);
+        }
+        $text = KabuliDari::consistent($text, $controls);
         $clean = ! ($safety['annotations'] ?? true) ? $text : preg_replace('/[\x{0610}-\x{061A}\x{064B}-\x{064D}\x{0670}\x{06D6}-\x{06DC}\x{06DF}-\x{06E4}\x{06E7}\x{06E8}\x{06EA}-\x{06ED}]/u', '', $text) ?? $text;
         $trace?->record('annotations', $text, $clean);
         $sung = preg_replace_callback(WordDictionary::WORD, static function ($m) use ($rows, $safety, $trace, &$swaps) {

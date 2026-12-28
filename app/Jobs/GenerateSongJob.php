@@ -351,6 +351,12 @@ class GenerateSongJob implements ShouldQueue
                     $prompt = $promptService->buildSongPrompt($providerParams);
                 }
             }
+            if ($language === 'fa_af') {
+                $prompt = \App\Services\Pashto\KabuliDari::singerPrompt($prompt);
+                if (isset($providerParams['song_retry_request'])) {
+                    $providerParams['song_retry_request']['prompt'] = $prompt;
+                }
+            }
             $stanzaOrder = !$retry && SongShape::hasStanzas($sourceLyrics)
                 && (in_array($pashtoStyle ?? null, ['wedding_song', 'sufi_kalam'], true)
                     || ($language !== 'ps' && !$ghazal && !$chaharpareh && $mode['duration_seconds'] < 180));

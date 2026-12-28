@@ -30,6 +30,11 @@ class SongPromptCompatibilityTest extends TestCase
             'Iranian Farsi with a standard Tehran accent',
             $expected['song:fa_ir']
         );
+        $expected['song:fa_af'] = str_replace(
+            'Language: Dari Persian as spoken in Afghanistan, with Afghan/Dari pronunciation and musical feeling',
+            'Language: Afghan Dari, as sung in Kabul. Keep ē and ō long and open.',
+            $expected['song:fa_af']
+        );
         $freeStyles = [
             'song:fa_ir' => 'Tender Iranian love song with intimate vocals and soft piano.',
             'song:ar' => 'Tender Arabic love song with intimate vocals and soft strings.',
