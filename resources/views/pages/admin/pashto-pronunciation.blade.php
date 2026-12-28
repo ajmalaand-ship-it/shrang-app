@@ -167,6 +167,30 @@
 
     <section data-pashto-panel="where-it-runs" id="where-it-runs" class="sh-card">
 <a class="sh-btn sh-btn--ghost" href="{{ route('admin.song-controls', ['language'=>$dari?'fa_af':'ps']) }}">{{ __('songs.moved') }}</a>
+        @if($dari)
+            <form method="post" action="{{ route($pronunciationRoute.'settings') }}" class="actions">
+                @csrf
+                <label>{{ __('admin_pronunciation.kabuli_small_words') }}
+                    <select name="kabuli_small_words" class="sh-input">
+                        @foreach(['nobody','admin','everyone'] as $audience)
+                            <option value="{{ $audience }}" @selected($controls['kabuli_small_words'] === $audience)>{{ __('admin_pronunciation.small_words_'.$audience) }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <button class="sh-btn sh-btn--primary">{{ __('admin_pronunciation.row_save') }}</button>
+            </form>
+            <form method="post" action="{{ route($pronunciationRoute.'settings') }}" class="actions">
+                @csrf
+                <label>{{ __('admin_pronunciation.kabuli_vowels') }}
+                    <select name="kabuli_vowels" class="sh-input" dir="ltr">
+                        @foreach(['plain'=>'ی · و', 'distinct'=>'ې · ۆ', 'yeh'=>'ے · و'] as $mode=>$letters)
+                            <option value="{{ $mode }}" @selected($controls['kabuli_vowels'] === $mode)>{{ $letters }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <button class="sh-btn sh-btn--primary">{{ __('admin_pronunciation.row_save') }}</button>
+            </form>
+        @endif
         @unless($dari)<p>Skipped {{ $skippedPoems }} poems that did not look like Pashto.</p>@endunless
     </section>
 
@@ -175,6 +199,11 @@
 
     <section data-pashto-panel="dictionary" id="dictionary" data-edit-entry="{{ __('admin_pronunciation.edit_entry') }}" class="sh-card" aria-labelledby="dictionary-heading">
         <h2 id="dictionary-heading">Word dictionary</h2>
+        @if($dari && in_array($source, ['waiting', 'learned'], true))
+            <small><a href="https://en.wiktionary.org/wiki/Wiktionary:Copyrights" rel="noreferrer">Wiktionary</a>
+                · <a href="https://kaikki.org/dictionary/Persian/" rel="noreferrer">Kaikki / Wiktextract</a>
+                · IPA → Latin · <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noreferrer">CC BY-SA 4.0</a></small>
+        @endif
         @if($dari && $source === 'admin' && $search === '' && $letter === '' && $words->onFirstPage())
             @include('pages.admin.partials.dari-owner-review')
         @endif
@@ -264,6 +293,17 @@
             <p class="sh-text-muted">{{ __('admin_pronunciation.removed_help') }}</p>
         @endif
         @if($source === 'waiting')
+            @if($kabuliCandidates && $kabuliCandidates->total())
+                @foreach($kabuliCandidates as $candidate)
+                    <div class="actions">
+                        <bdi dir="rtl">{{ $candidate->typed_word ?? $candidate->word }}</bdi>
+                        <a dir="ltr" rel="noreferrer" href="https://en.wiktionary.org/wiki/{{ rawurlencode($candidate->typed_word ?? $candidate->word) }}#Persian">{{ json_decode($candidate->review_readings, true)['kabuli']['latin'] }}</a>
+                        <bdi dir="rtl">{{ $candidate->marked }}</bdi>
+                        <a class="link" href="{{ route($pronunciationRoute.'index', ['correct'=>$candidate->word]) }}#dictionary">{{ __('admin_pronunciation.edit_entry') }}</a>
+                    </div>
+                @endforeach
+                {{ $kabuliCandidates->links() }}
+            @endif
             @include('pages.admin.partials.pashto-waiting-words')
         @else
         <div class="table-scroll">
@@ -275,13 +315,16 @@
                             @if($source !== 'blocked') @include('pages.admin.partials.pashto-select-word') @endif
                             <td>
                                 <bdi lang="{{ $dari ? 'fa-AF' : 'ps' }}" dir="rtl">{{ $entry->typed_word ?? $entry->word }}</bdi>
+                                @if($dari && $entry->source === 'suggest' && !empty($entry->review_readings))
+                                    <a dir="ltr" rel="noreferrer" href="https://en.wiktionary.org/wiki/{{ rawurlencode($entry->typed_word ?? $entry->word) }}#Persian">{{ json_decode($entry->review_readings, true)['kabuli']['latin'] ?? '' }}</a>
+                                @endif
                                 <span data-sung @if(!$entry->sing_as) hidden @endif> → {{ __('admin_pronunciation.row_as') }} <bdi dir="rtl">{{ $entry->sing_as }}</bdi></span>
                             </td>
                             <td data-row-field>
                                 <bdi data-reading lang="{{ $dari ? 'fa-AF' : 'ps' }}" dir="rtl">{{ $entry->marked ?: '—' }}</bdi>
                                 @if($source !== 'blocked') @include('pages.admin.partials.pashto-inline-fields', ['reading' => $entry->marked]) @endif
                             </td>
-                            <td><span class="sh-badge {{ $entry->source === 'admin' ? 'yours' : 'sh-badge--status-ready' }}">{{ match ($entry->source) { 'admin' => 'Corrected by admin', 'blocked' => 'Not guided', \App\Services\Pashto\WordDictionary::SUGGESTED => __('admin_pronunciation.suggested'), default => 'Learned' } }}</span></td>
+                            <td><span class="sh-badge {{ $entry->source === 'admin' ? 'yours' : 'sh-badge--status-ready' }}">{{ match ($entry->source) { 'admin' => 'Corrected by admin', 'blocked' => 'Not guided', \App\Services\Pashto\WordDictionary::SUGGESTED => $source === 'admin' ? __('admin_pronunciation.guided') : __('admin_pronunciation.suggested'), default => 'Learned' } }}</span></td>
                             <td data-used="Used in songs">{{ $entry->used_in_songs ?? '—' }}</td>
                             <td>
                                 @if($source === 'blocked')

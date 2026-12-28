@@ -233,7 +233,7 @@ final class WordDictionary
         $keys = array_unique(array_map($this->wordKey(...), $tokens));
         $bases = array_unique(array_map($this->baseForm(...), $keys));
         $rows = $this->withoutNotGuided(DB::table($this->table().' as reading')
-            ->where('reading.source', 'admin')
+            ->whereIn('reading.source', $this->language === 'fa_af' ? ['admin', self::SUGGESTED] : ['admin'])
             ->where(fn ($q) => $q->whereIn('reading.base_form', $bases)->orWhereIn('reading.word', $bases)), 'reading.word')
             ->get(['reading.*'])
             ->groupBy(fn ($row) => $row->base_form ?? $this->baseForm($row->word));
@@ -243,13 +243,22 @@ final class WordDictionary
             if (!$group) {
                 continue;
             }
-            $row = $group->first();
+            // The review JSON on a suggestion records source agreement, never an Admin decision.
+            $row = $group->firstWhere('source', 'admin') ?? $group->first(function ($candidate) {
+                $proof = json_decode($candidate->review_readings ?? 'null', true)['kabuli'] ?? null;
+                return ($proof['status'] ?? '') === 'verified' && ($proof['marked'] ?? null) === $candidate->marked
+                    && $candidate->sing_as === null;
+            });
             if ($row) {
                 $result[$key] = array_filter([
                     'word' => $row->word,
                     'typed_word' => ($row->typed_word ?? $row->word) === $row->word ? null : $row->typed_word,
                     'marked' => $this->markedText($row->marked),
                     'source' => $row->source, 'sing_as' => $row->sing_as,
+                    ...($row->source === self::SUGGESTED ? ['verified' => true] : []),
+                    ...($row->source === self::SUGGESTED && substr_count($row->marked, 'ی') === 1
+                        && str_contains(json_decode($row->review_readings, true)['kabuli']['latin'] ?? '', 'ē')
+                        ? ['open_yeh' => true] : []),
                 ], fn ($value) => $value !== null);
             }
         }
@@ -340,6 +349,10 @@ final class WordDictionary
                     'base_form' => $this->baseForm($word), 'typed_word' => $word, 'marked' => $this->markedText($marked),
                     'sing_as' => $singAs, 'source' => $suggestion ? self::SUGGESTED : 'admin', 'updated_at' => now(),
                 ];
+                if ($this->language === 'fa_af' && $current?->source === self::SUGGESTED && !empty($current->review_readings)) {
+                    // Editing an imported reading invalidates its previous evidence.
+                    $values['review_readings'] = null;
+                }
                 if ($current?->source === 'learned') {
                     // Back to learned remains available without adding a second reading.
                     $values['learned_marked'] = $current->marked;
@@ -455,6 +468,13 @@ final class WordDictionary
                 $this->recountWord($word);
             }
         }, 3);
+    }
+
+    public function verifiedKabuli(): Builder
+    {
+        return DB::table($this->table())->select('word')->where('source', self::SUGGESTED)
+            ->where('review_readings->kabuli->status', 'verified')
+            ->whereColumn('review_readings->kabuli->marked', 'marked')->whereNull('sing_as');
     }
 
     public function waiting(): Builder

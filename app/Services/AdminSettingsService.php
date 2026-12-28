@@ -228,7 +228,7 @@ class AdminSettingsService
         $options = array_intersect_key($saved, array_flip(['sound_rows', 'singer_rules', 'safety', 'extra', 'deleted']));
         $options['harakat_minimum'] = $saved['harakat_minimum'] ?? self::HARAKAT_MINIMUM;
         if ($language === 'fa_af') {
-            return $options + ['letters' => 'off', 'sounds' => [], 'rules' => $saved['rules'] ?? []];
+            return $options + ['kabuli_small_words' => $saved['kabuli_small_words'] ?? 'admin', 'kabuli_vowels' => $saved['kabuli_vowels'] ?? 'plain', 'letters' => 'off', 'sounds' => [], 'rules' => $saved['rules'] ?? []];
         }
 
         return $options + [

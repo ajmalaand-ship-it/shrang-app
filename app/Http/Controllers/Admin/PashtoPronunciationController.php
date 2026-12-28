@@ -107,8 +107,22 @@ final class PashtoPronunciationController extends Controller
             $meanings->whereRaw('1 = 0');
         }
         $blockedCount = (clone $blocked)->count();
+        $pendingKabuli = null;
+        $verified = null;
+        if ($dari && \Illuminate\Support\Facades\Schema::hasColumn($dictionary->table(), 'review_readings')) {
+            $verified = $dictionary->verifiedKabuli();
+            $pendingKabuli = (clone $active)->where('entry.source', WordDictionary::SUGGESTED)
+                ->where('entry.review_readings->kabuli->status', 'waiting');
+            $active->where(fn ($query) => $query->whereNull('entry.review_readings->kabuli->status')
+                ->orWhere('entry.review_readings->kabuli->status', '!=', 'waiting'));
+        }
         $counts = (clone $active)->selectRaw('entry.source, COUNT(*) AS total')
             ->groupBy('entry.source')->pluck('total', 'source');
+        if ($verified) {
+            $guided = (clone $active)->whereIn('entry.word', $verified)->count();
+            $counts['admin'] = ($counts['admin'] ?? 0) + $guided;
+            $counts['suggest'] = ($counts['suggest'] ?? 0) - $guided;
+        }
         $counts['meanings'] = (clone $meanings)->count();
         $highlightedWord = $request->session()->get('pashto_word_saved');
         $waiting = $dictionary->waiting()
@@ -117,6 +131,7 @@ final class PashtoPronunciationController extends Controller
             $waiting->where('candidate.word', 'like', $needle);
         }
         $waitingCount = (clone $waiting)->distinct()->count('candidate.word');
+        $waitingCount += $pendingKabuli ? (clone $pendingKabuli)->count() : 0;
         $waitingReadings = collect();
 
         if ($source === 'waiting') {
@@ -139,7 +154,15 @@ final class PashtoPronunciationController extends Controller
             $words = $active->select('entry.*')->selectSub(
                 DB::table($dictionary->table('word_songs'))->selectRaw($usage)->whereColumn('word', 'entry.word')->where('used', true),
                 'used_in_songs',
-            )->whereIn('entry.source', $source === 'learned' ? ['learned', WordDictionary::SUGGESTED] : [$source])
+            )->where(function ($query) use ($source, $verified) {
+                if ($source === 'learned') {
+                    $query->whereIn('entry.source', ['learned', WordDictionary::SUGGESTED]);
+                    if ($verified) $query->whereNotIn('entry.word', $verified);
+                } else {
+                    $query->where('entry.source', $source);
+                    if ($source === 'admin' && $verified) $query->orWhereIn('entry.word', $verified);
+                }
+            })
                 ->orderByDesc('entry.updated_at')
                 ->when(is_string($highlightedWord), fn ($q) => $q->orderByRaw('CASE WHEN entry.word = ? THEN 0 ELSE 1 END', [$highlightedWord]))
                 ->orderBy('entry.word')->paginate(25);
@@ -196,6 +219,9 @@ final class PashtoPronunciationController extends Controller
             'lengths' => [30 => '30s', 60 => '60s', 180 => '3min'],
             'source' => $source, 'search' => $search, 'letter' => $letter, 'alphabet' => $alphabet, 'counts' => $counts,
             'words' => $words, 'recent' => $recent,
+            'kabuliCandidates' => $source === 'waiting' && $pendingKabuli
+                ? $pendingKabuli->orderBy('entry.word')->paginate(25, ['entry.*'], 'kabuli_page')->withQueryString()->fragment('dictionary')
+                : null,
             'waitingCount' => $waitingCount, 'waitingReadings' => $waitingReadings, 'blockedCount' => $blockedCount,
             'skippedPoems' => $dari ? 0 : count(array_unique(PoemLearningLanguage::skippedJobs())),
             'recentChanges' => AuditLog::where('target_type', $this->target())
@@ -207,6 +233,25 @@ final class PashtoPronunciationController extends Controller
     {
         $language = $this->language();
         $dari = $language === 'fa_af';
+        if ($dari && $request->has('kabuli_small_words')) {
+            $key = 'kabuli_small_words';
+            $mode = $request->validate([$key => ['required', Rule::in(['nobody', 'admin', 'everyone'])]])[$key];
+            $this->settings->updatePashtoPronunciation($request->user()->id, function ($saved) use ($request, $key, $mode) {
+                $this->auditChange($request, 'settings.saved', 'Kabuli small words',
+                    [$key => $saved[$key] ?? 'admin'], [$key => $mode]);
+                return array_replace($saved, [$key => $mode]);
+            }, 'fa_af');
+            return $this->saved('where-it-runs', __('admin_pronunciation.row_saved'));
+        }
+        if ($dari && $request->has('kabuli_vowels')) {
+            $mode = $request->validate(['kabuli_vowels' => ['required', Rule::in(['plain', 'distinct', 'yeh'])]])['kabuli_vowels'];
+            $this->settings->updatePashtoPronunciation($request->user()->id, function ($saved) use ($request, $mode) {
+                $this->auditChange($request, 'settings.saved', 'Kabuli vowels',
+                    ['kabuli_vowels' => $saved['kabuli_vowels'] ?? 'plain'], ['kabuli_vowels' => $mode]);
+                return array_replace($saved, ['kabuli_vowels' => $mode]);
+            }, 'fa_af');
+            return $this->saved('where-it-runs', __('admin_pronunciation.row_saved'));
+        }
         $validated = $request->validate([
             'lengths' => ['required', 'array:30,60,180'],
             'lengths.30' => ['required', 'boolean'],
