@@ -36,11 +36,24 @@ final class DiscoverController extends Controller
             ->get();
         $current = $catalog->resolve($homepage->selection($scope)['songs']);
 
-        return view('pages.admin.discover.index', compact('scopes', 'scope', 'songs', 'current'));
+        $world = $homepage->worldEditor();
+
+        return view('pages.admin.discover.index', compact('world', 'scopes', 'scope', 'songs', 'current'));
     }
 
     public function saveHomepage(Request $request, HomepageContent $homepage)
     {
+        if ($request->input('scope') === HomepageContent::WORLD) {
+            $codes = implode(',', HomepageContent::ORDER);
+            $data = $request->validate([
+                'songs' => ['required', 'array:'.$codes, 'required_array_keys:'.$codes],
+                'songs.*' => ['nullable', 'uuid', 'distinct'],
+            ]);
+            $homepage->save(HomepageContent::WORLD, null, $data['songs'], (string) $request->user()->id);
+
+            return $this->saved($request);
+        }
+
         $data = $request->validate([
             'scope' => ['required', Rule::in(LanguageService::GENERATION)],
             'songs' => ['present', 'array', 'list', 'max:'.HomepageContent::EXAMPLE_LIMIT],

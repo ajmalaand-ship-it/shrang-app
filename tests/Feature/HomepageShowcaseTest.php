@@ -59,39 +59,32 @@ final class HomepageShowcaseTest extends TestCase
         ], ['key'], ['value']);
         CreditPackage::create(['name' => 'Example pack', 'credits' => 57, 'price_cents' => 625, 'currency' => 'USD', 'is_active' => true]);
 
+        foreach (array_diff(array_keys(config('interface.locales')), ['en']) as $locale) {
+            app(LanguageService::class)->setInterfaceEnabled($locale, true);
+        }
         $this->withSession(['locale' => 'ps'])->get('/')->assertOk()
             ->assertSee('lang="en" dir="ltr"', false)
-            ->assertSeeInOrder(['AI music studio for everyone', 'Turn your words into a song', 'Hear examples', 'Choose your song language', 'پښتو', 'دری', 'اردو', 'العربية', 'हिन्दी', 'English'])
+            ->assertSeeInOrder(['AI music studio for everyone', 'Turn your words into a song', 'Hear examples', 'Choose your language', 'English', 'پښتو', 'دری', 'اردو', 'العربية', 'हिन्दी'])
             ->assertDontSee('home-hero__languages', false)
             ->assertSee('<title>Make a song from your poem | Shrang</title>', false)
             ->assertSee('<meta name="description" content="Turn your poem or lyrics into a song with vocals and music. Choose a style and a voice, then download your song, cover and reel.">', false)
             ->assertSee('Paste a poem or lyrics, or let Shrang write them. Get a song with its cover and a reel, ready to post.')
             ->assertSee('Create a song')->assertSee('Hear examples')
             ->assertSee('Your first full song is free · No subscription · You choose who can listen')
-            ->assertSeeInOrder(['Songs made with Shrang', 'Explore Discover →', 'From words to a finished song in three steps', 'Bring your words', 'Choose your sound', 'Share it everywhere', 'Choose your song language', 'Simple, pay-as-you-go pricing', 'Every story deserves a song.'])
+            ->assertSeeInOrder(['Songs made with Shrang', 'Explore Discover →', 'From words to a finished song in three steps', 'Bring your words', 'Choose your sound', 'Share it everywhere', 'Simple, pay-as-you-go pricing', 'Every story deserves a song.'])
             ->assertSee('Paste a poem or lyrics — or describe an idea and Shrang writes the lyrics for you.')
             ->assertSee('Pick a style and a voice. Shrang composes the music and sings your words.')
             ->assertSee('Download your song, cover and a vertical reel, ready for Instagram, TikTok and YouTube Shorts.')
-            ->assertSee('Write in the language you think in. Shrang sings it back.')
+            ->assertDontSee('Choose your song language')
             ->assertSee('New accounts can get 36 free credits. Top up only when you need more — no subscription, no commitment.')
             ->assertSeeInOrder(['Every story deserves a song.', 'Your first full song is free.', 'Create a song', 'Turn your words into songs, in your language.'])
             ->assertDontSee('One 60-second song with cover = 11 credits')
             ->assertSee('Example pack')->assertSeeInOrder(['57 credits', '5 full 3-minute songs'])->assertSee('$6.25')
-            ->assertSee('/register?lang=ur')->assertSee('/register?lang=ja')
+            ->assertSee(url('/ur'))->assertSee(url('/ja'))
             ->assertDontSee('شرنګ')->assertDontSee('data-home-suggestion');
 
-        $this->mock(LanguageService::class, function ($mock): void {
-            $mock->shouldReceive('generationLanguages')->once()->andReturn([
-                'ps' => ['native' => 'پښتو', 'english' => 'Pashto'],
-                'en' => ['native' => 'English', 'english' => 'English'],
-                'ur' => ['native' => 'اردو', 'english' => 'Urdu'],
-                'de' => ['native' => 'Deutsch', 'english' => 'German'],
-            ]);
-            $mock->shouldReceive('interfaceLocales')->andReturn(['en' => ['label' => 'english']]);
-            $mock->shouldReceive('resolveInterface')->andReturn('en');
-            $mock->shouldReceive('getDirection')->andReturn(\App\Enums\ScriptDirection::Ltr);
-        });
-        $this->get('/')->assertOk()->assertSee('Choose your song language')->assertSee('Make a song from your poem')->assertSee('Deutsch')->assertSee('German')->assertDontSee('4 languages');
+        app(LanguageService::class)->setInterfaceEnabled('de', false);
+        $this->get('/')->assertOk()->assertSee('Choose your language')->assertDontSee('data-locale="de"', false);
     }
 
     public function test_homepage_replacement_copy_comes_from_translation_keys(): void
@@ -103,7 +96,7 @@ final class HomepageShowcaseTest extends TestCase
             'pages.home.featured_explore', 'pages.home.how_title', 'pages.home.step1_title',
             'pages.home.step1_text', 'pages.home.step2_title', 'pages.home.step2_text',
             'pages.home.step3_title', 'pages.home.step3_text', 'pages.home.langs_title',
-            'pages.home.langs_tagline', 'pages.home.pricing_title', 'pages.home.pricing_sub',
+            'pages.home.pricing_title', 'pages.home.pricing_sub',
             'pages.home.cta_title', 'pages.home.free_desc', 'pages.home.footer_tagline',
         ];
         $translations = [];
@@ -127,8 +120,8 @@ final class HomepageShowcaseTest extends TestCase
             }
             $prefix = $locale === 'en' ? '' : '/'.$locale;
             $page = $this->get($prefix ?: '/')->assertOk();
-            foreach (LanguageService::GENERATION as $code) {
-                $page->assertSee('href="'.url($prefix.'/register?lang='.$code).'"', false);
+            foreach (app(LanguageService::class)->interfaceLocales() as $code => $profile) {
+                $page->assertSee('href="'.url($code === 'en' ? '/' : '/'.$code). '">'.$profile['name'].'</a>', false);
             }
             $page->assertSee('href="'.url($prefix.'/register').'"', false);
             $page->assertDontSee('data-bed-home');
@@ -230,14 +223,15 @@ final class HomepageShowcaseTest extends TestCase
         ]))->assertRedirect($create)->assertSessionMissing('url.intended');
     }
 
-    public function test_member_gets_existing_buttons_and_language_chip_prefills_create(): void
+    public function test_member_gets_existing_buttons_and_language_chip_opens_home_and_create_accepts_prefill(): void
     {
+        app(LanguageService::class)->setInterfaceEnabled('ur', true);
         $this->get('/create?lang=ur')->assertRedirect(route('login'))
             ->assertSessionHas('url.intended', route('create', ['lang' => 'ur']));
         $user = User::factory()->create(['credit_balance' => 100, 'role' => 'admin', 'is_active' => true]);
         $this->actingAs($user)->get('/')->assertOk()
             ->assertSee('Create a song')->assertSee('My Clips')->assertDontSee('Hear examples')
-            ->assertSee('/create?lang=ur')->assertSee('/create?mode=bed');
+            ->assertSee(url('/ur'))->assertSee('/create?mode=bed');
         $response = $this->get('/create?lang=ur')->assertOk()->assertViewHas('prefilledSongLanguage', 'ur');
         self::assertMatchesRegularExpression('/name="language" value="ur"\s+checked/', $response->getContent());
         $this->get('/create?lang[]=ur')->assertOk()->assertViewHas('prefilledSongLanguage', null);
@@ -586,6 +580,32 @@ final class HomepageShowcaseTest extends TestCase
         \App\Models\CreditTransaction::create($ledger + ['type'=>'credit','reason'=>'purchase']);
         $html = $this->get('/')->assertOk()->assertDontSee('home-pricing__free-badge')->getContent();
         self::assertStringNotContainsString('Your first full song is free', preg_replace('~<script\b.*?</script>~si', '', $html));
+    }
+
+    public function test_english_home_requires_explicit_internal_picks_and_rechecks_public_access(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $member = User::factory()->create(['role' => 'user', 'is_active' => true]);
+        $en = $this->clip($admin, 'Blue', 'en');
+        $ps = $this->clip($admin, 'Green', 'ps');
+        $other = $this->clip($member, 'Orange', 'ps');
+        $this->clip($admin, '[Verse 1]', 'ps');
+        DB::table('media_assets')->where('type', 'song_audio')->update(['duration_seconds' => 120]);
+        $this->get('/')->assertSee('Choose your language')->assertDontSee('Songs in every language');
+        $editor = $this->actingAs($admin)->get('/admin/discover')->assertOk()->assertSee('Use these songs');
+        self::assertSame([$ps->id], $editor->viewData('world')['ps']['choices']->keys()->all());
+        $songs = array_fill_keys(HomepageContent::ORDER, null);
+        $songs['en'] = $en->id;
+        $save = fn ($id) => $this->postJson(route('admin.discover.homepage'), [
+            'scope' => HomepageContent::WORLD, 'songs' => ['ps' => $id] + $songs,
+        ]);
+        $save($other->id)->assertUnprocessable();
+        $save($ps->id)->assertOk();
+        $this->get('/')->assertSeeInOrder(['Songs in every language', 'Green', 'Blue']);
+        self::assertSame([$en->id], app(HomepageContent::class)->forPage('en')['featured']->modelKeys());
+        $ps->update(['visibility' => 'private']);
+        $this->get('/')->assertDontSee('Green')->assertSee('Blue');
+        $save($ps->id)->assertUnprocessable();
     }
 
     private function clip(User $owner, string $title, string $language, string $visibility = 'public'): Clip

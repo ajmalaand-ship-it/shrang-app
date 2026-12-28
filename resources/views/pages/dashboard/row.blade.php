@@ -30,7 +30,7 @@
                title="{{ Str::limit($clip->lyrics_input, 80) }}"
            @endif
            href="{{ $url }}">{{ $title }}</a>
-        <small>{{ $duration ? gmdate('i:s',(int)$duration).' · ' : '' }}{{ \App\Services\InterfaceFormat::date($clip->created_at,'M j, Y') }} @unless($publicRow) @include('pages.studio.partials.version-label') @endunless @if($publicRow && isset($liked))<button type="button" class="discover-like-btn discover-like-chip {{ $liked ? 'is-liked' : '' }}" data-slug="{{ $clip->slug }}" data-liked="{{ (int)$liked }}">♥ <span class="like-count">{{ \App\Services\InterfaceFormat::number($clip->like_count ?? 0) }}</span></button>@endif</small>
+        <small>@if($multilingual ?? false)<bdi lang="{{ str_replace('_', '-', $clip->language) }}">{{ $languageNames[$clip->language] }}</bdi> · @endif{{ $duration ? gmdate('i:s',(int)$duration).' · ' : '' }}{{ \App\Services\InterfaceFormat::date($clip->created_at,'M j, Y') }} @unless($publicRow) @include('pages.studio.partials.version-label') @endunless @if($publicRow && isset($liked))<button type="button" class="discover-like-btn discover-like-chip {{ $liked ? 'is-liked' : '' }}" data-slug="{{ $clip->slug }}" data-liked="{{ (int)$liked }}">♥ <span class="like-count">{{ \App\Services\InterfaceFormat::number($clip->like_count ?? 0) }}</span></button>@endif</small>
         @if($clip->status==='processing')<small>{{ __('ui.dashboard.badge_processing') }}</small>@endif
         @if($clip->status==='failed')<small>{{ $failureReasons[$clip->id] ?? __('ui.dashboard.badge_failed') }}</small>@endif
     </div>

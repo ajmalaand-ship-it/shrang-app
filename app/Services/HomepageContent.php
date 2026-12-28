@@ -14,6 +14,10 @@ final class HomepageContent
 {
     public const ENGLISH = 'en';
 
+    public const WORLD = 'english_languages';
+
+    public const ORDER = ['ps', 'en', 'es', 'ar', 'pt', 'fa_ir', 'fa_af', 'ur', 'hi', 'fr', 'de', 'ja', 'ko'];
+
     public const EXAMPLE_LIMIT = 8;
 
     public function __construct(
@@ -76,6 +80,61 @@ final class HomepageContent
             ->where('is_primary', true)->where('is_temp', false)->where('lifecycle_status', 'ready'));
     }
 
+    private function worldCatalog(?array $ids = null): Collection
+    {
+        $query = $this->approvedForAutomaticLists($this->songs($this->allLanguages()));
+        if ($ids !== null) {
+            $query->whereKey($ids);
+        }
+
+        return $this->withPageDetails($query)->latest()->orderBy('id')->get()
+            ->filter(function (Clip $clip) {
+                $title = trim($clip->public_display_title);
+                $audio = $clip->mediaAssets->firstWhere('type', 'song_audio');
+
+                return $clip->mediaAssets->firstWhere('type', 'cover_image')
+                    && $audio?->duration_seconds >= 60
+                    && ($clip->title || ($clip->lyrics_public && mb_strlen($title) < 50))
+                    && preg_match('/[\pL\pN]/u', $title)
+                    && ! preg_match('/^\[|…|\.\.\.|[-–—,،:]$/u', $title);
+            });
+    }
+
+    private function songCode(Clip $clip): string
+    {
+        return $clip->language === 'fa' ? 'fa_af' : $clip->language;
+    }
+
+    public function worldEditor(): array
+    {
+        $saved = $this->settings->get($this->key(self::WORLD));
+        $groups = $this->worldCatalog()->groupBy($this->songCode(...));
+        $rows = [];
+        foreach (self::ORDER as $code) {
+            $choices = $groups->get($code, collect())->keyBy('id');
+            $pick = $saved === null
+                ? ($choices->first(fn ($song) => filled($song->title) && mb_strlen($song->title) <= 35) ?? $choices->first())
+                : $choices->get($saved['songs'][$code] ?? '');
+            $rows[$code] = compact('choices', 'pick');
+        }
+
+        return $rows;
+    }
+
+    private function worldSongs(array $songs): Collection
+    {
+        $choices = $this->worldCatalog(array_values(array_filter($songs)))->keyBy('id');
+        $selected = new Collection;
+        foreach (self::ORDER as $code) {
+            $clip = $choices->get($songs[$code] ?? '');
+            if ($clip && $this->songCode($clip) === $code) {
+                $selected->push($clip);
+            }
+        }
+
+        return $selected;
+    }
+
     public function save(string $scope, ?string $hero, array $songs, string $actor): void
     {
         $key = $this->key($scope);
@@ -92,7 +151,9 @@ final class HomepageContent
             $row = AdminSetting::where('key', $key)->lockForUpdate()->firstOrFail();
             $before = json_decode($row->value, true, flags: JSON_THROW_ON_ERROR);
             $after = ['ordered' => true, 'hero' => $hero, 'songs' => $songs];
-            $clips = $this->songs($this->eligible($scope))
+            $clips = $scope === self::WORLD
+                ? $this->worldSongs($songs)
+                : $this->songs($this->eligible($scope))
                 ->whereKey($ids)->orderBy('id')->lockForUpdate()->get();
             if ($clips->count() !== count($ids)) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['songs' => __('showcase.unavailable')]);
@@ -118,7 +179,7 @@ final class HomepageContent
 
     public function removePicks(Clip $clip, User $actor): void
     {
-        $keys = array_merge(self::settingKeys(), array_map(fn ($code) => 'homepage_start_'.$code, LanguageService::GENERATION));
+        $keys = array_merge([$this->key(self::WORLD)], self::settingKeys(), array_map(fn ($code) => 'homepage_start_'.$code, LanguageService::GENERATION));
         foreach (AdminSetting::whereIn('key', $keys)->orderBy('key')->lockForUpdate()->get() as $row) {
             $selection = json_decode($row->value, true, flags: JSON_THROW_ON_ERROR);
             $changed = false;
@@ -139,6 +200,19 @@ final class HomepageContent
         }
     }
 
+    public function homepage(string $scope): array
+    {
+        if ($scope === self::ENGLISH && ($world = $this->settings->get($this->key(self::WORLD))) !== null) {
+            $names = array_column(config('interface.locales'), 'name', 'song_default');
+
+            return ['heroClip' => null, 'featured' => $this->worldSongs($world['songs']),
+                'multilingual' => true, 'languageNames' => $names + ['fa' => $names['fa_af']]];
+        }
+
+        return $this->forPage($scope);
+    }
+
+    // Language-specific Showcase also determines duplicate canonicals and reel refreshes.
     public function forPage(string $scope): array
     {
         $selection = $this->selection($scope);
@@ -185,6 +259,11 @@ final class HomepageContent
 
     public function hasPlacement(Clip $clip): bool
     {
+        $world = $this->settings->get($this->key(self::WORLD));
+        if (($world['songs'][$this->songCode($clip)] ?? null) === $clip->id && $this->worldCatalog([$clip->id])->isNotEmpty()) {
+            return true;
+        }
+
         foreach (array_unique([self::ENGLISH, $clip->language === 'fa' ? 'fa_af' : $clip->language]) as $scope) {
             $selection = $this->selection($scope);
             $eligible = $this->eligible($scope)->whereKey($clip->id);

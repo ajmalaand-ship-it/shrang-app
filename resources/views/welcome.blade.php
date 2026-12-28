@@ -21,7 +21,6 @@
 {{-- HERO --}}
 @php
     $freeBonus = $pricing['free_tier_bonus'];
-    $moreLanguages = array_diff_key($songLanguages, $highlightedLanguages);
 @endphp
 
 
@@ -45,6 +44,7 @@
                     <a href="#examples" class="home-hero__ghost">{{ __('pages.home.hero_listen') }}</a>
                 @endauth
             </div>
+            @include('partials.home-languages')
             @guest
                 <a href="#home-pricing" data-invite="home" class="home-hero__pricing">{{ __('ui.nav.pricing') }} ↓</a>
             @endguest
@@ -62,7 +62,7 @@
 {{-- FEATURED CLIPS --}}
 <section class="home-section home-section--featured" id="examples">
     <div class="home-section__inner">
-        <h2 class="home-section__title">{{ __('pages.home.featured_title') }}</h2>
+        <h2 class="home-section__title">{{ __($multilingual ?? false ? 'showcase.every' : 'pages.home.featured_title') }}</h2>
         @if($featured->isEmpty())
             <p class="home-section__sub" data-showcase-empty>{{ app()->getLocale() === 'en' ? __('pages.home.examples_empty') : __('showcase_public.empty') }}</p>
         @else
@@ -113,30 +113,6 @@
         </div>
         <div class="home-section__more">
             <a href="{{ \App\Services\InterfaceLinks::route('home', absolute: false) }}#how" class="home-hero__ghost">{{ \App\Services\InterfaceFormat::navigationLabel('pages.home.how_learn_more', true) }}</a>
-        </div>
-    </div>
-</section>
-
-{{-- LANGUAGES --}}
-<section class="home-section" id="song-languages">
-    <div class="home-section__inner home-section__center">
-        <h2 class="home-section__title">{{ __('pages.home.langs_title') }}</h2>
-        <p class="home-section__sub">{{ __('pages.home.langs_tagline') }}</p>
-        <div class="home-langs">
-            @foreach($highlightedLanguages as $code => $language)
-                <a @if(($homeCreateRoute ?? 'create') === 'register')rel="nofollow"@endif class="home-lang" href="{{ \App\Services\InterfaceLinks::route($homeCreateRoute, ['lang' => $code]) }}">
-                    <bdi class="home-lang__script" lang="{{ str_replace('_', '-', $code) }}" dir="{{ app(\App\Services\LanguageService::class)->getDirection($code)->value }}">{{ $language['native'] }}</bdi>
-                    @if($language['native'] !== $language['english'])<bdi class="home-lang__name">{{ $language['english'] }}</bdi>@endif
-                </a>
-            @endforeach
-        </div>
-        <div class="home-langs home-langs--compact">
-            @foreach($moreLanguages as $code => $language)
-                <a @if(($homeCreateRoute ?? 'create') === 'register')rel="nofollow"@endif class="home-lang home-lang--compact" href="{{ \App\Services\InterfaceLinks::route($homeCreateRoute, ['lang' => $code]) }}">
-                    <bdi lang="{{ str_replace('_', '-', $code) }}" dir="{{ app(\App\Services\LanguageService::class)->getDirection($code)->value }}">{{ $language['native'] }}</bdi>
-                    @if($language['native'] !== $language['english']) <bdi class="home-lang__name">{{ $language['english'] }}</bdi> @endif
-                </a>
-            @endforeach
         </div>
     </div>
 </section>

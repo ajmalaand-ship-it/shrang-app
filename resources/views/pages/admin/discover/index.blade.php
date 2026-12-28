@@ -22,6 +22,7 @@
      data-current="{{ json_encode($current) }}" data-limit="{{ App\Services\HomepageContent::EXAMPLE_LIMIT }}"
      data-pending="{{ __('showcase.pending') }}" data-error="{{ __('showcase.save_error') }}"
      data-saved="{{ __('showcase.saved') }} ✓" data-search-error="{{ __('showcase.search_error') }}">
+    @include("pages.admin.discover.english-home")
     <form method="GET" action="{{ route('admin.discover.index') }}">
         <label>{{ __('showcase.language') }}
             <select class="sh-input" name="homepage" onchange="this.form.requestSubmit()">

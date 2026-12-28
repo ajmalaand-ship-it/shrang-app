@@ -490,6 +490,7 @@ final class InterfaceLanguagesTest extends TestCase
 
     public function test_spanish_is_private_in_preview_and_uses_its_profile(): void
     {
+        app(LanguageService::class)->setInterfaceEnabled('ps', true);
         $this->get('/es')->assertNotFound();
         $this->get('/es/pricing')->assertNotFound();
         $this->get('/sitemap.xml')->assertDontSee('/es/');
@@ -510,7 +511,7 @@ final class InterfaceLanguagesTest extends TestCase
         $this->assertMatchesRegularExpression('/id="create-v2-selected-english"\s+hidden/', $create->getContent());
         $this->assertSame('Melodía pegadiza con sintetizadores brillantes.', __('style_descriptions.pop'));
         $this->assertSame('Voz íntima con piano y cuerdas cálidas.', __('style_descriptions.ballad'));
-        $this->get('/es')->assertSeeInOrder(['Convierte tus palabras en una canción', 'پښتو', 'Español']);
+        $this->get('/es')->assertSeeInOrder(['Convierte tus palabras en una canción', 'id="song-languages"', 'data-locale="es"', 'aria-current="page"', 'Español', 'پښتو'], false);
         $date = \Carbon\CarbonImmutable::parse('2027-03-07');
         $this->assertSame('7 de marzo de 2027', \App\Services\InterfaceFormat::date($date, 'M j, Y'));
         $this->assertSame('1,000', \App\Services\InterfaceFormat::number(1000));
@@ -520,6 +521,7 @@ final class InterfaceLanguagesTest extends TestCase
 
     public function test_portuguese_admin_preview_uses_brazilian_numbers_and_dates(): void
     {
+        app(LanguageService::class)->setInterfaceEnabled('ps', true);
         $this->get('/pt')->assertNotFound();
         $this->get('/pt/help')->assertNotFound();
         $admin = User::factory()->create(['is_active' => true, 'role' => 'admin', 'credit_balance' => 200, 'song_language' => 'pt']);
@@ -531,7 +533,7 @@ final class InterfaceLanguagesTest extends TestCase
         $this->get('/pt')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
             ->assertSee('lang="pt" dir="ltr"', false)->assertSee('Transforme suas palavras em música')
             ->assertSee('Prévia: Português')->assertDontSee('Prévia: Portuguese')
-            ->assertSeeInOrder(['Transforme suas palavras em música', 'پښتو', 'English', 'Português'])
+            ->assertSeeInOrder(['Transforme suas palavras em música', 'id="song-languages"', 'data-locale="pt"', 'aria-current="page"', 'Português', 'English', 'پښتو'], false)
             ->assertSee('US$'."\u{00A0}".'2,99')->assertSee('1.000 créditos');
         $this->get('/create')->assertOk()->assertSee('placeholder="'.e(__('create_start.lyrics_example', [], 'pt')).'"', false)
             ->assertSee('Estilos para músicas em português');
@@ -554,7 +556,7 @@ final class InterfaceLanguagesTest extends TestCase
         $this->actingAs($admin)->post('/admin/languages/fr/preview')->assertRedirect('/fr');
         $this->get('/fr')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
             ->assertSee('lang="fr" dir="ltr"', false)->assertSee('Aperçu'."\u{00A0}".': Français')
-            ->assertSeeInOrder(['Faites de vos mots une chanson', 'English', 'Français'])
+            ->assertSeeInOrder(['Faites de vos mots une chanson', 'id="song-languages"', 'data-locale="fr"', 'aria-current="page"', 'Français', 'English'], false)
             ->assertDontSee('hreflang=');
         $this->get('/admin/languages')->assertOk()->assertSee('>French</h2>', false);
         $this->get('/fr/help/getting-started/what-is-shrang')->assertOk()->assertSee('Qu’est-ce que Shrang');
