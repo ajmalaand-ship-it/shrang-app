@@ -44,6 +44,10 @@ class SendReminder implements ShouldQueue
                 return;
             }
             [$user,$settings,$id] = $data;
+            // Delayed jobs can all be overdue when the worker catches up.
+            if (! $this->preview) {
+                \Illuminate\Support\Sleep::usleep(200_000);
+            }
             $lang = $this->preview && $this->language !== null
                 ? $this->language
                 : ReminderLanguage::forUser($user);
@@ -53,7 +57,15 @@ class SendReminder implements ShouldQueue
             $mail = $this->preview
                 ? EmailExamples::example($user, $settings, $this->type, $lang, $id)
                 : EmailExamples::reminder($user, $settings, $this->type, $lang, $id, false);
-            $sent = Mail::mailer(app()->environment('testing') ? 'array' : 'resend')->to($user->email)->send($mail);
+            try {
+                $sent = Mail::mailer(app()->environment('testing') ? 'array' : 'resend')->to($user->email)->send($mail);
+            } catch (\Throwable $error) {
+                if (! $this->preview && $this->failureReason($error) === 'resend:rate_limit_exceeded') {
+                    // Keep the recipient reservation for deduplication. Only the quota slot is reusable.
+                    Cache::put("reminders:rejected:$id", true, now()->addDay());
+                }
+                throw $error;
+            }
             $provider = $sent?->getOriginalMessage()->getHeaders()->get('X-Resend-Email-ID')?->getBodyAsString();
             if (! $provider && ! app()->environment('testing')) {
                 throw new \RuntimeException('No acceptance receipt');
@@ -72,6 +84,11 @@ class SendReminder implements ShouldQueue
     }
 
     public function failed(?\Throwable $error): void
+    {
+        $this->result($this->failureReason($error));
+    }
+
+    private function failureReason(?\Throwable $error): string
     {
         // Report a provider error category only. Never expose transport bodies or credentials.
         $reason = 'delivery_error';
@@ -93,6 +110,6 @@ class SendReminder implements ShouldQueue
                 $reason = 'connection_error';
             }
         }
-        $this->result($reason);
+        return $reason;
     }
 }

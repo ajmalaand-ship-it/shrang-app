@@ -284,7 +284,12 @@ class Reminders
         $day = $at->copy()->utc()->startOfDay();
         $used = DB::table('email_sends')->whereIn('type', self::TYPES)
             ->where('reserved_at', '>=', $day)->where('reserved_at', '<', $day->copy()->addDay())
-            ->groupBy('type')->selectRaw('type, count(*) as total')->pluck('total', 'type');
+            ->get(['id', 'type', 'sent_at']);
+        // Missing evidence (including an evicted cache entry) always counts against the cap.
+        $pending = $used->whereNull('sent_at')->map(fn ($row) => "reminders:rejected:$row->id")->values()->all();
+        $rejected = $pending ? Cache::many($pending) : [];
+        $used = $used->reject(fn ($row) => ! $row->sent_at && ($rejected["reminders:rejected:$row->id"] ?? false))
+            ->countBy('type');
 
         return [
             $settings->cap - $used->sum(),

@@ -246,6 +246,33 @@ class ReminderTest extends TestCase
         Mail::assertSent(ReminderMail::class, 1);
     }
 
+    public function test_only_confirmed_rate_rejection_frees_a_slot_without_reselecting_the_recipient(): void
+    {
+        DB::table('reminder_settings')->update(['sending_enabled' => true, 'cap' => 100]);
+        $service = app(Reminders::class);
+        \Illuminate\Support\Sleep::fake();
+        $transport = \Mockery::mock();
+        Mail::swap($transport);
+        $transport->shouldReceive('mailer')->andReturnSelf();
+        $transport->shouldReceive('to')->andReturnSelf();
+        $transport->shouldReceive('send')->once()->andThrow(new ErrorException(['message' => 'limited', 'name' => 'rate_limit_exceeded']));
+        $transport->shouldReceive('send')->once()->andThrow(new \RuntimeException('unknown'));
+        foreach ([100, 99] as $slots) {
+            $user = $this->user(['email_verified_at' => now()]);
+            $job = new SendReminder($user->id, 'first_song', 'signup', Reminders::hash($user->email));
+            try {
+                $job->handle($service);
+                self::fail('Expected a transport failure');
+            } catch (\RuntimeException $error) {
+                self::assertSame('Reminder transport failed', $error->getMessage());
+            }
+            self::assertSame($slots, $service->remainingSlots(Reminders::settings(), now())[0]);
+            self::assertNull($service->reserve($job));
+        }
+        \Illuminate\Support\Sleep::assertSleptTimes(2);
+        \Illuminate\Support\Sleep::fake(false);
+    }
+
     public function test_queued_worker_rechecks_consent_identity_and_limits(): void
     {
         DB::table('reminder_settings')->update(['sending_enabled' => true]);
