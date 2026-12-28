@@ -1110,7 +1110,7 @@ function initCreateV2(root) {
         return fetch(root.dataset.pricingUrl, {credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'},signal:AbortSignal.timeout(10000)})
             .then(response => {if (!response.ok) throw new Error('pricing'); return response.json();})
             .then(data => {
-                [30,60,180].forEach(seconds => { costs[seconds] = data.prices['credit_cost_song_'+seconds];
+                Object.keys(costs).forEach(seconds => { costs[seconds] = data.prices['credit_cost_song_'+seconds];
                     const input = form.querySelector('[name=song_length][value="'+seconds+'"]');
                     input?.closest('label')?.querySelector('.create-v2__option-cost')?.replaceChildren(document.createTextNode(creditCount(costs[seconds])));
                 });

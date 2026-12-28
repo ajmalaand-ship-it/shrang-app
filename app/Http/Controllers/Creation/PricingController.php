@@ -11,6 +11,6 @@ class PricingController extends Controller
 {
     public function __invoke(Request $request, PricingService $pricing, CreditService $credits)
     {
-        return response()->json(['prices' => $pricing->context(), 'spendable' => $credits->spendableBalance($request->user())])->header('Cache-Control', 'private, no-store');
+        return response()->json(['prices' => $pricing->context(\App\Services\OwnerSongs::enabled($request->user())), 'spendable' => $credits->spendableBalance($request->user())])->header('Cache-Control', 'private, no-store');
     }
 }

@@ -69,6 +69,7 @@ return [
 
     'pricing_labels'=>[
         'credit_cost_song_30'=>'Song — 30 seconds','credit_cost_song_60'=>'Song — 60 seconds','credit_cost_song_180'=>'Song — 3 minutes',
+        'credit_cost_song_300'=>'Song — 5 minutes',
         'credit_cost_bed'=>'Background music','credit_cost_cover_new'=>'New cover','credit_cost_reel'=>'Reel','reel_daily_limit'=>'Reels per day (normal users)','free_tier_bonus'=>'Signup bonus',
     ],
     'pricing_live'=>[

@@ -74,6 +74,7 @@ return [
         'credit_cost_song_30' => '노래 30초',
         'credit_cost_song_60' => '노래 60초',
         'credit_cost_song_180' => '노래 3분',
+        'credit_cost_song_300' => '노래 5분',
         'credit_cost_bed' => '배경 음악',
         'credit_cost_cover_new' => '새 커버 이미지',
         'credit_cost_reel' => '릴스',

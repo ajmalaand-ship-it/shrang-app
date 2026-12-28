@@ -72,7 +72,7 @@
         }
     }
     $fiveLanguages = $ownerSong ? $songControls->fiveLanguages() : [];
-    if ($ownerSong) $songLengthCosts[300] = 0;
+    if ($ownerSong) $songLengthCosts[300] = app(\App\Services\AdminSettingsService::class)->songCreditCost(300);
     $initialLength = (int) old('song_length', old('pashto_mode') ? array_search(old('pashto_mode'), \App\Services\AI\LyriaModeResolver::SONG_LENGTH_MODES, true) : ($lengthLanguage === 'ps' ? 30 : 60));
     if (! isset($songLengthCosts[$initialLength])) $initialLength = $lengthLanguage === 'ps' ? 30 : 60;
     if ($initialLength === 180 && ! in_array($lengthLanguage, $threeMinuteLanguages, true)) $initialLength = $lengthLanguage === 'ps' ? 30 : 60;

@@ -14,11 +14,12 @@ class AdminSettingsService
 
     public function songCreditCost(int $seconds): int
     {
-        if (! array_key_exists($seconds, self::SONG_LENGTH_COSTS)) {
+        $key = 'credit_cost_song_'.$seconds;
+        if (! array_key_exists($key, PricingService::DEFAULTS)) {
             throw new \InvalidArgumentException('Unsupported song length.');
         }
 
-        return (int) $this->get('credit_cost_song_'.$seconds, self::SONG_LENGTH_COSTS[$seconds]);
+        return (int) $this->get($key, PricingService::DEFAULTS[$key]);
     }
 
     public const CREATE_STEPS = 'create_steps_everyone';

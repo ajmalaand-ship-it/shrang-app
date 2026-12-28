@@ -76,6 +76,7 @@ return [
         'credit_cost_song_30' => 'آهنگ · 30 ثانیه',
         'credit_cost_song_60' => 'آهنگ · 60 ثانیه',
         'credit_cost_song_180' => 'آهنگ · 3 دقیقه',
+        'credit_cost_song_300' => 'آهنگ · 5 دقیقه',
         'credit_cost_bed' => 'موسیقی پس‌زمینه',
         'credit_cost_cover_new' => 'کاور جدید',
         'credit_cost_reel' => 'ریل',

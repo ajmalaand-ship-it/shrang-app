@@ -106,7 +106,7 @@ class AudioController extends Controller
         if ($isBedMusic && $clip->reelPreventsAudioRemake()) {
             throw ValidationException::withMessages(['reel'=>__('ui.song_studio.remake_blocked')]);
         }
-        if (!$isBedMusic && $songLength && $request->has('quoted_cost') && $request->integer('quoted_cost') !== ($songLength === 300 ? 0 : app(AdminSettingsService::class)->songCreditCost($songLength))) {
+        if (!$isBedMusic && $songLength && $request->has('quoted_cost') && $request->integer('quoted_cost') !== app(AdminSettingsService::class)->songCreditCost($songLength)) {
             throw ValidationException::withMessages(['credits'=>__('ui.pricing_live.changed')]);
         }
         if (!$isBedMusic && !$songLength) throw ValidationException::withMessages(['credits'=>__('ui.pricing_live.duration_unknown')]);
@@ -164,7 +164,7 @@ class AudioController extends Controller
             $genJob->update(['request_metadata'=>[...$genJob->request_metadata,
                 'owner_pronounce'=>$clip->ai_metadata['owner_pronounce'] ?? true, 'requested_duration'=>$songLength]]);
         }
-        $billing = $songLength === 300 ? ['ok'=>true] : $this->billing->checkAndReserve($user, $billingType, $genJob->id, $songLength);
+        $billing = $this->billing->checkAndReserve($user, $billingType, $genJob->id, $songLength);
 
         if (! $billing['ok']) {
             \Illuminate\Support\Facades\DB::transaction(function () use ($genJob,$clip) {

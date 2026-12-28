@@ -74,6 +74,7 @@ return [
         'credit_cost_song_30' => 'أغنية · 30 ثانية',
         'credit_cost_song_60' => 'أغنية · 60 ثانية',
         'credit_cost_song_180' => 'أغنية · 3 دقائق',
+        'credit_cost_song_300' => 'أغنية · 5 دقائق',
         'credit_cost_bed' => 'موسيقى خلفية',
         'credit_cost_cover_new' => 'غلاف جديد',
         'credit_cost_reel' => 'ريل',

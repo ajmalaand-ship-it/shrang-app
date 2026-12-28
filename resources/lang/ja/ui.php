@@ -74,6 +74,7 @@ return [
         'credit_cost_song_30' => '曲（30秒）',
         'credit_cost_song_60' => '曲（60秒）',
         'credit_cost_song_180' => '曲（3分）',
+        'credit_cost_song_300' => '曲（5分）',
         'credit_cost_bed' => 'BGM',
         'credit_cost_cover_new' => '新しいカバー画像',
         'credit_cost_reel' => 'リール',

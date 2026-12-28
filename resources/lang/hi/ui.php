@@ -74,6 +74,7 @@ return [
         'credit_cost_song_30' => 'गाना — 30 सेकंड',
         'credit_cost_song_60' => 'गाना — 60 सेकंड',
         'credit_cost_song_180' => 'गाना — 3 मिनट',
+        'credit_cost_song_300' => 'गाना — 5 मिनट',
         'credit_cost_bed' => 'बैकग्राउंड म्यूज़िक',
         'credit_cost_cover_new' => 'नया कवर',
         'credit_cost_reel' => 'रील',

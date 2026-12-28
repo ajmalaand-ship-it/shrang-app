@@ -52,7 +52,7 @@ final class SongEditTest extends TestCase
         $job = GenerationJob::whereJobClass(GenerateSongJob::class)->whereStatus('pending')->sole();
         app()->call([$worker,'handle']);
         self::assertSame('done',$job->refresh()->status);
-        self::assertSame($seconds === 300 ? 0 : app(\App\Services\AdminSettingsService::class)->songCreditCost($seconds), (int) $job->credits_charged);
+        self::assertSame(app(\App\Services\AdminSettingsService::class)->songCreditCost($seconds), (int) $job->credits_charged);
         self::assertSame($enabled,$job->clip->ai_metadata['owner_pronounce']);
         return $job;
     }
@@ -96,7 +96,29 @@ final class SongEditTest extends TestCase
         self::assertSame(300,$job->request_metadata['requested_duration']);
         self::assertSame($first,$job->request_metadata['song_outbound_attempts'][0]['lyrics']);
         self::assertSame($first,ClipLyricTiming::lyrics($job->clip));
-        self::assertSame(1000 - 6 * 8, $this->owner->refresh()->credit_balance);
+        self::assertSame(1000 - 6 * 8 - 15, $this->owner->refresh()->credit_balance);
+    }
+
+    public function test_five_minute_admin_price_is_editable_and_matches_the_charge(): void
+    {
+        $key = 'credit_cost_song_300';
+        $this->get(route('admin.settings.index'))->assertOk()->assertSee($key);
+        $this->getJson(route('create.pricing'))->assertJsonPath("prices.$key", 15);
+        $this->post(route('admin.settings.update'), ['key'=>$key, 'value'=>17])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('admin_settings', ['key'=>$key, 'value'=>'17', 'group'=>'pricing']);
+        $this->getJson(route('create.pricing'))->assertJsonPath("prices.$key", 17);
+        $this->get('/create')->assertOk()->assertSee('"300":17', false);
+        $this->post(route('create.song'), [
+            'visibility'=>'private', 'submission_token'=>(string) Str::uuid(), 'language'=>'ps',
+            'song_length'=>300, 'lyrics'=>'کتاب', 'quoted_cost'=>15,
+        ])->assertSessionHasErrors('credits');
+        $job = $this->createSong('ps', false, 300);
+        self::assertSame(17, (int) $job->credits_charged);
+        self::assertSame(983, $this->owner->refresh()->credit_balance);
+        $this->get(route('studio.show', $job->clip))->assertOk()->assertSee('value="300" data-cost="17"', false);
+        $this->actingAs(User::factory()->create(['role'=>'user', 'is_active'=>true, 'credit_balance'=>100]))
+            ->getJson(route('create.pricing'))->assertJsonMissingPath("prices.$key");
+        $this->post(route('create.song'), ['song_length'=>300, 'quoted_cost'=>17])->assertForbidden();
     }
 
     public function test_preview_another_version_rejects_zero_and_reserves_the_displayed_price(): void

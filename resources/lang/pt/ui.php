@@ -74,6 +74,7 @@ return [
         'credit_cost_song_30' => 'Música — 30 segundos',
         'credit_cost_song_60' => 'Música — 60 segundos',
         'credit_cost_song_180' => 'Música — 3 minutos',
+        'credit_cost_song_300' => 'Música — 5 minutos',
         'credit_cost_bed' => 'Música de fundo',
         'credit_cost_cover_new' => 'Nova capa',
         'credit_cost_reel' => 'Reel',

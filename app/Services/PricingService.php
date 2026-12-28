@@ -9,14 +9,17 @@ use Illuminate\Support\Facades\DB;
 
 final class PricingService
 {
-    public const DEFAULTS = ['credit_cost_song_30' => 6, 'credit_cost_song_60' => 8, 'credit_cost_song_180' => 10, 'credit_cost_bed' => 6, 'credit_cost_cover_new' => 3, 'credit_cost_reel' => 0, 'reel_daily_limit' => 10, 'free_tier_bonus' => 10];
+    public const DEFAULTS = ['credit_cost_song_30' => 6, 'credit_cost_song_60' => 8, 'credit_cost_song_180' => 10, 'credit_cost_song_300' => 15, 'credit_cost_bed' => 6, 'credit_cost_cover_new' => 3, 'credit_cost_reel' => 0, 'reel_daily_limit' => 10, 'free_tier_bonus' => 10];
 
     public function __construct(private readonly AdminSettingsService $settings) {}
 
-    public function context(): array
+    public function context(bool $includeFiveMinutes = false): array
     {
         $values = [];
         foreach (self::DEFAULTS as $key => $default) {
+            if ($key === 'credit_cost_song_300' && ! $includeFiveMinutes) {
+                continue;
+            }
             $values[$key] = (int) $this->settings->get($key, $default);
         }
 

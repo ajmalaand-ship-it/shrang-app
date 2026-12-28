@@ -180,7 +180,7 @@ $coverDefaults = session('progress_cover', []);
         foreach ([30,60,180,300] as $length) {
             if (!$controls->available($versionLanguage,$length,auth()->user()->isAdmin())
                 || ($length===180 && !$settings->threeMinuteAllowed($versionLanguage))) continue;
-            $lengthPrices[$length] = $length === 300 ? 0 : $settings->songCreditCost($length);
+            $lengthPrices[$length] = $settings->songCreditCost($length);
         }
         $canRegenerate = count($lengthPrices)>0;
         if (!isset($lengthPrices[$songLength])) $songLength = array_key_first($lengthPrices);

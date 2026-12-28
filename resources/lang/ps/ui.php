@@ -1219,6 +1219,7 @@ return [
         'credit_cost_song_30' => 'سندره · 30 ثانیې',
         'credit_cost_song_60' => 'سندره · 60 ثانیې',
         'credit_cost_song_180' => 'سندره · 3 دقیقې',
+        'credit_cost_song_300' => 'سندره · 5 دقیقې',
         'credit_cost_bed' => 'د بګراونډ موسیقي',
         'credit_cost_cover_new' => 'د سندرې نوی انځور',
         'credit_cost_reel' => 'ریل',

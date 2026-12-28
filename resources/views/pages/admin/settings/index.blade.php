@@ -36,7 +36,7 @@
     $rows['email']['owner_alert_email'] = ['Owner Alert Email', $help['owner'], $ownerAlertEmail, 'email'];
     // Only song access, bulk grants and email delivery need the red warning.
     $carefulKeys = [
-        'credit_cost_song_30', 'credit_cost_song_60', 'credit_cost_song_180',
+        'credit_cost_song_30', 'credit_cost_song_60', 'credit_cost_song_180', 'credit_cost_song_300',
         'free_tier_bonus', 'signup_bonus_ip_limit', 'lyrics_max_chars', 'owner_alert_email',
     ];
     $rows['reels'][\App\Services\ArtworkDirection::KEY] = [__('artwork.switch'), '', $service->get(\App\Services\ArtworkDirection::KEY,false), 'buttons'];

@@ -74,6 +74,7 @@ return [
         'credit_cost_song_30' => 'گانا · 30 سیکنڈ',
         'credit_cost_song_60' => 'گانا · 60 سیکنڈ',
         'credit_cost_song_180' => 'گانا · 3 منٹ',
+        'credit_cost_song_300' => 'گانا · 5 منٹ',
         'credit_cost_bed' => 'بیک گراؤنڈ میوزک',
         'credit_cost_cover_new' => 'نیا کور',
         'credit_cost_reel' => 'ریل',
