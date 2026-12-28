@@ -145,6 +145,22 @@ final class WordDictionaryTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_pashto_initial_ayn_alif_keeps_length_in_both_final_singer_outputs(): void
+    {
+        $this->dictionary->save('عادلانه', 'عَادِلانه', singAs: 'عَادِلانه');
+        $source = 'عاشق عَالِم عاجز عادت ساعت شعار دعا عادلانه';
+        foreach ([false, true] as $four) {
+            foreach ([30, 60, 180] as $seconds) {
+                $song = app(SingingPipeline::class)->prepare($source, $seconds, '', null, [],
+                    socialGuide: $seconds === 30 ? 30 : null, mark: false, four: $four);
+                self::assertSame($source, $song['original']);
+                self::assertStringContainsString('آشق آلِم آجز آدت ساءت شءار دءا عَادِلانه', $song['lyrics']);
+                self::assertDoesNotMatchRegularExpression('/ا\p{M}*[اآ]/u', $song['lyrics']);
+            }
+        }
+        Http::assertNothingSent();
+    }
+
     public function test_only_explicit_admin_readings_can_bypass_final_pashto_rules(): void
     {
         $this->actingAs($this->admin());

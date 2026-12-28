@@ -161,6 +161,14 @@ final class SingingLetters
 
             $before = $word;
             $word = self::transform($word, $key, $rows, $trace, $count, $preset, $keep, $spoken, $safety);
+            // Collapse the doubled onset only after the other letter rules have
+            // seen their original neighbours. Explicit sing-as tokens are protected.
+            if (preg_match('/^ع\p{M}*[اآ]/u', $before)
+                || (($dictionary[$key]['source'] ?? null) !== 'admin' && str_starts_with($before, 'اا'))) {
+                $single = preg_replace('/^ا\p{M}*[اآ]+/u', 'آ', $word);
+                $trace?->record('alif', $word, $single);
+                $word = $single;
+            }
             if (($dictionary[$key]['source'] ?? null) === 'admin') {
                 return $word;
             }

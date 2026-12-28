@@ -208,7 +208,8 @@ final class SingingPipelineTest extends TestCase
             'وداع شروع نیع' => 'ودا شرو نی',
             'شمع شَمْعْ شَمِع' => 'شَمَ شَمَ شَمَ',
             'شُعْر قَلْعَه' => 'شُءْر قَلْءَه',
-            'ع عاع عُمر' => 'ا اا اُمر',
+            'ع عاع عُمر' => 'ا آ اُمر',
+            'عَاشِق عآلم ااا' => 'آشِق آلم آ',
             'مُرَبَّع' => 'مُرَبَّ',
         ] as $source => $expected) {
             self::assertSame($expected, SingingLetters::spoken($source, [], []));

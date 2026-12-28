@@ -28,7 +28,9 @@ final class LineReadings
                 continue;
             }
             $words = array_flip(array_map($dictionary->wordKey(...), WordDictionary::words($line)));
-            $lineVersion = $version;
+            // Keep cached readings for lines unaffected by the initial عا correction.
+            $lineVersion = $language === 'ps' && preg_match('/(?<![\p{L}\p{M}])(?:ع\p{M}*[اآ]|اا)/u', $line)
+                ? $version.'-initial-ayn-alif' : $version;
             if ($language === 'fa_af' && isset($words['امید'])) {
                 $lineVersion .= '-ummeed';
             }
