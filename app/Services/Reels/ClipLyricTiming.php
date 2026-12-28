@@ -22,6 +22,9 @@ final class ClipLyricTiming
         if (isset($clip->ai_metadata['kept_words'])) {
             return $clip->ai_metadata['kept_words'];
         }
+        if (($clip->ai_metadata['open_order_known'] ?? null) === false) {
+            return '';
+        }
         // Older clips and content retries may only have the order on the actual audio job.
         if ($clip->exists && $clip->language === 'ps' && $clip->lyrics_input) {
             $audio = $clip->mediaAssets()->where('type', 'song_audio')->where('is_primary', true)
