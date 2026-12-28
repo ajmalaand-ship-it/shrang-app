@@ -1,5 +1,13 @@
 # SHRANG MASTER RECORD
 
+## December 27, 2026 · Session save from d21fb596
+
+The homepage lists the current interface language first and supports curated multilingual songs on the English home. Reminder delivery spaces overdue sends and frees a quota slot after a confirmed rate rejection.
+
+Both singers receive the short Afghan Dari direction. Kabuli vowels remain on «ے · و». Kabuli small words remains on Only me for the two private trials. Admin readings take priority, with the owner's trial exceptions for به, که and چه. Pashto preserves long ā in initial عا.
+
+The only changed dictionary row is the owner's correction of چه to چِه (chi). It is project-supplied. No external word list was added. The Admin dictionary credits [Wiktionary contributors](https://en.wiktionary.org/wiki/Wiktionary:Copyrights) via [Kaikki and Wiktextract](https://kaikki.org/dictionary/Persian/) for IPA readings converted to Latin under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
 ## December 27, 2026 · Session save from 21eb5cae
 
 The owner approved Admin Lyria 4 Pashto Ghazal with and without a recording. The lock covers the selected complete couplets, closing pair, line order, repeats, instrumental breaks, music wording and length calculation. The test uses invented lines and a synthetic tone. The earlier Slow, Fast and Tappa locks stand. No audience setting changed in this review.
