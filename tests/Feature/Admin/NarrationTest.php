@@ -78,6 +78,57 @@ final class NarrationTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_create_quotes_match_song_and_narration_charges_for_both_roles(): void
+    {
+        Queue::fake();
+        \App\Models\AdminSetting::create(['key'=>'create_v2_enabled','value'=>'1','cast'=>'bool','label'=>'Create']);
+        $admin = User::factory()->create(['role'=>'admin', 'is_active'=>true, 'credit_balance'=>100]);
+        $member = User::factory()->create(['role'=>'user', 'is_active'=>true, 'credit_balance'=>100]);
+        $this->actingAs($admin)->post('/admin/narration', [
+            'everyone'=>1, 'voices'=>['ps'=>['steady']], 'types'=>['ps'=>['poem']],
+        ])->assertSessionHasNoErrors();
+        foreach ([$admin, $member] as $user) {
+            $html = $this->actingAs($user)->get('/create')->assertOk()->getContent();
+            $doc = new \DOMDocument;
+            $doc->loadHTML($html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+            $root = $doc->getElementById('create-v2');
+            self::assertSame($user->isAdmin(), $root->hasAttribute('data-owner-preview'));
+            $prices = json_decode($root->getAttribute('data-length-costs'), true, flags: JSON_THROW_ON_ERROR);
+            self::assertSame($user->isAdmin(), isset($prices[300]));
+            $rate = Narration::RATES['ps']['poem'];
+            foreach ([30=>1, 60=>$rate, 180=>2*$rate] as $tier => $words) {
+                $cost = $prices[$tier];
+                self::assertSame(AdminSettingsService::SONG_LENGTH_COSTS[$tier], $cost);
+                $song = ['song_length'=>$tier, 'language'=>'ps', 'lyrics'=>'کتاب', 'visibility'=>'private'];
+                if ($user->isAdmin()) {
+                    $song['owner_preview'] = 1;
+                }
+                $reading = ['voice'=>'steady', 'lyrics'=>str_repeat('کتاب ', $words)] + $this->input();
+                foreach ([route('create.song')=>$song, '/create/narration'=>$reading] as $url=>$data) {
+                    $data['submission_token'] = (string) Str::uuid();
+                    $data['quoted_cost'] = $cost;
+                    $balance = (int) $user->refresh()->credit_balance;
+                    $response = $this->post($url, $data)->assertSessionHasNoErrors()->assertRedirect();
+                    $job = GenerationJob::findOrFail(basename($response->headers->get('Location')));
+                    $this->assertDatabaseHas('credit_reservations', [
+                        'generation_job_id'=>$job->id, 'status'=>'held', 'amount'=>$cost,
+                    ]);
+                    $key = 'synthetic/'.$job->id.'.mp3';
+                    Storage::disk('media_private')->put($key, 'fixture');
+                    \App\Models\MediaAsset::create([
+                        'user_id'=>$user->id, 'clip_id'=>$job->clip_id, 'generation_job_id'=>$job->id,
+                        'type'=>'song_audio', 'storage_disk'=>'media_private', 'storage_key'=>$key,
+                        'file_size_bytes'=>7, 'is_temp'=>false, 'is_primary'=>true, 'lifecycle_status'=>'ready',
+                    ]);
+                    app(\App\Services\GenerationBillingService::class)->completeAfterDurableOutput($job->id, 'song_audio');
+                    self::assertSame($cost, (int) $job->refresh()->credits_charged);
+                    self::assertSame($balance - $cost, (int) $user->refresh()->credit_balance);
+                }
+            }
+        }
+        Http::assertNothingSent();
+    }
+
     private function submit(string $music = 'none', string $visibility = 'private'): array
     {
         Queue::fake();

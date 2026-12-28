@@ -39,7 +39,7 @@ class SongController extends Controller
         $preview = OwnerSongs::enabled($request->user()) && ($request->hasAny(["pronounce", "owner_preview"]) || $request->integer("song_length") === 300);
         abort_if(!$preview && ($request->has('pronounce') || $request->integer('song_length') === 300), 403);
         $credits = app(\App\Services\CreditService::class);
-        if (!$preview && $credits->spendableBalance($request->user()) < $credits->minimumSongCost()) {
+        if ($request->integer("song_length") !== 300 && $credits->spendableBalance($request->user()) < $credits->minimumSongCost()) {
             return redirect()->route('create');
         }
 
@@ -124,7 +124,7 @@ class SongController extends Controller
         if ($songLength === 300 && trim(OwnerSongs::whole($validated['lyrics'])) === '') {
             throw ValidationException::withMessages(['lyrics' => __('song_edit.long')]);
         }
-        if (!$preview && $request->has('quoted_cost') && (int)$request->input('quoted_cost') !== $settings->songCreditCost($songLength)) throw ValidationException::withMessages(['credits'=>__('ui.pricing_live.changed')]);
+        if ($songLength !== 300 && $request->has('quoted_cost') && (int)$request->input('quoted_cost') !== $settings->songCreditCost($songLength)) throw ValidationException::withMessages(['credits'=>__('ui.pricing_live.changed')]);
         $generationMode = $songLength !== null ? LyriaModeResolver::SONG_LENGTH_MODES[min(180, $songLength)] : ($validated['language'] === 'ps' ? 'dev_clip_30' : null);
 
         if (($validated['style'] ?? '') === 'recitation' && ! in_array($validated['voice'] ?? null, ['male', 'female'], true)) {
@@ -254,7 +254,7 @@ class SongController extends Controller
         ]]);
         $result = ['job' => $job, 'clip' => $job->clip];
 
-        $billing = isset($validated['pronounce']) ? ['ok' => true] : $this->billing->checkAndReserve($user, 'song', $result['job']->id, $songLength, $quote);
+        $billing = $songLength === 300 ? ['ok' => true] : $this->billing->checkAndReserve($user, 'song', $result['job']->id, $songLength, $quote);
 
         if (! $billing['ok']) {
             $code = $billing['error_code'] ?? 'billing_reservation_error';

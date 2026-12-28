@@ -52,7 +52,7 @@ final class SongEditTest extends TestCase
         $job = GenerationJob::whereJobClass(GenerateSongJob::class)->whereStatus('pending')->sole();
         app()->call([$worker,'handle']);
         self::assertSame('done',$job->refresh()->status);
-        self::assertSame(0,(int)$job->credits_charged);
+        self::assertSame($seconds === 300 ? 0 : app(\App\Services\AdminSettingsService::class)->songCreditCost($seconds), (int) $job->credits_charged);
         self::assertSame($enabled,$job->clip->ai_metadata['owner_pronounce']);
         return $job;
     }
@@ -96,7 +96,21 @@ final class SongEditTest extends TestCase
         self::assertSame(300,$job->request_metadata['requested_duration']);
         self::assertSame($first,$job->request_metadata['song_outbound_attempts'][0]['lyrics']);
         self::assertSame($first,ClipLyricTiming::lyrics($job->clip));
-        self::assertSame(1000,$this->owner->refresh()->credit_balance);
+        self::assertSame(1000 - 6 * 8, $this->owner->refresh()->credit_balance);
+    }
+
+    public function test_preview_another_version_rejects_zero_and_reserves_the_displayed_price(): void
+    {
+        $clip = $this->createSong()->clip;
+        $this->get(route('studio.show', $clip))->assertOk()->assertSee('value="60" data-cost="8"', false);
+        $url = route('studio.audio.regenerate', $clip);
+        $data = ['submission_token'=>(string) Str::uuid(), 'song_length'=>60, 'style'=>'romantic'];
+        $this->post($url, $data + ['quoted_cost'=>0])->assertSessionHasErrors('credits');
+        $response = $this->post($url, $data + ['quoted_cost'=>8])->assertSessionHasNoErrors()->assertRedirect();
+        $id = basename($response->headers->get('Location'));
+        $this->assertDatabaseHas('credit_reservations', [
+            'generation_job_id'=>$id, 'amount'=>8, 'status'=>'held',
+        ]);
     }
 
     public function test_only_admin_and_no_everyone_or_expired_edit(): void
