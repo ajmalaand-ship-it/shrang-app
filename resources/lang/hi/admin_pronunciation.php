@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'kabuli_small_words' => 'काबुली लहजे के छोटे शब्द',
+    'small_words_nobody' => 'कोई नहीं',
+    'small_words_admin' => 'सिर्फ़ मैं',
+    'small_words_everyone' => 'सभी',
+    'kabuli_vowels' => 'काबुली दरी में ē और ō की वर्तनी',
     'two' => 'दो अर्थ',
     'base_word' => 'शब्द',
     'vowelled' => 'हरकतों सहित',

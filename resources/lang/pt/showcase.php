@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'every' => 'Músicas em todos os idiomas',
+    'english_home' => 'Músicas da página inicial em inglês',
+    'change_pick' => 'Trocar',
+    'apply_picks' => 'Usar estas músicas',
+    'omit_pick' => 'Sem música',
     'title' => 'Músicas em destaque',
     'discover' => 'Descobrir',
     'homepage' => 'Página inicial',

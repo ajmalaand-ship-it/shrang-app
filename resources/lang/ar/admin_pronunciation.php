@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'kabuli_small_words' => 'الكلمات القصيرة باللهجة الكابلية',
+    'small_words_nobody' => 'لا أحد',
+    'small_words_admin' => 'أنا فقط',
+    'small_words_everyone' => 'الجميع',
+    'kabuli_vowels' => 'كتابة ē وō في لهجة كابل',
     'two' => 'معنيان',
     'base_word' => 'الكلمة',
     'vowelled' => 'بالحركات',

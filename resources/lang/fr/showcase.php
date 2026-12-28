@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'every' => 'Des chansons dans toutes les langues',
+    'english_home' => 'Chansons de la page d’accueil en anglais',
+    'change_pick' => 'Changer',
+    'apply_picks' => 'Utiliser ces chansons',
+    'omit_pick' => 'Aucune chanson',
     'title' => 'Sélection de chansons',
     'discover' => 'Découvrir',
     'homepage' => 'Page d’accueil',

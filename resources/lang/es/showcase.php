@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'every' => 'Canciones en todos los idiomas',
+    'english_home' => 'Canciones de la portada en inglés',
+    'change_pick' => 'Cambiar',
+    'apply_picks' => 'Usar estas canciones',
+    'omit_pick' => 'Sin canción',
     'title' => 'Canciones destacadas',
     'discover' => 'Descubrir',
     'homepage' => 'Página de inicio',

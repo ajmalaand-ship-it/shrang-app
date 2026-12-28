@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'every' => '모든 언어의 노래',
+    'english_home' => '영어 홈페이지의 노래',
+    'change_pick' => '변경',
+    'apply_picks' => '이 노래들 사용하기',
+    'omit_pick' => '노래 없음',
     'title' => '소개 목록',
     'discover' => '둘러보기',
     'homepage' => '홈페이지',

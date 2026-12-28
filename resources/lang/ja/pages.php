@@ -261,7 +261,7 @@ Shrangは13歳未満を対象としていません。13歳から17歳までの�
         'step2_title' => '曲のイメージを選ぶ',
         'step3_title' => '好きな場所で共有する',
         'how_learn_more' => 'Shrangの使い方を見る →',
-        'langs_title' => '曲の言語を選ぶ',
+        'langs_title' => '言語を選んでください',
         'pricing_title' => '作った分だけ支払う、わかりやすい料金',
         'free_badge' => '無料で始める',
         'free_credits' => ':bonusクレジット',

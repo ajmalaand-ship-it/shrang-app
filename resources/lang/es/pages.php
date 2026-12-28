@@ -261,7 +261,7 @@ Actualizaremos esta política cuando cambien nuestras prácticas y mostraremos l
         'step2_title' => 'Elige tu sonido',
         'step3_title' => 'Comparte tu canción',
         'how_learn_more' => 'Conoce mejor cómo funciona Shrang →',
-        'langs_title' => 'Elige el idioma de tu canción',
+        'langs_title' => 'Elige tu idioma',
         'pricing_title' => 'Precios claros. Paga según lo que uses',
         'free_badge' => 'Empieza gratis',
         'free_credits' => ':bonus créditos',

@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'every' => 'Songs in every language',
+    'english_home' => 'Songs on the English homepage',
+    'change_pick' => 'Change',
+    'apply_picks' => 'Use these songs',
+    'omit_pick' => 'No song',
     'title' => 'Showcase',
     'discover' => 'Discover',
     'homepage' => 'Homepage',

@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'kabuli_small_words' => 'Kabuli small words',
+    'small_words_nobody' => 'Nobody',
+    'small_words_admin' => 'Only me',
+    'small_words_everyone' => 'Everyone',
+    'kabuli_vowels' => 'Kabuli spelling for ē and ō',
     'two' => 'Two meanings',
     'base_word' => 'Word',
     'vowelled' => 'With harakat',

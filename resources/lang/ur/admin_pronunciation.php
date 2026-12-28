@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'kabuli_small_words' => 'کابلی لہجے کے چھوٹے الفاظ',
+    'small_words_nobody' => 'کوئی نہیں',
+    'small_words_admin' => 'صرف میں',
+    'small_words_everyone' => 'سب',
+    'kabuli_vowels' => 'کابلی دری میں ē اور ō کا املا',
     'two' => 'دو معنی',
     'base_word' => 'لفظ',
     'vowelled' => 'اعراب کے ساتھ',

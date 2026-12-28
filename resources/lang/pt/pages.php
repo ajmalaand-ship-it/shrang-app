@@ -261,7 +261,7 @@ Vamos atualizar esta política quando nossas práticas mudarem e mostrar a nova 
         'step2_title' => 'Escolha seu som',
         'step3_title' => 'Compartilhe sua música',
         'how_learn_more' => 'Saiba como o Shrang funciona →',
-        'langs_title' => 'Escolha o idioma da sua música',
+        'langs_title' => 'Escolha seu idioma',
         'pricing_title' => 'Preços simples. Pague conforme usar',
         'free_badge' => 'Grátis para começar',
         'free_credits' => ':bonus créditos',

@@ -261,7 +261,7 @@ Wenn sich unser Umgang mit Daten ändert, aktualisieren wir diese Erklärung und
         'step2_title' => 'Wähle deinen Klang',
         'step3_title' => 'Teile deinen Song überall',
         'how_learn_more' => 'So funktioniert Shrang →',
-        'langs_title' => 'Wähle die Sprache deines Songs',
+        'langs_title' => 'Wähle deine Sprache',
         'pricing_title' => 'Einfache Preise ohne Abo',
         'free_badge' => 'Kostenlos starten',
         'free_credits' => ':bonus Credits',

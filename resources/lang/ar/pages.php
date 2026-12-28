@@ -261,7 +261,7 @@ return [
         'step2_title' => 'اختر الصوت المفضل',
         'step3_title' => 'شارك أغنيتك أينما أردت',
         'how_learn_more' => 'اعرف كيف يعمل شرنغ →',
-        'langs_title' => 'اختر لغة أغنيتك',
+        'langs_title' => 'اختر لغتك',
         'pricing_title' => 'أسعار واضحة ودفع حسب الاستخدام',
         'free_badge' => 'بداية مجانية',
         'free_credits' => ':bonus',

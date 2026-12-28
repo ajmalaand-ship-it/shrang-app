@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'every' => 'すべての言語の曲',
+    'english_home' => '英語版トップページの曲',
+    'change_pick' => '変更',
+    'apply_picks' => 'この選曲を使う',
+    'omit_pick' => '曲なし',
     'title' => '曲の紹介',
     'discover' => 'みんなの曲',
     'homepage' => 'ホームページ',

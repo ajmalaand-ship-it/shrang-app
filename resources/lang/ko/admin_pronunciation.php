@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'kabuli_small_words' => '카불 다리어의 짧은 단어',
+    'small_words_nobody' => '사용 안 함',
+    'small_words_admin' => '나만',
+    'small_words_everyone' => '모두',
+    'kabuli_vowels' => '카불 방언의 ē 및 ō 표기',
     'two' => '두 가지 뜻',
     'base_word' => '단어',
     'vowelled' => '모음 기호 포함',
