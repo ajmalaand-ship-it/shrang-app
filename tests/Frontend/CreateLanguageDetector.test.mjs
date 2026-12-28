@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
-import {omittedLines, cleanSongLines, cleanLyrics, lyricChecks, ghazalOmission, fitWrittenLyrics, chaharparehFit, tappaFit, ghazalFit, countLyricsWords, fittingLyricLines, measureLyrics, detectLyricsScript, isMismatch} from '../../resources/js/create-language-detector.js';
+import {openMusicSeconds, omittedLines, cleanSongLines, cleanLyrics, lyricChecks, ghazalOmission, fitWrittenLyrics, chaharparehFit, tappaFit, ghazalFit, countLyricsWords, fittingLyricLines, measureLyrics, detectLyricsScript, isMismatch} from '../../resources/js/create-language-detector.js';
 
 // PHP owns the configuration; both implementations exercise the same cases.
 const root = new URL('../../', import.meta.url);
@@ -153,3 +153,8 @@ assert.equal(cleanSongLines(verse+'\nشریک یې کړئ', socialLine), verse);
 assert.equal(cleanSongLines(verse+'\nQ', socialLine), verse);
 assert.equal(cleanSongLines('Share a quiet morning\nLike a bird', socialLine), 'Share a quiet morning\nLike a bird');
 assert.equal(cleanSongLines(verse+'\n\n(One Last Echo)', socialLine), verse+'\n\n(One Last Echo)');
+
+const openPoem = Array(8).fill('د سپینو غرونو لارې').join('\n');
+assert.equal(openMusicSeconds(openPoem, 180), 75);
+assert.equal(openMusicSeconds(openPoem, 60), 60);
+assert.equal(openMusicSeconds('', 180), 0);

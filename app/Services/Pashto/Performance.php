@@ -325,6 +325,13 @@ final class Performance
                     ->whereNot('id', $job->id)->whereNotNull('request_metadata->performance')
                     ->whereIn('status', ['running', 'done'])
                     ->orderByDesc('request_metadata->performance->chosen_at')->latest()->latest('id');
+                if (isset($meta['open_music'])) {
+                    $last = (clone $history)->whereNotNull('request_metadata->open_music')
+                        ->first(['request_metadata->performance as choice']);
+                    // Before rotation the fixed list started with guitar.
+                    $previousFirst = $last ? (json_decode($last->choice, true)['instrument_order'][0] ?? 'guitar') : null;
+                    $order = OpenMusic::instrumentOrder($previousFirst);
+                }
                 $recent = (clone $history)->limit(3)->get(['request_metadata->performance as choice'])
                     ->map(fn ($row) => json_decode($row->choice, true))->filter()->values()->all();
                 // A remake may put an older source first. Keep the owner's automatic turn independent.
@@ -350,12 +357,23 @@ final class Performance
                         }
                     }
                 }
+                if (isset($order)) {
+                    $pick['instrument_order'] = $order;
+                }
+                if (isset($meta['open_music'], $reading['form'])) {
+                    $pick['form'] = $reading['form'];
+                    $pick['stanzaLengths'] = $reading['stanzaLengths'] ?? [];
+                }
                 $pick['chosen_at'] = now()->format('Y-m-d H:i:s.u');
                 $job->update(['request_metadata' => [...($job->request_metadata ?? []), 'performance' => $pick]]);
 
                 return $pick;
             });
-        } elseif (! isset($meta['performance'])) {
+        } elseif (! isset($meta['performance']) || (isset($meta['open_music']) && !isset($pick['instrument_order']))) {
+            // A recovered pre-rotation job has a singer but no instrument order.
+            if (isset($meta['open_music'])) {
+                $pick['instrument_order'] ??= OpenMusic::instrumentOrder('guitar');
+            }
             $job->update(['request_metadata' => [...$meta, 'performance' => $pick]]);
         }
 
@@ -381,6 +399,13 @@ final class Performance
         return SoloVoice::frame(rtrim($header)."\n".PromptService::creativeDirectionLine($sound), $shape, $lead, $colour, $custom)."Lyrics:\n".$body;
     }
 
+    public static function safeFeatures(string $sound): string
+    {
+        // Keep concrete requests, discard references to identifiable performers.
+        preg_match_all('/\b(?:guitar|piano|flute|cello|violin|synth|bass|drums|tabla|rubab|harmonium|oud|saxophone|sarinda|clapping|joyful|quiet|upbeat|gentle|sad|bright|fast|slow|husky|breathy|soft)\b|ګیتار|رباب|پیانو|طبله|شپېلۍ/iu', $sound, $safe);
+        return implode(', ', array_unique($safe[0]));
+    }
+
     public static function render(string $prompt, string $shape, array $pick, string $sound): string
     {
         // Recovered jobs may still carry a retired dance or rock arrangement.
@@ -391,9 +416,7 @@ final class Performance
         $group = isset(SongVoices::PROMPTS[$lead]);
         $sound = trim($sound);
         if (isset($flags['artist'])) {
-            // Keep concrete requests, discard references to identifiable performers.
-            preg_match_all('/\b(?:guitar|piano|flute|cello|violin|synth|bass|drums|tabla|rubab|harmonium|oud|saxophone|sarinda|clapping|joyful|quiet|upbeat|gentle|sad|bright|fast|slow|husky|breathy|soft)\b|ګیتار|رباب|پیانو|طبله|شپېلۍ/iu', $sound, $safe);
-            $sound = implode(', ', array_unique($safe[0]));
+            $sound = self::safeFeatures($sound);
             if ($sound === '') {
                 $flags = [];
             }

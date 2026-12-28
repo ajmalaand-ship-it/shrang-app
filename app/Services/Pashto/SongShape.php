@@ -195,7 +195,7 @@ final class SongShape
     }
 
     /** Match adjacent short-long lines within each stanza. Resume after any orphan. */
-    private static function tappaPairs(string $text): array
+    public static function tappaPairs(string $text): array
     {
         [$lines, , $stanzas] = self::socialLines($text);
         $pairs = [];

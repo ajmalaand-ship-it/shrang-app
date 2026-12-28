@@ -131,6 +131,10 @@ final class SingingPipeline
             }
             $harakat = count($parts) === count($originals) ? implode("\n", $parts) : $clean;
         }
+        if (!empty($context['open_music']) && Marks::additions($clean, $harakat) === null) {
+            // A marking response may add marks, never replace words.
+            $harakat = $clean;
+        }
         if ($choices) {
             $marking['two_meanings'] = [];
             $harakat = $meanings->apply($harakat, $choices, $marking['two_meanings']);
@@ -242,7 +246,7 @@ final class SingingPipeline
         return [
             'original' => $original, 'lyrics' => $lyrics, 'line_readings' => $readings->snapshot + ($alternate->snapshot ?? []),
             ...($paired ? ['alternate_lyrics' => $alternateLyrics, 'alternate_lines' => $alternateText] : []),
-            ...(!empty($context['lab']) || !empty($context['classical']) ? ['sung_lines' => $dari ? $lyrics : $letterText] : []),
+            ...(!empty($context['lab']) || !empty($context['classical']) || !empty($context['open_music']) ? ['sung_lines' => $dari ? $lyrics : $letterText] : []),
             ...(isset($social) ? ['social_sections' => $social['sections']] : []),
             'prompt' => $dari ? $this->prompts->buildSongPrompt([
                 'language' => $language, 'lyrics' => $lyrics, 'style' => $style, 'voice' => $voice,

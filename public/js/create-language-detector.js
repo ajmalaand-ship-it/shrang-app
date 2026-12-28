@@ -251,6 +251,13 @@ function ghazalLines(text) {
     return withoutHeading(text).split(lyricLineBreak).map(line => line.trim()).filter(line => line && !section.test(line));
 }
 
+export function openMusicSeconds(text, maximum) {
+    const lines = ghazalLines(text);
+    if (!lines.length) return 0;
+    const words = lines.join(' ').match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}\u200c]*/gu)?.length || 0;
+    return Math.min(Number(maximum), Math.max(30, 5 * Math.ceil((10 + 1.5 * words + 2 * lines.length) / 5)));
+}
+
 export function ghazalFit(text, language, style, limits) {
     if (language === 'ps' && (!style || style === 'modern_ghazal')) return null;
     const slow = {ps: 'slow_ghazal', fa_af: 'dari_ghazal', fa: 'dari_ghazal', ur: 'ghazal'}[language];
@@ -790,6 +797,10 @@ function initCreateV2(root) {
     function fitKey() {
         return JSON.stringify([lyrics.value, selectedLanguage(), style.value, selectedLength()]);
     }
+    function openMusic(seconds) {
+        return selectedLanguage() === 'ps' && style.value === 'modern_emotional'
+            && !!JSON.parse(root.dataset.classicalLimits || '{}')[seconds];
+    }
     function classicalFit(seconds) {
         const cap = JSON.parse(root.dataset.classicalLimits || '{}')[seconds];
         if (!cap || selectedLanguage() !== 'ps' || style.value !== 'modern_ghazal') return null;
@@ -799,6 +810,7 @@ function initCreateV2(root) {
         return {sung, left:total - sung, omitted:lines.length - 2*sung};
     }
     function omissions() {
+        if (openMusic(selectedLength())) return null;
         const classical = classicalFit(selectedLength());
         if (classical) return classical.left ? classical : null;
         if (form.querySelector('[name=pronounce][type=checkbox]')?.checked === false) return null;
@@ -1146,13 +1158,13 @@ function initCreateV2(root) {
         couplets.hidden = true;
         const literal = form.querySelector('[name=pronounce][type=checkbox]')?.checked === false;
         const classical = classicalFit(chosen);
-        const estimate = classical?.sung && JSON.parse(root.dataset.classicalTimes)[chosen][classical.sung];
+        const estimate = openMusic(chosen) ? openMusicSeconds(lyrics.value, chosen) : classical?.sung && JSON.parse(root.dataset.classicalTimes)[chosen][classical.sung];
         for (const note of root.querySelectorAll('[data-classical-time]')) {
             note.hidden = !estimate;
             const time = Math.floor(estimate / 60) + ':' + String(estimate % 60).padStart(2, '0');
             note.textContent = estimate ? root.dataset.expected.replace(':time', '\u2066' + time + '\u2069') : '';
         }
-        const omitted = classical?.omitted ?? (chosen !== '300' && (literal || root.hasAttribute('data-owner-preview') && selectedLanguage() === 'fa_ir') ? 0 : omittedLines(lyrics.value, selectedLanguage(), style.value, chosen, wordLimits,
+        const omitted = openMusic(chosen) ? 0 : classical?.omitted ?? (chosen !== '300' && (literal || root.hasAttribute('data-owner-preview') && selectedLanguage() === 'fa_ir') ? 0 : omittedLines(lyrics.value, selectedLanguage(), style.value, chosen, wordLimits,
             lengthRules[selectedLanguage()], JSON.parse(root.dataset.ghazalLimits),
             JSON.parse(root.dataset.tappaLimits), JSON.parse(root.dataset.chaharparehLimits)));
         const invalid = chosen !== '300' && chaharparehFit(lyrics.value, selectedLanguage(), style.value, chosen,
@@ -1584,7 +1596,7 @@ function initCreateV2(root) {
         confirmLength();
         updateLength();
         if (written && originalDraft && !preview) {
-            const fitted = input.value === '300' ? originalDraft : fitWrittenLyrics(originalDraft, input.value, wordLimits[input.value], lengthRules[selectedLanguage()]);
+            const fitted = openMusic(input.value) || input.value === '300' ? originalDraft : fitWrittenLyrics(originalDraft, input.value, wordLimits[input.value], lengthRules[selectedLanguage()]);
             if (!fitted) {
                 go(2);
                 root.querySelector('#create-v2-writer-error').textContent = writerText.error;
@@ -1756,7 +1768,7 @@ function initCreateV2(root) {
             get overLimit() { return written && originalDraft && selectedLength() !== '300' && wordCount > wordLimits[selectedLength()]; },
             fitWritten() {
                 if (!written || !originalDraft) return;
-                const fitted = selectedLength() === '300' ? originalDraft : fitWrittenLyrics(originalDraft, selectedLength(), wordLimits[selectedLength()], lengthRules[selectedLanguage()]);
+                const fitted = openMusic(selectedLength()) || selectedLength() === '300' ? originalDraft : fitWrittenLyrics(originalDraft, selectedLength(), wordLimits[selectedLength()], lengthRules[selectedLanguage()]);
                 if (fitted) { lyrics.value = fitted; updateLyrics(); persist(); }
             },
             get fitted() {
@@ -1787,6 +1799,7 @@ function initCreateV2(root) {
             write: () => writeLyrics(),
             review: () => go(6),
             fit(seconds) {
+                if (openMusic(seconds)) return null;
                 const classical = classicalFit(seconds);
                 if (classical) return classical;
                 return ghazalOmission(lyrics.value, selectedLanguage(), style.value, seconds,

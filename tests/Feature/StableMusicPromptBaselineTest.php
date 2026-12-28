@@ -1478,8 +1478,13 @@ final class StableMusicPromptBaselineTest extends TestCase
             self::assertCount(1, $attempts);
             self::assertSame($expected,$record->request_metadata['effective_model']);
             self::assertSame($expected,$attempts[0]['mode']['model']);
-            self::assertStringContainsString($expected === 'lyria-4' ? 'New music,' : 'New Pashto music. Rubab leads', $attempts[0]['prompt']);
-            if ($expected === 'lyria-4') self::assertSame(1, substr_count($attempts[0]['prompt'], 'Sung in Pashto.'));
+            if ($user === $owner && $expected === 'lyria-4') {
+                self::assertStringContainsString('Modern Pashto studio song, sung in Pashto.', $attempts[0]['prompt']);
+                self::assertSame(1, substr_count($attempts[0]['prompt'], 'sung in Pashto.'));
+            } else {
+                self::assertStringContainsString($expected === 'lyria-4' ? 'New music,' : 'New Pashto music. Rubab leads', $attempts[0]['prompt']);
+                if ($expected === 'lyria-4') self::assertSame(1, substr_count($attempts[0]['prompt'], 'Sung in Pashto.'));
+            }
             self::assertStringContainsString('Soft guitar', $attempts[0]['prompt']);
         }
         self::assertSame(2, \App\Models\AiUsageLog::where('model','lyria-4')->where('provider_cost_usd',0.10)->count());
@@ -1560,14 +1565,14 @@ final class StableMusicPromptBaselineTest extends TestCase
         if ($custom) {
             self::assertSame("کتاب\nکتاب",$attempts[0]['lyrics']);
             self::assertStringContainsString('کِتاب',$attempts[1]['lyrics']);
-            foreach ($attempts as $attempt) {
-                self::assertStringContainsString(\App\Services\SongOpening::direction(0),$attempt['prompt']);
+            foreach ($attempts as $index => $attempt) {
+                self::assertSame($index === 1, str_contains($attempt['prompt'], \App\Services\SongOpening::direction(0)));
                 self::assertStringNotContainsString('[Intro]',$attempt['prompt']);
             }
             Http::assertNotSent(fn (Request $r) => !str_ends_with($r->url(), '/v1beta/interactions'));
         } else {
-            self::assertStringContainsString('New music,',$attempts[0]['prompt']);
-            self::assertSame(1, substr_count($attempts[0]['prompt'], 'Sung in Pashto.'));
+            self::assertStringContainsString('Modern Pashto studio song, sung in Pashto.',$attempts[0]['prompt']);
+            self::assertSame(1, substr_count($attempts[0]['prompt'], 'sung in Pashto.'));
         }
         if ($different) {
             self::assertSame(['four','old'],array_column($attempts,'letter_singer'));
@@ -1580,8 +1585,8 @@ final class StableMusicPromptBaselineTest extends TestCase
             self::assertGreaterThan(0, $firstMusic);
             self::assertFalse($calls->slice($firstMusic)->contains(fn ($url) => str_contains($url, 'api.openai.com')));
         } elseif (!$custom && $status!==200) {
-            self::assertSame($attempts[0]['lyrics'],last($attempts)['lyrics']);
-            $legacy = \App\Services\Pashto\Prompt::build($attempts[0]['lyrics'],60,'','female',null,'Quiet piano',false,'modern_emotional');
+            self::assertSame($meta['pashto_singing']['alternate_lyrics'],last($attempts)['lyrics']);
+            $legacy = \App\Services\Pashto\Prompt::build(last($attempts)['lyrics'],60,'','female',null,'Quiet piano',false,'modern_emotional');
             self::assertSame($legacy,last($attempts)['prompt']);
             self::assertSame('female',$meta['performance']['lead']);
             self::assertStringContainsString('Quiet piano',$attempts[0]['prompt']);

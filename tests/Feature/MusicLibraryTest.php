@@ -9,6 +9,7 @@ use App\Models\MediaAsset;
 use App\Models\User;
 use App\Services\AdminSettingsService;
 use App\Services\MusicGuide;
+use App\Services\Pashto\OpenMusic;
 use App\Services\MusicLibrary;
 use App\Services\Reels\LyricTiming;
 use App\Services\SongTakes;
@@ -30,6 +31,153 @@ final class MusicLibraryTest extends TestCase
     private User $owner;
 
     private string $path;
+
+    public function test_open_music_defaults_yield_to_the_sound_description(): void
+    {
+        $plan = ['form'=>'ghazal', 'lyrics'=>"د غره پر سر رڼا ده\nپه شنه دره رڼا ده"];
+        $singer = "A man in his late thirties with a deep, warm voice sings for about 60 seconds.\n";
+        $order = OpenMusic::instrumentOrder(null);
+        $list = 'Choose what suits the poem from '.implode(', ', $order).', and let them take turns. ';
+        $low = 'Drums and bass stay soft under the voice and rise only when needed. ';
+        $end = 'Singer and music together. Find the melody, repeats and breaks yourself. Sing only the written words. End soon after the last line.'
+            ."\nEvery two lines belong together; the opening couplet may return.\nLyrics:\n".$plan['lyrics'];
+        foreach ([true, false] as $sample) {
+            $head = $singer.'Modern Pashto studio song'.($sample ? ' in the style of this music' : '').', sung in Pashto. ';
+            foreach ([
+                ['', [], $list.$low],
+                ['Warm and gentle', [], $list.$low],
+                ['Use a harmonium', [], $low],
+                ['Use a dulcimer', ['instruments'=>true], $low],
+                ['Strong voice, gentle drums', ['instruments'=>true], $list.$low],
+                ['sad and slow', ['mood'=>true], $list.$low],
+                ['Piano only', ['instruments'=>true], $low],
+                ['strong drums', ['instruments'=>true], $list],
+                ['Make the drums louder', [], $list],
+                ['قوي ډرمونه', [], $list],
+                ['Guitar with loud drums', ['instruments'=>true], ''],
+            ] as [$sound, $constraints, $defaults]) {
+                $prefix = $sound === '' ? '' : "Creative direction: $sound\n";
+                self::assertSame($prefix.$head.$defaults.$end,
+                    OpenMusic::prompt($plan, ['instrument_order'=>$order, 'constraints'=>$constraints], 'male', $sound, 60, $sample));
+            }
+        }
+        Http::assertNothingSent();
+    }
+
+    public function test_open_music_refuses_cut_reordered_or_extra_words_and_uncertain_captions(): void
+    {
+        $source = "د باغ شنې پاڼې\nیو سپین ګل\nسیوری اوږد شو";
+        $plan = OpenMusic::arrange($source, $source, null);
+        self::assertSame('free', $plan['form']);
+        $prompt = OpenMusic::prompt($plan, ['instrument_order'=>OpenMusic::instrumentOrder(null)], 'male', 'Warm sound', 30, false);
+        self::assertStringStartsWith("Creative direction: Warm sound\n", $prompt);
+        self::assertStringNotContainsString('in the style of this music', $prompt);
+        self::assertSame(60, OpenMusic::seconds(str_repeat($source."\n", 5), 60));
+        self::assertSame(75, OpenMusic::seconds(implode("\n", array_fill(0,8,'د سپینو غرونو لارې')),180));
+        foreach (["د باغ شنې پاڼې", implode("\n", array_reverse(explode("\n",$source))),
+            str_replace('ګل','باد',$source), $source."\nپردی غږ"] as $wrong) {
+            $bad = str_replace($source, $wrong, $prompt);
+            try {
+                OpenMusic::guard($source, ['lyrics'=>$wrong,'prompt'=>$bad,'song_retry_request'=>['prompt'=>$bad]]);
+                self::fail('Unverified lyrics passed.');
+            } catch (\LogicException) {
+                self::assertNull(OpenMusic::captions($source, $source, encrypt(['plan'=>$wrong])));
+            }
+        }
+        self::assertNull(OpenMusic::captions($source, $source, null));
+        $clip = new Clip(['lyrics_input'=>$source,'ai_metadata'=>['open_order_known'=>false]]);
+        self::assertSame('', \App\Services\Reels\ClipLyricTiming::lyrics($clip));
+        self::assertFalse(OpenMusic::applies(false,'lyria-4','ps',OpenMusic::STYLE));
+        self::assertFalse(OpenMusic::applies(true,'lyria-3.5','ps',OpenMusic::STYLE));
+        self::assertFalse(OpenMusic::applies(true,'lyria-4','fa_af',OpenMusic::STYLE));
+        self::assertFalse(OpenMusic::applies(true,'lyria-4','ps',''));
+        Http::assertNothingSent();
+    }
+
+    public function test_open_music_follows_all_four_poems_and_uses_the_returned_order(): void
+    {
+        $ids = [$this->addPiece(), $this->addPiece()];
+        $this->library->change(function (&$catalog) use ($ids) {
+            foreach ($ids as $i => $id) {
+                $catalog['pieces'][$id]['style'] = OpenMusic::STYLE;
+                $catalog['pieces'][$id]['ghazal_start'] = 3 + $i;
+                $catalog['pieces'][$id]['mode'] = 'direct';
+            }
+        });
+        $this->post(route('admin.library.update', $ids[0]), ['action'=>'save','mode'=>'style','start'=>0])->assertSessionHasNoErrors();
+        app(AdminSettingsService::class)->savePashtoPronunciation(array_fill_keys([30,60,180], false), 'eastern', $this->owner->id);
+        $this->post(route('admin.ai.update'), ['key'=>'pashto_lyria_four','value'=>'admins'])->assertRedirect();
+        config(['ai.gemini.api_key'=>'synthetic']);
+        $form = '';
+        $sent = [];
+        Http::fake(['*/v1beta/models/*' => function ($request) use (&$form) {
+            self::assertArrayHasKey('form', $request['generationConfig']['responseSchema']['properties']);
+            $data = ['form'=>$form,'theme'=>'nature','energy'=>'medium','speaker'=>'unknown','world'=>'Afghan','grief'=>false];
+
+            return Http::response(['candidates'=>[['finishReason'=>'STOP','content'=>['parts'=>[['text'=>json_encode($data)]]]]]]);
+        }, '*/v1beta/interactions' => function ($request) use (&$sent) {
+            $input = $request['input'];
+            $sent[] = $input[0]['text'];
+            $words = explode("Lyrics:\n", $input[0]['text'])[1];
+            $plan = "# Studio\n> Music notes\n## Verse\n".$words."\n## Return\n".explode("\n", $words)[0];
+
+            return Http::response(['id'=>'fixture','steps'=>[['type'=>'model_output','content'=>[
+                ['type'=>'text','text'=>$plan], ['type'=>'audio','data'=>$input[1]['data']],
+            ]]]]);
+        }]);
+        $poems = [
+            'ghazal'=>"د لمر په غېږ کې رڼا ده\nد ګل په زړه کې رڼا ده\nپر شنو پاڼو وږمه تېره شوه\nد غره په سر کې رڼا ده",
+            'stanza'=>"د شنو غونډیو پر سر باد لګي\nد پاڼو سیوري ورو ورو خوځي\nله لرې سپینې وریځې راځي\nد کلي ماشومان راپاڅي\nد سیند له غاړې غږ راځي\nد بڼ پر لاره ګلان خاندي\nوړې مرغۍ په څانګو کښېني\nزموږ په کلي سهار کېږي",
+            'tappa'=>"د ګل په پاڼه\nد سپینو غرونو پر سر باد لګي\nد بڼ په لاره\nد کلي ماشومان سندرې وايي",
+            'free'=>"پر دېوال مې سیوری لنډ شو\nیوه وړه پاڼه\nله کړکۍ ورو تېره شوه",
+        ];
+        $previous = null;
+        foreach ($poems as $form => $poem) {
+            $this->post(route('create.song'), ['visibility'=>'private','submission_token'=>(string) Str::uuid(),
+                'language'=>'ps','song_length'=>180,'style'=>OpenMusic::STYLE,'voice'=>'male','lyrics'=>$poem])->assertSessionHasNoErrors();
+            $queued = Queue::pushed(GenerateSongJob::class)->last();
+            app()->call([$queued, 'handle']);
+            $job = GenerationJob::where("clip_id", Clip::where("lyrics_input", $poem)->sole()->id)->where("job_class", GenerateSongJob::class)->sole();
+            $meta = $job->request_metadata;
+            self::assertSame('done', $job->status);
+            self::assertSame($form, $meta['open_music']['form']);
+            self::assertSame('style', $meta['music_library']['mode']);
+            self::assertSame(count($sent) % 2 ? 0 : 4, $meta['music_library']['start']);
+            $prompt = end($sent);
+            $order = $meta['performance']['instrument_order'];
+            $traditional = ['harmonium', 'rubab', 'tabla', 'flute'];
+            self::assertEqualsCanonicalizing([...$traditional, 'guitar', 'keyboard', 'piano', 'strings'], $order);
+            self::assertNotSame($previous, $order[0]);
+            $previous = $order[0];
+            for ($i = 1; $i < 8; $i++) {
+                self::assertNotSame(in_array($order[$i-1], $traditional, true), in_array($order[$i], $traditional, true));
+            }
+            self::assertStringContainsString('Modern Pashto studio song in the style of this music, sung in Pashto. '
+                .'Choose what suits the poem from '.implode(', ', $order).', and let them take turns. '
+                .'Drums and bass stay soft under the voice and rise only when needed.', $prompt);
+            app(\App\Services\Pashto\Performance::class)->forJob($job->fresh(), 'lyria-4', 'ps', OpenMusic::STYLE,
+                $prompt, $poem, OpenMusic::STYLE, 'male', '', false);
+            self::assertSame($order, $job->fresh()->request_metadata['performance']['instrument_order']);
+            self::assertStringContainsString(OpenMusic::HINTS[$form], $prompt);
+            self::assertStringNotContainsString('[Chorus]', $prompt);
+            $lines = explode("\n", $poem);
+            $size = match ($form) {'ghazal','tappa'=>2,'stanza'=>4,default=>3};
+            $expected = implode("\n\n", array_map(fn ($group)=>implode("\n",$group), array_chunk($lines,$size)));
+            self::assertStringEndsWith("Lyrics:\n".$expected, $prompt);
+            self::assertSame($poem."\n".$lines[0], \App\Services\Reels\ClipLyricTiming::lyrics($job->clip));
+            self::assertSame($poem, $job->clip->lyrics_input);
+            self::assertSame(OpenMusic::seconds($poem,180), $meta['song_outbound_attempts'][0]['mode']['duration_seconds']);
+            $panel = SongTakes::panel($job->clip, SongTakes::primary($job->clip));
+            self::assertSame([...$lines, $lines[0]], array_column($panel['lines'], 'text'));
+            $this->get(route('studio.show', $job->clip))->assertOk()->assertSee($poem."\n".$lines[0]);
+        }
+        self::assertCount(4, $sent);
+        $this->library->change(function (&$catalog) use ($ids) {
+            $catalog['pieces'][$ids[0]]['on'] = false;
+        });
+        self::assertSame('empty', $this->library->choose(OpenMusic::STYLE, true, open:true)['reason']);
+        self::assertSame($ids[1], $this->library->choose(OpenMusic::STYLE, true, open:true)['id']);
+    }
 
     protected function setUp(): void
     {

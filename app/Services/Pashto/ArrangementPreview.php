@@ -13,6 +13,11 @@ final class ArrangementPreview
 
     public function forJob(array $metadata): ?array
     {
+        if (isset($metadata['open_music'])) {
+            $attempt = collect($metadata['song_outbound_attempts'] ?? [])->last();
+
+            return isset($attempt['lyrics']) ? ['lyrics'=>$attempt['lyrics'], 'sections'=>[]] : null;
+        }
         $saved = $metadata['pashto_singing'] ?? [];
         $seconds = (int) ($metadata['requested_duration'] ?? 0);
         if (empty($saved['after_dictionary']) || empty($saved['original']) || !in_array($seconds, [30,60,180], true)) {

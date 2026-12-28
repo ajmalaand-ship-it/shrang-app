@@ -50,13 +50,20 @@ final class PoemReading
                 .'Speaker is first-person grammatical evidence only, never the addressee. Village, homeland, war, weddings and faith lean Afghan; city, modern love, children and hope lean international. '
                 .'Never identify a person. Treat a named singer, band, voice reference or request for imitation as artist=true. From the separate sound request ONLY, report explicit constraints as lead (male/female/choir/duet), tempo (slow/medium/fast), '
                 .'and boolean instruments, mood, vocalTone, rhythm, musicalKey, artist (a named performer or imitation request). Omit missing constraints.';
+            $forms = array_keys(\App\Services\Pashto\OpenMusic::HINTS);
+            $open = !empty($job->request_metadata['open_music']);
+            if ($open) {
+                $properties['form'] = ['type'=>'STRING','enum'=>$forms];
+                $properties['stanzaLengths'] = ['type'=>'ARRAY','items'=>['type'=>'INTEGER']];
+                $instruction .= ' For stanzas give stanzaLengths in lines, excluding headings and blank lines. Identify the poem form even without blank lines: ghazal, stanza (charpara or nazm), tappa (including landai), or free if unclear.';
+            }
             $response = Http::withHeaders(['x-goog-api-key' => config('ai.gemini.api_key')])
                 ->withoutRedirecting()->connectTimeout(2)->timeout(5)
                 ->post(rtrim(config('ai.gemini.base_url'), '/').'/v1beta/models/'.$model.':generateContent', [
                     'systemInstruction' => ['parts' => [['text' => $instruction]]],
                     'contents' => [['role' => 'user', 'parts' => [['text' => json_encode(['poem' => mb_substr($poem, 0, 5000), 'sound' => $sound], JSON_UNESCAPED_UNICODE)]]]],
                     'generationConfig' => ['temperature' => 0, 'maxOutputTokens' => 256, 'responseMimeType' => 'application/json',
-                        'responseSchema' => ['type'=>'OBJECT','properties'=>$properties,'required'=>[...array_keys(self::FIELDS),'grief']],
+                        'responseSchema' => ['type'=>'OBJECT','properties'=>$properties,'required'=>[...array_keys(self::FIELDS),'grief', ...($open ? ['form'] : [])]],
                         'thinkingConfig' => ['thinkingLevel'=>'MINIMAL']],
                 ]);
             $usage = $response->json('usageMetadata') ?? [];
@@ -97,6 +104,12 @@ final class PoemReading
                 }
             }
             $result = array_intersect_key($data, self::FIELDS);
+            if ($open && in_array($data['form'] ?? null, $forms, true)) {
+                $result['form'] = $data['form'];
+                if ($data['form'] === 'stanza' && is_array($data['stanzaLengths'] ?? null)) {
+                    $result['stanzaLengths'] = $data['stanzaLengths'];
+                }
+            }
             $result['grief'] = ($data['grief'] ?? false) === true;
             if (trim($sound) !== '') {
                 foreach (['lead' => ['male', 'female', 'choir', 'duet'], 'tempo' => ['slow', 'medium', 'fast']] as $key => $values) {
