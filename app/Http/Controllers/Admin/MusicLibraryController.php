@@ -51,7 +51,7 @@ final class MusicLibraryController
                 $data = $request->validate(['mode' => 'required|in:style,direct', 'start' => 'required|integer|min:0|max:'.max(0, $piece['seconds'] - 30)]);
                 $piece['mode'] = $data['mode'];
                 $piece['start'] = (int) $data['start'];
-                if ($piece['style'] === 'modern_ghazal') {
+                if (in_array($piece['style'], ['modern_ghazal', \App\Services\Pashto\OpenMusic::STYLE], true)) {
                     $piece['ghazal_start'] = $piece['start'];
                     $piece['manual_start'] = true;
                 }

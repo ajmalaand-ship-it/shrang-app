@@ -106,7 +106,7 @@ final class MusicLibrary
                 $dir = $this->root().'/'.$id;
                 $process = new Process(['nice', '-n', '19', 'ionice', '-c', '3',
                     dirname(base_path()).'/.local/shrang-demucs-4.0.1/bin/python', base_path('scripts/music-library.py'),
-                    "$dir/original.".$piece['format'], "$dir/output.tmp", $piece['instrumental'] ? 'check' : 'separate', $piece['style'] === 'modern_ghazal' ? 'ghazal' : 'standard'],
+                    "$dir/original.".$piece['format'], "$dir/output.tmp", $piece['instrumental'] ? 'check' : 'separate', in_array($piece['style'], ['modern_ghazal', Pashto\OpenMusic::STYLE], true) ? 'ghazal' : 'standard'],
                     base_path(), ['OMP_NUM_THREADS' => '1', 'OPENBLAS_NUM_THREADS' => '1', 'MKL_NUM_THREADS' => '1']);
                 try {
                     $process->setTimeout(3600)->mustRun();
@@ -138,13 +138,13 @@ final class MusicLibrary
         }
     }
 
-    public function choose(string $style, bool $admin, ?array $prior = null): array
+    public function choose(string $style, bool $admin, ?array $prior = null, bool $open = false): array
     {
         if (! file_exists($this->root().'/catalog.json')) {
             return ['reason' => $admin ? 'empty' : 'off'];
         }
 
-        return $this->change(function (&$catalog) use ($style, $admin, $prior) {
+        return $this->change(function (&$catalog) use ($style, $admin, $prior, $open) {
             if ($catalog['audience'] !== 'everyone' && ! ($admin && $catalog['audience'] === 'admins')) {
                 return ['reason' => 'off'];
             }
@@ -164,6 +164,17 @@ final class MusicLibrary
                     }
                 }
             }
+            if ($open) {
+                foreach ($available as $key => $piece) {
+                    $start = !empty($piece['manual_start']) ? $piece['start'] : ($piece['ghazal_start'] ?? null);
+                    if ($start === null || $start < 0 || $start + 30 > $piece['seconds']) {
+                        unset($available[$key]);
+                        continue;
+                    }
+                    $available[$key]['mode'] = 'style';
+                    $available[$key]['start'] = $start;
+                }
+            }
             $ids = array_keys($available);
             if (! $ids) {
                 return ['reason' => 'empty'];
@@ -172,6 +183,10 @@ final class MusicLibrary
                 return isset($available[$prior['id']]) ? $prior : ['reason' => 'empty'];
             }
             $last = array_search($catalog['last'][$style] ?? null, $ids, true);
+            if ($open && count($ids) === 1 && $last !== false) {
+                unset($catalog['last'][$style]);
+                return ['reason' => 'empty'];
+            }
             $id = $ids[$last === false ? 0 : ($last + 1) % count($ids)];
             $catalog['last'][$style] = $id;
 

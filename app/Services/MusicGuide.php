@@ -131,7 +131,7 @@ final class MusicGuide
         return SoloVoice::frame($music."\n", 'modern_ghazal', $lead, $pick['colour'] ?? 0, false);
     }
 
-    public function prepare(GenerationJob $job, string $style, int $seconds, bool $classical, array $params): array
+    public function prepare(GenerationJob $job, string $style, int $seconds, bool $classical, array $params, bool $open = false): array
     {
         $meta = $job->request_metadata ?? [];
         $prior = $meta['music_library'] ?? null;
@@ -139,7 +139,7 @@ final class MusicGuide
             $choice = match (true) {
                 isset($prior['reason']) => $prior,
                 self::locked($style) => ['reason' => 'locked'],
-                default => $this->library->choose($style, $job->user->isAdmin(), $prior),
+                default => $this->library->choose($style, $job->user->isAdmin(), $prior, $open),
             };
             if (isset($choice['id']) && ! isset($choice['reason'])) {
                 $params['music_reference'] = $this->library->excerpt($choice, $seconds);
@@ -147,14 +147,14 @@ final class MusicGuide
         } catch (\Throwable) {
             $choice = ['reason' => 'other'];
         }
-        if ($classical || isset($params['music_reference'])) {
+        if ($classical || $open || isset($params['music_reference'])) {
             $choice['custom_music'] = true;
         }
         $job->update(['request_metadata' => [...$meta, 'music_library' => $choice]]);
         if (! isset($params['music_reference'])) {
             return $params;
         }
-        if ($classical) {
+        if ($classical || $open) {
             return $params;
         }
         $mode = $choice['mode'];
