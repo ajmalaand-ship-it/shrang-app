@@ -17,6 +17,11 @@ final class LyricTiming
         return $lines;
     }
 
+    public static function lineKey(string $line): string
+    {
+        return trim(preg_replace('/\s+/u', ' ', preg_replace('/[\p{P}\p{M}ـ]/u', '', $line)));
+    }
+
     public static function direction(string $language): string
     {
         return in_array(strtolower(strtok($language, '-_') ?: ''), ['ps', 'fa', 'prs', 'ur', 'ar'], true)

@@ -1,6 +1,6 @@
 <div id="studio-main-asset" class="ws-song">
+    @include('pages.studio.partials.studio-player', ['reelUrl' => null])
     <header class="ws-head">
-        <div>@include('pages.studio.partials.cover-art')</div>
         <div>
             <h1 class="studio-hero__title{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="auto">{{ $displayTitle }}</h1>
             @include('pages.studio.partials.version-label')
@@ -32,19 +32,12 @@
     </header>
     @include('pages.studio.partials.rename')
 
-    <div data-song-player>
-        @if($audioUrl)
-            <audio id="studioAudio" src="{{ $audioUrl }}" preload="metadata"></audio>
-            @include('pages.studio.partials.media-controls', ['mediaId'=>'studioAudio','studioIcons'=>true])
-        @else
-            <p>{{ __('ui.studio.no_audio_yet') }}</p>
-        @endif
-    </div>
-
     @include('pages.studio.partials.retention')
         <div class="song-studio-actions">
             @if($reelPending)
                 <p role="status">{{ __('ui.studio.creating_reel') }} <a href="{{ route('progress.show', $reelJob) }}">{{ __('ui.progress.view') }}</a></p>
+            @elseif($reelJob?->status === 'failed' && $reelJob->error_message === 'alignment_failed')
+                <p role="alert">{{ __('ui.errors.error_alignment_failed') }}</p>
             @elseif(!$reel && $reelJob?->status === 'failed')
                 <p class="sh-text-muted">{{ __('ui.errors.error_render_failed') }}</p>
             @endif

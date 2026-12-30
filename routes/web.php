@@ -166,6 +166,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/create/bed', [BedMusicController::class, 'store'])->middleware(['verified.generation', \App\Http\Middleware\RequireCurrentLegalAcceptance::class])->name('create.bed');
     Route::post('/create/upload', [UploadController::class, 'store'])->name('create.upload');
 
+    Route::match(['get','post'],'/studio/change/{generationJob}', [\App\Http\Controllers\Studio\ChangeController::class,'result'])->name('studio.change');
+    Route::post('/studio/{clip}/earlier/{asset}', [\App\Http\Controllers\Studio\ChangeController::class,'restore'])->name('studio.earlier');
     Route::post('/studio/{clip}/reuse-lyrics', [ClipController::class, 'reuseLyrics'])->name('studio.reuse-lyrics');
     Route::patch('/studio/{clip}/admin-song-visibility', [ClipController::class, 'changeAdminSongVisibility'])->name('studio.admin-song-visibility');
     Route::patch('/studio/{clip}/rename', [ClipController::class, 'rename'])->name('studio.rename');
@@ -174,6 +176,8 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/studio/{clip}/line', 'sing')->name('studio.line.sing');
         Route::post('/studio/{clip}/line/keep', 'keep')->name('studio.line.keep');
     });
+    Route::match(['get','post'], '/studio/{clip}/sing', [ClipController::class,'returnToStudio'])
+        ->middleware(['throttle:30,1,studio-sing:', \App\Http\Middleware\RequireClipFilesAvailable::class])->name('studio.sing');
     Route::post('/studio/{clip}/audio/regenerate', [AudioController::class, 'regenerate'])->middleware(['verified.generation', \App\Http\Middleware\RequireCurrentLegalAcceptance::class])->middleware(\App\Http\Middleware\RequireClipFilesAvailable::class)->name('studio.audio.regenerate');
     Route::delete('/studio/{clip}', [ClipController::class, 'destroy'])->name('studio.delete');
     Route::post('/studio/{clip}/cover/automatic', [\App\Http\Controllers\Studio\CoverSelectionController::class,'automatic'])->middleware('verified.generation')->middleware(\App\Http\Middleware\RequireClipFilesAvailable::class)->name('studio.cover.automatic');

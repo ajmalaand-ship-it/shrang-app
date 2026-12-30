@@ -153,7 +153,7 @@ class PlayerController extends Controller
             'clip',
             'audioUrl',
             'coverUrl',
-            'reelUrl',
+            'reelUrl', 'reelAsset',
             'downloadUrl',
             'reelDownloadUrl',
             'ogImageUrl',

@@ -76,7 +76,7 @@ return [
     'pashto_folk' => 'Einfache traditionelle Musik aus paschtunischen Dörfern.',
     'rubab_tabla' => 'Warme traditionelle Klänge von Rubab und Tabla.',
     'modern_emotional' => 'Lebhafte Rubab, Harmonium und Tabla mit leichtem Schlagzeug, Bass und Keyboard.',
-    'sufi_kalam' => 'Spirituelle Poesie, mit Hingabe gesungen.',
+    'sitar_mangay' => 'Abendmusik im Dorf mit Sitar und Mangay',
     'sad_migration' => 'Leise und langsam für Schmerz, Verlust und Trennung.',
     'romantic' => 'Warme, sanfte Klänge für Worte der Liebe.',
     'patriotic' => 'Stolz und kraftvoll für Heimat und Menschen.',

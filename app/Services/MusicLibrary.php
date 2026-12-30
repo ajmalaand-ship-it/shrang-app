@@ -15,12 +15,28 @@ final class MusicLibrary
         return storage_path('app/music-library');
     }
 
-    public function styles(): array
+    public function styles(string $language = 'ps'): array
     {
-        $choices = app(PromptService::class)->createChoices('ps');
+        if ($language !== 'ps') {
+            return app(PromptService::class)->createChoices($language);
+        }
+
+        $choices = app(PromptService::class)->pashtoOptions(mangay: true);
         unset($choices['']);
+        $choices[Pashto\OpenMusic::QAWWALI] = __('ui.music_style_labels.qawwali');
 
         return ['modern_ghazal' => $choices['modern_ghazal']] + $choices;
+    }
+
+    public function usableStyles(string $language): array
+    {
+        return array_filter($this->styles($language), fn ($key) => !MusicGuide::locked($key), ARRAY_FILTER_USE_KEY);
+    }
+
+    // The original catalog predates language tags. Do not rewrite it on reads.
+    public static function language(array $piece): string
+    {
+        return $piece['language'] ?? 'ps';
     }
 
     // Single-host private catalog. Atomic rename keeps readers away from partial writes.
@@ -81,7 +97,7 @@ final class MusicLibrary
             $file->move($dir, 'original.'.$format);
             $this->change(function (&$catalog) use ($data, $id, $format, $seconds) {
                 $catalog['pieces'][$id] = $data + ['format' => $format, 'seconds' => min(600, (int) floor($seconds)),
-                    'state' => 'pending', 'on' => false, 'start' => 0, 'mode' => 'style', 'created' => time()];
+                    'state' => 'pending', 'on' => false, 'start' => 0, 'mode' => $data['style'] === Pashto\OpenMusic::MANGAY ? 'direct' : 'style', 'created' => time()];
             });
         } catch (\Throwable $e) {
             File::deleteDirectory($dir);
@@ -106,7 +122,7 @@ final class MusicLibrary
                 $dir = $this->root().'/'.$id;
                 $process = new Process(['nice', '-n', '19', 'ionice', '-c', '3',
                     dirname(base_path()).'/.local/shrang-demucs-4.0.1/bin/python', base_path('scripts/music-library.py'),
-                    "$dir/original.".$piece['format'], "$dir/output.tmp", $piece['instrumental'] ? 'check' : 'separate', in_array($piece['style'], ['modern_ghazal', Pashto\OpenMusic::STYLE], true) ? 'ghazal' : 'standard'],
+                    "$dir/original.".$piece['format'], "$dir/output.tmp", $piece['instrumental'] ? 'check' : 'separate', in_array($piece['style'] ?? '', Pashto\OpenMusic::REFERENCE_STYLES, true) ? 'ghazal' : 'standard'],
                     base_path(), ['OMP_NUM_THREADS' => '1', 'OPENBLAS_NUM_THREADS' => '1', 'MKL_NUM_THREADS' => '1']);
                 try {
                     $process->setTimeout(3600)->mustRun();
@@ -138,20 +154,69 @@ final class MusicLibrary
         }
     }
 
-    public function choose(string $style, bool $admin, ?array $prior = null, bool $open = false): array
+    private function mangayPieces(array $catalog): array
+    {
+        if (!in_array($catalog['audience'], ['admins','everyone'], true)) return [];
+
+        return array_filter($catalog['pieces'], fn ($piece, $id) =>
+            self::language($piece) === 'ps' && ($piece['style'] ?? '') === Pashto\OpenMusic::MANGAY && $piece['state'] === 'approved' && $piece['on']
+            && is_file($this->root()."/$id/music.mp3"), ARRAY_FILTER_USE_BOTH);
+    }
+
+    public function requireMangay(): void
+    {
+        if (!$this->mangayPieces($this->catalog())) {
+            throw ValidationException::withMessages(['style' => __('library.mangay_required')]);
+        }
+    }
+
+    public function choose(string $style, bool $admin, ?array $prior = null, bool $open = false, int $seconds = 0, array $exclude = [], string $language = 'ps'): array
     {
         if (! file_exists($this->root().'/catalog.json')) {
             return ['reason' => $admin ? 'empty' : 'off'];
         }
 
-        return $this->change(function (&$catalog) use ($style, $admin, $prior, $open) {
+        return $this->change(function (&$catalog) use ($style, $admin, $prior, $open, $seconds, $exclude, $language) {
             if ($catalog['audience'] !== 'everyone' && ! ($admin && $catalog['audience'] === 'admins')) {
                 return ['reason' => 'off'];
             }
             if ($style === '') {
                 return ['reason' => 'automatic'];
             }
-            $available = array_filter($catalog['pieces'], fn ($p) => $p['state'] === 'approved' && $p['on'] && $p['style'] === $style);
+            if (!in_array($language, config('music-library.languages'), true)) return ['reason'=>'off'];
+            $rotation = $language === 'ps' ? $style : $language.':'.$style;
+            $available = array_filter($catalog['pieces'], fn ($p) => self::language($p) === $language
+                && $p['state'] === 'approved' && $p['on'] && ($p['style'] ?? '') === $style);
+            if ($style === Pashto\OpenMusic::QAWWALI) {
+                if ($language !== 'ps' || !$admin || !$open) return ['reason'=>'off'];
+                $available = array_diff_key($available, array_flip($exclude));
+            }
+            if ($style === Pashto\OpenMusic::MANGAY) {
+                if ($language !== 'ps' || !$admin || !$open) return ['reason'=>'off'];
+                $available = array_diff_key($this->mangayPieces($catalog), array_flip($exclude));
+                if (!$available) return ['reason'=>'empty'];
+                $fits = [];
+                foreach ($available as $id => &$piece) {
+                    $piece['start'] = $piece['ghazal_start'] ?? $piece['start'];
+                    if ($piece['mode'] === 'direct' && $piece['seconds'] - $piece['start'] >= $seconds) {
+                        $fits[$id] = true;
+                    }
+                }
+                unset($piece);
+                $ids = array_keys($available);
+                $last = array_search($catalog['last'][$rotation] ?? null, $ids, true);
+                $index = $last === false ? 0 : $last + 1;
+                do {
+                    $id = $ids[$index++ % count($ids)];
+                } while ($fits && $available[$id]['mode'] === 'direct' && !isset($fits[$id]));
+                if (isset($prior['id'], $available[$prior['id']])) $id = $prior['id'];
+                $catalog['last'][$rotation] = $id;
+                $piece = $available[$id];
+                $direct = isset($fits[$id]);
+
+                return ['id'=>$id, 'mangay'=>true, 'mode'=>$direct ? 'direct' : 'style',
+                    'start'=>$direct ? $piece['start'] : 0, 'name'=>$piece['name'], 'seconds'=>$piece['seconds']];
+            }
             if ($admin && $style === 'modern_ghazal') {
                 foreach ($available as $key => $piece) {
                     if ($piece['mode'] !== 'style' || ! array_key_exists('ghazal_start', $piece)) {
@@ -167,6 +232,7 @@ final class MusicLibrary
             if ($open) {
                 foreach ($available as $key => $piece) {
                     $start = !empty($piece['manual_start']) ? $piece['start'] : ($piece['ghazal_start'] ?? null);
+                    if ($style === Pashto\OpenMusic::QAWWALI) $start = 0;
                     if ($start === null || $start < 0 || $start + 30 > $piece['seconds']) {
                         unset($available[$key]);
                         continue;
@@ -182,13 +248,13 @@ final class MusicLibrary
             if (isset($prior['id'])) {
                 return isset($available[$prior['id']]) ? $prior : ['reason' => 'empty'];
             }
-            $last = array_search($catalog['last'][$style] ?? null, $ids, true);
-            if ($open && count($ids) === 1 && $last !== false) {
-                unset($catalog['last'][$style]);
+            $last = array_search($catalog['last'][$rotation] ?? null, $ids, true);
+            if ($open && $style !== Pashto\OpenMusic::QAWWALI && count($ids) === 1 && $last !== false) {
+                unset($catalog['last'][$rotation]);
                 return ['reason' => 'empty'];
             }
             $id = $ids[$last === false ? 0 : ($last + 1) % count($ids)];
-            $catalog['last'][$style] = $id;
+            $catalog['last'][$rotation] = $id;
 
             return ['id' => $id] + array_intersect_key($available[$id], array_flip(['mode', 'start', 'name', 'seconds']));
         });
@@ -199,6 +265,13 @@ final class MusicLibrary
         $style = $choice['mode'] === 'style';
         $duration = min($choice['seconds'], $style ? 30 : min(300, $seconds));
         $start = $style ? $choice['start'] : 0;
+        if (!empty($choice['whole_guide'])) {
+            $start = 0;
+            $duration = min(300, $choice['seconds']);
+        } elseif (!empty($choice['mangay'])) {
+            $start = $choice['start'];
+            $duration = $style ? min(300, $choice['seconds']) : $seconds;
+        }
         $file = $this->root().'/'.$choice['id'].'/music.mp3';
         $p = new Process(['nice', '-n', '15', 'ffmpeg', '-nostdin', '-v', 'error', '-threads', '1', '-ss', (string) $start,
             '-i', $file, '-t', (string) $duration, '-map', '0:a:0', '-map_metadata', '-1', '-map_chapters', '-1',

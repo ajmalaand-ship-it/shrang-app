@@ -75,6 +75,14 @@ final class GenerationProgressService
         $result = $job->clip_id ? route('studio.show', $job->clip_id).match ($kind) {
             'cover' => '#studio-cover', 'reel' => '#studio-reel-player', default => '',
         } : null;
+        if ($job->status === 'done' && ($job->request_metadata['scene_style'] ?? '') === Reels\ReelScenes::WIDE
+            && StudioAccess::enabled(auth()->user())) {
+            $asset = $job->clip?->mediaAssets()->finishedReels()->where('generation_job_id',$job->id)->first();
+            if ($asset) $result = route('studio.show',$job->clip_id).'#watch-'.$asset->id;
+        }
+        if ($job->status === 'done' && isset($job->request_metadata['studio_change']) && auth()->user()?->isAdmin()) {
+            $result = StudioChange::destination($job);
+        }
         // Admins can inspect progress without broadening private Studio permissions.
         if (auth()->user()?->isAdmin() && auth()->id() !== $job->user_id) {
             $result = route('admin.clips.index');
@@ -83,7 +91,11 @@ final class GenerationProgressService
         $refused = in_array($job->request_metadata['scene_style'] ?? '', ['living_cover', 'music_video'], true)
             && Reels\SceneFailure::refused($job->request_metadata['scene_error'] ?? []);
         $failureMessage = $failure ? __($failure['reason_key']) : null;
-        if ($failure && isset($job->request_metadata['scene_style'])) {
+        if ($failure && isset($job->request_metadata['studio_change'])) {
+            $failureMessage = StudioChange::failure($job);
+        } elseif ($failure && $kind === 'reel' && $job->error_message === 'alignment_failed') {
+            $failureMessage = __('ui.errors.error_alignment_failed');
+        } elseif ($failure && isset($job->request_metadata['scene_style'])) {
             $failureMessage = $refused && $this->released($job) ? __('scenes.refused') : __('scenes.failed');
         }
         if ($failure && $kind === 'song' && (int) ($job->request_metadata['requested_duration'] ?? 0) === 30
@@ -103,7 +115,7 @@ final class GenerationProgressService
             'title' => $spoken ? __('narration.'.($displayStatus === 'done' ? 'ready' : ($displayStatus === 'failed' ? 'failed' : 'working'))) : $labels[$displayStatus === 'done' ? 'ready' : ($displayStatus === 'failed' ? 'failed' : 'creating')][$kind],
             'failure_presentation' => $failure ? ['recovery' => $failure['recovery'] ?? null, 'known_work' => isset($failure['known_work_job']), 'message' => $failureMessage, 'help_url' => $failure['help_url'], 'credits_released' => $this->released($job), 'credits_message' => __($failure['billing_key'])] : null,
             'result_url' => $job->status === 'done' ? $result : null,
-            'can_retry' => !$refused && ($failure['recovery']['action'] ?? 'retry') === 'retry' && !isset($failure['known_work_job']) && $job->status === 'failed' && $job->user_id === auth()->id() && GenerationRetryService::hasReplay($job),
+            'can_retry' => !isset($job->request_metadata['studio_change']) && !$refused && ($failure['recovery']['action'] ?? 'retry') === 'retry' && !isset($failure['known_work_job']) && $job->status === 'failed' && $job->user_id === auth()->id() && GenerationRetryService::hasReplay($job),
         ];
     }
 }

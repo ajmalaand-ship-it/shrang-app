@@ -103,6 +103,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
                 Route::post('/safety', 'safety')->name('safety');
                 Route::post('/try-it', 'tryIt')->middleware('throttle:60,1,pronunciation-local:')->name('try-it');
                 if ($section === 'pashto-pronunciation') {
+                    Route::post('/word-readings','wordReadings')->name('word-readings');
                     Route::post('/spoken-heh', 'spokenHeh')->name('rules.spoken-heh');
                 } else {
                     Route::post('/words/suggestion', 'reviewSuggestion')->name('words.suggestion.approve');
@@ -175,7 +176,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
     Route::get('/support/messages/{message}', [\App\Http\Controllers\Admin\SupportMessageController::class, 'show'])->name('support.messages.show');
     Route::patch('/support/messages/{message}', [\App\Http\Controllers\Admin\SupportMessageController::class, 'update'])->name('support.messages.update');
     Route::get('/cover-examples', [\App\Http\Controllers\Admin\CoverExamplesController::class,'index'])->name('artwork');
-    Route::get('/cover-examples/{index}', [\App\Http\Controllers\Admin\CoverExamplesController::class,'image'])->where('index','[0-5]')->name('artwork.image');
+    Route::get('/cover-examples/{index}', [\App\Http\Controllers\Admin\CoverExamplesController::class,'image'])->where('index','[0-3]')->name('artwork.image');
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::post('/settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::post('/settings/email-verification', [SettingsController::class, 'updateEmailVerification'])

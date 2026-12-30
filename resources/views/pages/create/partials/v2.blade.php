@@ -11,6 +11,8 @@
     $occasionMusic = app(\App\Services\SongOccasions::class);
     $occasionDirections = [];
     $v2Styles = [];
+    $qawwaliLengths = \App\Services\Pashto\Qawwali::lengths(auth()->user());
+    $mangayLengths = \App\Services\Pashto\OpenMusic::mangayLengths(auth()->user());
     // Key descriptions by the song language and style, even when translated names coincide.
     $sentences = __('style_descriptions');
     $cardKeys = [
@@ -31,7 +33,10 @@
                 }
             }
         }
-        $v2Styles[$code] = app(\App\Services\PromptService::class)->createChoices($code);
+        $v2Styles[$code] = $code === 'ps' && $mangayLengths
+            ? app(\App\Services\PromptService::class)->pashtoOptions(forCreate: true, mangay: true)
+            : app(\App\Services\PromptService::class)->createChoices($code);
+        if ($code === 'ps' && $qawwaliLengths) $v2Styles[$code]['qawwali'] = __('ui.music_style_labels.qawwali');
         foreach (array_keys($v2Styles[$code]) as $styleKey) {
             if ($styleKey === '') continue;
             $cardKey = $cardKeys[$code][$styleKey] ?? ($styleKey === 'rnb' ? 'r_b' : $styleKey);
@@ -64,14 +69,16 @@
     $ownerSong = \App\Services\OwnerSongs::enabled(auth()->user());
     $songControls = app(\App\Services\SongControls::class);
     $unavailable = [];
-    if (!empty($songControls->values()['length'])) {
+    if (!empty($songControls->values()['length']) || !$songControls->permits('short', (bool)auth()->user()?->isAdmin())) {
         foreach (\App\Services\LanguageService::GENERATION as $code) {
             foreach ([30,60,180] as $duration) {
                 if (!$songControls->available($code,$duration,(bool)auth()->user()?->isAdmin())) $unavailable[$code][] = $duration;
             }
         }
     }
-    $fiveLanguages = $ownerSong ? $songControls->fiveLanguages() : [];
+    $fiveLanguages = $ownerSong ? $songControls->fiveLanguages(300, auth()->user()->isAdmin()) : [];
+    $fourLanguages = $ownerSong ? $songControls->fiveLanguages(240, auth()->user()->isAdmin()) : [];
+    if ($fourLanguages) $songLengthCosts[240] = app(\App\Services\AdminSettingsService::class)->songCreditCost(240);
     if ($ownerSong) $songLengthCosts[300] = app(\App\Services\AdminSettingsService::class)->songCreditCost(300);
     $initialLength = (int) old('song_length', old('pashto_mode') ? array_search(old('pashto_mode'), \App\Services\AI\LyriaModeResolver::SONG_LENGTH_MODES, true) : ($lengthLanguage === 'ps' ? 30 : 60));
     if (! isset($songLengthCosts[$initialLength])) $initialLength = $lengthLanguage === 'ps' ? 30 : 60;
@@ -85,7 +92,7 @@
     $voices = ['no_preference'=>[__('ui.create_choices.any_voice'), __('ui.create_choices.shrang_picks_the_best_fit')], 'male'=>[__('ui.voices.options.male.0'), __('ui.create_choices.a_male_singing_voice')], 'female'=>[__('ui.voices.options.female.0'), __('ui.create_choices.a_female_singing_voice')]];
     $safeOld = fn ($key, $default = '') => is_scalar(old($key, $default)) ? old($key, $default) : $default;
 @endphp
-<div class="create-v2" id="create-v2" @if($ownerSong) data-owner-preview @endif @if($fiveLanguages) data-five-languages="{{ implode(',', $fiveLanguages) }}" data-five="{{ __('music_lab.five') }}" data-five-limit="{{ \App\Services\OwnerSongs::LIMIT }}" @endif @if($newSteps) data-new-steps @endif
+<div class="create-v2" id="create-v2" @if($ownerSong) data-owner-preview @endif @if($fourLanguages) data-four-languages="{{ implode(',', $fourLanguages) }}" data-four="{{ __('changes.four') }}" @endif @if($fiveLanguages) data-five-languages="{{ implode(',', $fiveLanguages) }}" data-five="{{ __('music_lab.five') }}" data-five-limit="{{ \App\Services\OwnerSongs::LIMIT }}" @endif @if($newSteps) data-new-steps @endif
      data-social-line="{{ \App\Services\LyricsFormatting::ACTION }}"
      data-labels="{{ json_encode([
         'review' => array_replace(__('ui.create_review', [], 'en'), __('ui.create_review')),
@@ -117,8 +124,11 @@
      data-lyrics-url="{{ route('create.lyrics') }}" data-writer-enabled="{{ $lyricsWriterEnabled ? '1' : '0' }}"
      data-lyric-length-rules='@json(\App\Services\SongContentRetry::lengthRules())'
      @if(auth()->user()->isAdmin())
+     data-qawwali-lengths='@json($qawwaliLengths)'
+     data-mangay-lengths='@json($mangayLengths)'
      data-classical-limits='{{ json_encode(array_filter(\App\Services\MusicGuide::limits(), fn($limit,$seconds) => app(\App\Services\SongControls::class)->useFour("ps",$seconds,true,$seconds>=60 && ($ownerSong || app(\App\Services\AdminSettingsService::class)->pashtoFourAudience()!=="off")), ARRAY_FILTER_USE_BOTH)) }}'
      data-classical-times='@json(\App\Services\MusicGuide::estimates())' data-expected="{{ __('library.expected') }}"
+     data-classical-name="{{ __('changes.classical') }}"
      data-classical-description="{{ __('library.classical') }}"
      @endif
      data-ghazal-limits='@json(app(\App\Services\AdminSettingsService::class)->ghazalLimits())'
@@ -257,7 +267,7 @@
                     <p id="create-v2-writer-error" data-help-label="{{ __('ui.help.how_to_fix') }}" data-default-help="{{ \App\Services\InterfaceLinks::route('help.error', 'unexpected_error') }}" class="create-v2__inline-error" role="alert" hidden></p>
                     <p class="create-v2__lyrics-meta" @if(app()->isLocale('ar')) dir="ltr" @endif><span id="create-v2-topic-count">0</span> / {{ (\App\Services\LanguageService::interfaceProfile()['group_character_counts'] ?? false) ? \App\Services\InterfaceFormat::number(app(\App\Services\AdminSettingsService::class)->lyricsTopicMaxChars()) : app(\App\Services\AdminSettingsService::class)->lyricsTopicMaxChars() }}@if(\App\Services\LanguageService::interfaceProfile()['create_count_units'] ?? false) {{ __('create.character_unit') }}@endif</p>
                     <div id="create-v2-idea-poem" class="create-v2__mismatch" role="alert" hidden><p>{{ __('create_start.poem') }}</p><button type="button" class="sh-btn sh-btn--secondary" id="create-v2-use-poem">{{ __('create_start.use_poem') }}</button> <button type="button" class="sh-btn sh-btn--ghost" id="create-v2-keep-idea">{{ __('create_start.keep') }}</button></div>
-                    <div class="create-v2__writer-lengths" role="group" aria-label="{{ __('ui.create_v2_text_labels.lyrics_song_length') }}">@foreach([30=>__('ui.create_lengths.30s'),60=>__('ui.create_lengths.60s'),180=>__('ui.create_lengths.3min')] as $seconds=>$label)<button type="button" class="sh-btn sh-btn--secondary" data-writer-length="{{ $seconds }}" aria-pressed="{{ $initialLength === $seconds ? 'true' : 'false' }}">{{ $label }}</button>@endforeach</div>
+                    <div class="create-v2__writer-lengths" role="group" aria-label="{{ __('ui.create_v2_text_labels.lyrics_song_length') }}">@foreach([30=>__('ui.create_lengths.30s'),60=>__('ui.create_lengths.60s'),180=>__('ui.create_lengths.3min')] + ($fourLanguages ? [240=>__('changes.four')] : []) + ($fiveLanguages ? [300=>__('music_lab.five')] : []) as $seconds=>$label)<button type="button" class="sh-btn sh-btn--secondary" data-writer-length="{{ $seconds }}" aria-pressed="{{ $initialLength === $seconds ? 'true' : 'false' }}">{{ $label }}</button>@endforeach</div>
                     <button type="button" class="sh-btn sh-btn--secondary sh-btn--sm" id="create-v2-write" hidden>{{ __('ui.lyrics_writer.again') }}</button>
                     <link rel="stylesheet" href="{{ asset('css/progress.css') }}?v={{ filemtime(public_path('css/progress.css')) }}">
                     <dialog id="writer-progress" class="sh-card" aria-labelledby="writer-progress-title">
@@ -343,7 +353,7 @@
             <section class="create-v2__step" data-step="5" aria-labelledby="create-v2-heading-5" hidden>
                 <h2 id="create-v2-heading-5" tabindex="-1">{{ __('ui.create_v2_text_labels.song_length') }}</h2>@unless($ownerSong)<p class="create-v2__subtitle">{{ __('ui.create_v2_text_labels.longer_songs_use_more_credits') }}</p>@endunless
                 @if(auth()->user()->isAdmin())<p data-classical-time aria-live="polite" hidden></p>@endif
-                <div class="create-v2__mismatch" id="create-v2-couplets" role="alert" hidden data-lengths="{{ json_encode(__('ui.song_studio.lengths') + ($fiveLanguages ? [300=>__('music_lab.five')] : [])) }}">
+                <div class="create-v2__mismatch" id="create-v2-couplets" role="alert" hidden data-lengths="{{ json_encode(__('ui.song_studio.lengths') + ($fourLanguages ? [240=>__('changes.four')] : []) + ($fiveLanguages ? [300=>__('music_lab.five')] : [])) }}">
                     <p></p>
                     <div class="create-v2__mismatch-actions">
                         <button type="button" class="sh-btn sh-btn--secondary" data-change-style>{{ __('create_start.check.style') }}</button>
@@ -362,7 +372,7 @@
                 </div>
                 <div id="create-v2-pashto" data-length-support="{{ $lengthSupport }}" data-old-length="{{ $oldLength }}">
                     <div class="create-v2__option-grid">
-                        @foreach([30 => [__('ui.create_lengths.short'), __('ui.create_lengths.short_hint')], 60 => [__('ui.create_lengths.recommended'), __('ui.create_lengths.recommended_hint')], 180 => [__('ui.create_lengths.full_song'), __('ui.create_lengths.full_song_hint')]] + ($fiveLanguages ? [300 => [__('ui.create_lengths.full_song'), __('song_edit.whole')]] : []) as $seconds => [$tag, $hint])
+                        @foreach([30 => [__('ui.create_lengths.short'), __('ui.create_lengths.short_hint')], 60 => [__('ui.create_lengths.recommended'), __('ui.create_lengths.recommended_hint')], 180 => [__('ui.create_lengths.full_song'), __('ui.create_lengths.full_song_hint')]] + ($fourLanguages ? [240 => [__('ui.create_lengths.full_song'), __('song_edit.whole')]] : []) + ($fiveLanguages ? [300 => [__('ui.create_lengths.full_song'), __('song_edit.whole')]] : []) as $seconds => [$tag, $hint])
                             @php
                                 $experimentalTag = match ($seconds) {
                                     30 => $tag,
@@ -375,7 +385,7 @@
                             <label class="create-v2__option-card">
                                 <input type="radio" name="song_length" value="{{ $seconds }}" @checked($initialLength === $seconds)>
                                 <span class="create-v2__length-main">
-                                    <strong>{{ $seconds === 300 ? __('music_lab.five') : ($seconds === 180 ? __('ui.create_lengths.three_minutes') : trans_choice('ui.create_lengths.seconds', $seconds)) }}</strong>
+                                    <strong>{{ $seconds >= 240 ? ($seconds === 240 ? __('changes.four') : __('music_lab.five')) : ($seconds === 180 ? __('ui.create_lengths.three_minutes') : trans_choice('ui.create_lengths.seconds', $seconds)) }}</strong>
                                     <span class="create-v2__length-tag" data-length-tag="{{ $seconds }}" data-experimental="{{ $experimentalTag }}" data-standard="{{ $tag }}">{{ $lengthSupport === 'experimental' ? $experimentalTag : $tag }}</span>
                                 </span>
                                 <span data-length-description="{{ $seconds }}" data-pashto="{{ $experimentalHint }}" data-experimental="{{ $experimentalHint }}" data-standard="{{ $hint }}">{{ $lengthLanguage === 'ps' ? $experimentalHint : ($lengthSupport === 'experimental' ? $experimentalHint : $hint) }}</span>

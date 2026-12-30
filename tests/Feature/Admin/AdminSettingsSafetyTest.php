@@ -75,42 +75,17 @@ final class AdminSettingsSafetyTest extends TestCase
         }
     }
 
-    public function test_artwork_rollout_is_audited_and_does_not_publish_the_admin_gallery(): void
+    public function test_artwork_gallery_remains_private_without_art_direction_switches(): void
     {
-        $member = new User(['role'=>'user']);
-        $key = \App\Services\ArtworkDirection::KEY;
-        self::assertFalse(\App\Services\ArtworkDirection::enabled($member));
-        self::assertTrue(\App\Services\ArtworkDirection::enabled($this->admin));
         $this->get(route('admin.artwork'))->assertRedirect();
         $this->actingAs($this->admin)->get(route('admin.settings.index'))->assertOk()
-            ->assertSee($key)->assertSeeText(__('artwork.switch'))->assertSee(route('admin.artwork'));
-        foreach ([1,0] as $value) {
-            $this->post(route('admin.settings.update'),compact('key','value'))->assertSessionHasNoErrors()->assertRedirect();
-            self::assertSame((bool)$value,\App\Services\ArtworkDirection::enabled($member));
-            $this->assertDatabaseHas('audit_logs',['action'=>'ai.settings.updated','actor_id'=>$this->admin->id]);
-        }
+            ->assertSee(route('admin.artwork'))->assertDontSee('poem_art_everyone')->assertDontSee('modern_people_everyone');
+        $route = app('router')->getRoutes()->getByName('admin.artwork.image');
+        self::assertTrue($route->matches(\Illuminate\Http\Request::create(route('admin.artwork.image', 3))));
+        self::assertFalse($route->matches(\Illuminate\Http\Request::create(route('admin.artwork.image', 4))));
         $this->admin->role='user';
         $this->get(route('admin.artwork'))->assertForbidden();
-        $this->get(route('admin.artwork.image',1))->assertForbidden();
-    }
-
-    public function test_artwork_is_local_modern_and_varied_without_changing_legacy_directions(): void
-    {
-        $builder=app(\App\Services\PromptService::class);
-        $recent=[];
-        foreach (['en','ps','fa_af','fa_ir','ar','ur','hi','es','pt','ja','ko','de','fr'] as $language) {
-            $look=\App\Services\ArtworkDirection::choose($recent);
-            self::assertNotContains($look,array_slice($recent,0,3));
-            array_unshift($recent,$look);
-            $params=['language'=>$language,'style'=>'watercolor','visual_theme'=>'Rain at dusk','visual_direction'=>'An empty terrace'];
-            self::assertStringNotContainsString('20–35',$builder->buildCoverPrompt($params));
-            $prompt=$builder->buildCoverPrompt($params+['art_look'=>$look]);
-            foreach (['20–35','watercolor','An empty terrace','Rain at dusk','No text','central vertical crop','headscarves optional'] as $part) {
-                self::assertStringContainsString($part,$prompt);
-            }
-            self::assertStringNotContainsString('traditional cultural style',$prompt);
-            if (!in_array($language,['ps','fa_af'])) self::assertStringNotContainsString('Afghan',$prompt);
-        }
+        $this->get(route('admin.artwork.image',3))->assertForbidden();
     }
 
     public function test_song_length_prices_render_defaults_without_writes_and_can_be_saved_safely(): void

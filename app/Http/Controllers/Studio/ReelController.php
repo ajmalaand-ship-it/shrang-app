@@ -110,7 +110,11 @@ class ReelController extends Controller
         $quote = [];
         if (isset(ReelScenes::PRICES[$template])) {
             $fresh = $template !== 'music_video' && $request->boolean('new_scenes');
-            $quote = $coverPath ? ReelScenes::quote($clip, $template, $coverAsset->id, $audioAsset->id, $fresh) : [];
+            $quote = $coverPath ? ReelScenes::quote($clip, $template, $coverAsset->id, $audioAsset->id, $fresh, $request->attributes->get('recovery_origin')) : [];
+            if ($request->attributes->has('recovery_origin') && in_array($template,['story_reel','music_video',ReelScenes::WIDE],true)
+                && $quote && $quote['scene_quote'] < $request->integer('scene_quote')) {
+                $request->merge(['scene_quote'=>$quote['scene_quote']]);
+            }
             if (!$quote || (string) $request->input('scene_quote') !== (string) $quote['scene_quote']) {
                 return back()->withErrors(['reel' => __('scenes.changed')]);
             }
@@ -163,8 +167,12 @@ class ReelController extends Controller
             }
             GenerateReelJob::dispatch($clip->id, $genJob->id, [
                 'user_id' => $request->user()->id, 'audio_path' => $audioPath, 'cover_path' => $coverPath,
+                'cover_deadline' => !$coverPath && !$videoPath && $audioAsset->type === 'song_audio'
+                    ? now()->addMinute()->timestamp : null,
                 'video_path' => $videoPath, 'template' => $template, 'audio_asset_id' => $audioAsset->id,
-            ])->onQueue($quote || isset(ReelTemplates::PICTURE[$template]) ? 'cover-generation' : 'default');
+            ])->onConnection($template === ReelScenes::WIDE ? 'wide' : null)
+                ->onQueue($template === ReelScenes::WIDE ? 'wide-reels'
+                    : ($quote || isset(ReelTemplates::PICTURE[$template]) ? 'cover-generation' : 'default'));
         } catch (\Throwable) {
             app(GenerationTerminalService::class)->fail($genJob->id, 'queue_dispatch_failed');
 

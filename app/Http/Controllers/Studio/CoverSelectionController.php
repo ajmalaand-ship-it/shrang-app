@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Studio;
 
 use App\Http\Controllers\Controller;
 use App\Models\Clip;
+use App\Services\StudioChange;
 use App\Models\MediaAsset;
 use App\Services\CoverSelectionService;
 use App\Services\SongCoverService;
@@ -16,7 +17,17 @@ class CoverSelectionController extends Controller
     {
         $this->authorize('generateCover', $clip);
 
-        return redirect()->route('progress.show', app(SongCoverService::class)->recover($clip));
+        if (StudioChange::enabled($clip)) {
+            $job = \Illuminate\Support\Facades\DB::transaction(function () use ($clip) {
+                \App\Services\AccountWriteGuard::lock($clip->user_id);
+                if ($pending = StudioChange::active($clip,true)) return $pending;
+                $job = app(SongCoverService::class)->recover($clip);
+                if ($job->wasRecentlyCreated) StudioChange::attach($job,$clip,'cover');
+                return $job;
+            });
+            return redirect(StudioChange::destination($job));
+        }
+        return redirect()->route('progress.show' , app(SongCoverService::class)->recover($clip));
     }
 
     public function preview(Request $request, Clip $clip, MediaAsset $asset)
@@ -39,6 +50,7 @@ class CoverSelectionController extends Controller
     public function use(Request $request, Clip $clip, MediaAsset $asset)
     {
         $this->authorize('update', $clip);
+        if ($pending = StudioChange::active($clip)) return redirect(StudioChange::destination($pending));
         app(CoverSelectionService::class)->use($clip, $asset);
 
         return redirect()->to(route('studio.show', $clip).'#studio-cover');
@@ -47,6 +59,7 @@ class CoverSelectionController extends Controller
     public function keep(Request $request, Clip $clip, MediaAsset $asset)
     {
         $this->authorize('update', $clip);
+        if ($pending = StudioChange::active($clip)) return redirect(StudioChange::destination($pending));
         app(CoverSelectionService::class)->keep($clip, $asset);
 
         return redirect()->to(route('studio.show',$clip).'#studio-cover');

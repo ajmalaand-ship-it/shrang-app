@@ -1,5 +1,9 @@
-<button type="button" class="ws-tile" data-watch="watch-{{ $reel->id }}">
+<button type="button" class="ws-tile"@if(($reel->metadata['template'] ?? '') === 'youtube_video') data-wide-watch @endif data-watch="watch-{{ $reel->id }}">
+    @if(($reel->metadata['template'] ?? null) === 'youtube_video')
+        <video muted preload="metadata" playsinline style="width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:15px" src="{{ $reel->delivery_url }}#t=0.5"></video>
+    @else
     <img loading="lazy" alt="" src="{{ $cover ? \App\Services\CardCover::url($cover,480) : asset('images/default-reel-bg.png') }}">
+    @endif
     <span class="ws-play">▶</span>
     <strong class="sh-song-text" dir="auto">{{ $clip->display_title }}</strong>
 </button>
@@ -9,7 +13,7 @@
         @if($inLibrary)<a href="{{ $url }}" class="sh-song-text" dir="auto">{{ $clip->display_title }} <span class="sh-directional-arrow" style="display:inline-block" aria-hidden="true">↗</span></a>
         @else<strong dir="auto">{{ $clip->display_title }}</strong>@endif
     </header>
-    <video controls playsinline preload="none" data-src="{{ $reel->delivery_url }}"></video>
+    <video controls playsinline preload="none"@if(($reel->metadata['template'] ?? '') === 'youtube_video') style="aspect-ratio:16/9;height:auto;max-height:100%;align-self:center" @endif data-src="{{ $reel->delivery_url }}"></video>
     <footer>
         @if($clip->allow_download)
             <a download class="sh-btn" href="{{ $reel->download_url }}">{{ __('workspace.mp4') }}</a>

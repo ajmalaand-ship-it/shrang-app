@@ -8,6 +8,9 @@ use Illuminate\Support\Facades\Crypt;
 final class OpenMusic
 {
     public const STYLE = 'modern_emotional';
+    public const QAWWALI = 'qawwali';
+    public const MANGAY = 'sitar_mangay';
+    public const REFERENCE_STYLES = ['modern_ghazal', self::STYLE, self::QAWWALI, self::MANGAY];
     public const HINTS = [
         'ghazal' => 'Every two lines belong together; the opening couplet may return.',
         'stanza' => 'Every stanza belongs together; a strong part may return between stanzas.',
@@ -17,7 +20,17 @@ final class OpenMusic
 
     public static function applies(bool $admin, string $model, string $language, string $style): bool
     {
-        return $admin && $model === 'lyria-4' && $language === 'ps' && $style === self::STYLE;
+        return $admin && $model === 'lyria-4' && $language === 'ps' && in_array($style, [self::STYLE, self::QAWWALI, self::MANGAY], true);
+    }
+
+    public static function mangayLengths(?\App\Models\User $user): array
+    {
+        if (!$user?->isAdmin()) return [];
+        $controls = app(\App\Services\SongControls::class);
+        $legacy = \App\Services\OwnerSongs::enabled($user) || app(\App\Services\AdminSettingsService::class)->pashtoFourAudience() !== 'off';
+
+        return array_values(array_filter([60,180,240,300], fn ($seconds) =>
+            $controls->useFour('ps', $seconds, true, $legacy) && $controls->available('ps', $seconds, true)));
     }
 
     private static function lines(string $text): array
@@ -34,7 +47,7 @@ final class OpenMusic
         return min($maximum, max(30, 5 * (int) ceil((10 + 1.5 * $words + 2 * count($lines)) / 5)));
     }
 
-    public static function arrange(string $source, string $marked, ?string $reading, array $lengths = []): array
+    public static function arrange(string $source, string $marked, ?string $reading, array $lengths = [], bool $keepOrder = false): array
     {
         $lines = self::lines($source);
         $sung = self::lines($marked);
@@ -47,6 +60,7 @@ final class OpenMusic
                 throw new \LogicException('Incomplete pronunciation words.');
             }
         }
+        if ($keepOrder) return ['lyrics'=>$marked, 'form'=>'free'];
         $sizes = array_values(array_filter(array_map(fn ($part) => count(self::lines($part)),
             preg_split('/\R\h*\R/u', $source))));
         $pairs = $n % 2 === 0 && !array_filter($sizes, fn ($size) => $size % 2);
@@ -103,6 +117,43 @@ final class OpenMusic
         return $order;
     }
 
+    // Keep the marked readings out of the poem and the pronunciation pipeline.
+    public const CALLS = ['اَو کَنَه!', 'مَه خوارېږې!', 'شاباس، مَنْګي تَه دَرْز وَرْکړَه!'];
+    private const CALL_TURNS = [[0], [1,2], [0], [1], [0,2], [1], [2], [0,1], [2]];
+
+    public static function mangayPrompt(array $plan, array $pick, string $voice, string $sound, int $seconds, bool $direct): string
+    {
+        $colour = $pick['mangay_colour'];
+        $man = isset($pick['singing']) ? 'A man' : rtrim(SoloVoice::classical('male', $colour), '.');
+        $woman = isset($pick['singing']) ? 'A woman' : rtrim(SoloVoice::classical('female', $colour), '.');
+        $lead = $pick['lead'] ?? $voice;
+        $singer = match ($lead) {
+            'female' => $woman.' sings',
+            'duet' => $man.' and '.lcfirst($woman).' take turns singing',
+            default => $man.' sings',
+        };
+        $turn = $pick['mangay_turn'] ?? 0;
+        $calls = array_map(fn ($id) => self::CALLS[$id], self::CALL_TURNS[$turn % count(self::CALL_TURNS)]);
+        $claps = $turn % 3 === 1;
+        $music = 'Live amateur Pashto folk gathering in an Afghan hujra. Friends sit close together, natural room sound, '
+            .($pick['feel'] ?? 'lively and playful').' groove, not a studio production. '
+            .'Only two instruments, exactly as heard in this recording: the Pashtun folk sitar, a thin long-necked lute with a dry bright strum, and the mangay, a clay pot played by hand. ';
+        $music .= $direct
+            ? 'Keep this recording unchanged on its own timeline. Add only the singing and room sounds described here. '
+            : 'Use the whole recording as a guide. Make new music using only those two instruments. ';
+        if ($lead === 'choir') $music .= 'One man leads and his friends answer. ';
+        if (isset($pick['singing'])) $music .= 'Singing: '.$pick['singing'].'. ';
+        if (trim($sound) !== '' && ($tempo = $pick['bpm'] ?? $pick['tempo'] ?? null)) {
+            $music .= ($direct ? 'Vocal pace: ' : 'Tempo: ').$tempo.(is_numeric($tempo) ? ' BPM' : '').'. ';
+        }
+        $music .= 'In the whole song a man in the room speaks '.(count($calls) === 1 ? 'this call once' : 'each of these two calls once')
+            .', only in breaks between verses, never over singing: '.implode(' ', $calls).' ';
+        if ($claps) $music .= 'Friends clap softly for a few bars. ';
+
+        return $singer." for about $seconds seconds.\n".$music
+            ."Sing only the poem. The only other words allowed are the chosen calls. End soon after the last line.\nLyrics:\n".$plan['lyrics'];
+    }
+
     public static function prompt(array $plan, array $pick, string $voice, string $sound, int $seconds, bool $sample): string
     {
         $singer = SoloVoice::classical($pick['lead'] ?? $voice, $pick['colour'] ?? 0);
@@ -136,13 +187,8 @@ final class OpenMusic
         }
     }
 
-    private static function key(string $line): string
-    {
-        return trim(preg_replace('/[\p{P}\s]+/u', ' ', preg_replace('/[\p{M}ـ]/u', '', $line)));
-    }
-
     // Accept only complete line occurrences, never model prose or guessed repeats.
-    public static function captions(string $source, string $sung, ?string $edit): ?string
+    public static function captions(string $source, string $sung, ?string $edit, bool $mangay = false): ?string
     {
         try {
             $plan = $edit ? Crypt::decrypt($edit)['plan'] ?? null : null;
@@ -156,27 +202,33 @@ final class OpenMusic
         $map = [];
         foreach ($words as $i => $word) {
             foreach ([$word, $display[$i]] as $key) {
-                $key = self::key($key);
+                $key = LyricTiming::lineKey($key);
                 if ($key === '') return null;
-                if (isset($map[$key]) && $map[$key] !== $display[$i]) return null;
-                $map[$key] = $display[$i];
+                $identity = LyricTiming::lineKey($display[$i]);
+                if (isset($map[$key]) && $map[$key] !== $identity) return null;
+                $map[$key] = $identity;
             }
         }
         $out = [];
         $next = 0;
+        $calls = $mangay ? array_map(LyricTiming::lineKey(...), self::CALLS) : [];
         // Stored plans put section titles in Markdown headings and notes in blockquotes.
         foreach (preg_split('/\R/u', $plan) as $line) {
             $line = trim($line);
             if ($line === '' || preg_match('/^(?:#{1,6}\h|>)/u', $line)) continue;
-            $line = self::key($line);
-            if (!isset($map[$line])) return null;
-            $value = $map[$line];
-            if (($display[$next] ?? null) === $value) {
-                ++$next;
-            } elseif (!in_array($value, $out, true)) {
-                return null;
+            if ($mangay) {
+                $line = preg_replace('/^\[?\d+:[0-5]\d(?:\.\d+)?\s*(?:-|–|-->)\s*\d+:[0-5]\d(?:\.\d+)?\]?\s+/u', '', $line);
+                if (in_array(LyricTiming::lineKey($line), $calls, true)) continue;
             }
-            $out[] = $value;
+            $line = LyricTiming::lineKey($line);
+            if (!isset($map[$line])) return null;
+            $identity = $map[$line];
+            // Advance by occurrence, keeping punctuation and marks from that original line.
+            if (isset($display[$next]) && LyricTiming::lineKey($display[$next]) === $identity) {
+                $seen[$identity] = $display[$next++];
+            }
+            if (!isset($seen[$identity])) return null;
+            $out[] = $seen[$identity];
         }
 
         return $next === count($words) ? implode("\n", $out) : null;

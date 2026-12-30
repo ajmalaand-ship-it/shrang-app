@@ -44,6 +44,7 @@
             video.src = video.dataset.src;
             video.play().catch(()=>{});
         };
+        if (button.hasAttribute('data-wide-watch') && location.hash === '#' + dialog.id) button.click();
         dialog.querySelector('[data-dismiss]').onclick = () => dialog.close();
         dialog.onclose = () => {
             video.pause();

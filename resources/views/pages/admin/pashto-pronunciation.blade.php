@@ -113,6 +113,13 @@
         #dictionary [data-used]::before { content: attr(data-used) " "; }
         #dictionary [data-word-row] td:has(.sh-badge) { grid-column: 1 / 3; }
     }
+.reading-options{display:grid;gap:.75rem;min-width:0;grid-template-columns:minmax(0,1fr)}
+.reading-options :is(form,label){display:grid;gap:.6rem;min-width:0;margin-block:.6rem}
+.reading-options summary{cursor:pointer;padding:.75rem 0}
+.reading-options bdi,.reading-options p[dir=rtl]{font-size:1.25rem;line-height:1.8}
+.reading-options .actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.reading-options .actions button{flex:1 1 110px;white-space:normal}
+.reading-options .sh-input{width:100%;box-sizing:border-box}
 </style>
 
 @php
@@ -151,7 +158,8 @@
         <summary><strong>How this page works</strong></summary>
         <ol>
             <li>Rules guide the AI for every word in every song.</li>
-            <li>Word dictionary: exact spelling for single words. Your version always wins.</li>
+            @if($dari)<li>Word dictionary: exact spelling for single words. Your version always wins.</li>
+            @else<li>{{ __('admin_pronunciation.reading_order') }}</li>@endif
             @unless($dari)<li>Letter sounds: letters the singer doesn't know are swapped before singing.</li>@endunless
         </ol>
         <p>Changes apply to new songs only. <a href="{{ route('admin.jobs.index') }}">Admin → Jobs</a> shows what each song used.</p>
@@ -166,6 +174,7 @@
     @endif
 
     <section data-pashto-panel="where-it-runs" id="where-it-runs" class="sh-card">
+@unless($dari)<a class="sh-btn sh-btn--primary" href="{{ route($pronunciationRoute.'index',['source'=>'meanings']) }}#dictionary">{{ __('admin_pronunciation.two') }} · {{ count($wordPolicy['pending'] ?? []) }}</a>@endunless
 <a class="sh-btn sh-btn--ghost" href="{{ route('admin.song-controls', ['language'=>$dari?'fa_af':'ps']) }}">{{ __('songs.moved') }}</a>
         @if($dari)
             <form method="post" action="{{ route($pronunciationRoute.'settings') }}" class="actions">
@@ -199,6 +208,7 @@
 
     <section data-pashto-panel="dictionary" id="dictionary" data-edit-entry="{{ __('admin_pronunciation.edit_entry') }}" class="sh-card" aria-labelledby="dictionary-heading">
         <h2 id="dictionary-heading">Word dictionary</h2>
+        @unless($dari) @include('pages.admin.partials.pashto-readings') @endunless
         @if($dari && in_array($source, ['waiting', 'learned'], true))
             <small><a href="https://en.wiktionary.org/wiki/Wiktionary:Copyrights" rel="noreferrer">Wiktionary</a>
                 · <a href="https://kaikki.org/dictionary/Persian/" rel="noreferrer">Kaikki / Wiktextract</a>
@@ -240,7 +250,7 @@
                 <a class="sh-btn {{ $source === $filter ? 'sh-btn--primary' : 'sh-btn--ghost' }}"
                     @if($source === $filter) aria-current="true" @endif
                     href="{{ route($pronunciationRoute.'index', ['source' => $filter, 'search' => $search, 'letter' => $letter]) }}#dictionary">
-                    {{ $label }} ({{ match ($filter) { 'waiting' => $waitingCount, 'learned' => ($counts['learned'] ?? 0) + ($counts['suggest'] ?? 0), 'blocked' => $blockedCount, default => $counts[$filter] ?? 0 } }})
+                    {{ $label }} ({{ match ($filter) { 'waiting' => $waitingCount, 'learned' => ($counts['learned'] ?? 0) + ($counts['suggest'] ?? 0), 'blocked' => $blockedCount, 'meanings'=>($counts['meanings'] ?? 0)+count($wordPolicy['choices'] ?? []), default => $counts[$filter] ?? 0 } }})
                 </a>
             @endforeach
         </div>

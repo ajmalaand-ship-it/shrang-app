@@ -11,7 +11,7 @@ final class SongControls
 {
     public const KEY = 'song_controls';
 
-    public const LENGTHS = [30, 60, 180, 300];
+    public const LENGTHS = [30, 60, 180, 240, 300];
 
     public const PARTS = ['marks', 'dictionary', 'letters', 'endings'];
 
@@ -57,9 +57,26 @@ final class SongControls
         return $this->values()[$key] ?? ($this->settings->get(OwnerSongs::CREATE, 'admins') === 'admins');
     }
 
-    public function fiveLanguages(): array
+    public function scope(string $tool): string
     {
-        return array_values(array_filter(LanguageService::GENERATION, fn ($language) => $this->allowed($language, true, 300)));
+        return $this->values()['tools'][$tool] ?? match ($tool) {
+            'short' => 'everyone',
+            'fix' => $this->settings->get(OwnerSongs::FIX, 'admins'),
+            default => 'admins',
+        };
+    }
+
+    public function permits(string $tool, bool $admin): bool
+    {
+        if ($tool === 'sing' && !$admin) return false;
+        if ($tool !== 'short' && StudioAccess::open()) return true;
+        if ($tool === 'short' && $admin && !empty($this->values()['hide_short'])) return false;
+        return in_array($this->scope($tool), $admin ? ['everyone','admins'] : ['everyone'], true);
+    }
+
+    public function fiveLanguages(int $seconds = 300, bool $admin = true): array
+    {
+        return array_values(array_filter(LanguageService::GENERATION, fn ($language) => $this->useFour($language, $seconds, $admin, false)));
     }
 
     public function audience(string $language): string
@@ -73,16 +90,22 @@ final class SongControls
 
     public function allowed(string $language, bool $four, int $seconds): bool
     {
-        if ($seconds === 300) {
-            return $four && $this->feature('five') && $this->audience($language) !== 'off'
-                && ($this->values()['length'][$language]['four'][300] ?? true);
+        if ($seconds >= 240) {
+            return $four && ($seconds === 240 || $this->feature('five')) && $this->audience($language) !== 'off'
+                && ($this->values()['length'][$language]['four'][$seconds] ?? true);
         }
 
-        return $this->values()['length'][$language][$four ? 'four' : 'old'][$seconds] ?? (! $four || ($seconds !== 30 && in_array($language, ['ps', 'fa_af', 'fa_ir'], true)));
+        return $this->values()['length'][$language][$four ? 'four' : 'old'][$seconds] ?? (! $four || $seconds !== 30);
+    }
+
+    public static function protectedLength(string $language, ?string $style, int $seconds): bool
+    {
+        return $seconds === 240 && $language === 'ps' && in_array($style,['modern_ghazal','modern_emotional'],true);
     }
 
     public function available(string $language, int $seconds, bool $admin): bool
     {
+        if ($seconds === 30 && !$this->permits('short', $admin)) return false;
         return $this->allowed($language, false, $seconds) || $this->useFour($language, $seconds, $admin, false);
     }
 
@@ -102,8 +125,9 @@ final class SongControls
 
     public function useFour(string $language, int $seconds, bool $admin, bool $legacy): bool
     {
-        if ($seconds === 300) {
-            return $admin && $this->allowed($language, true, 300);
+        if ($seconds >= 60 && StudioAccess::open()) return true;
+        if ($seconds >= 240) {
+            return $this->permits($seconds === 240 ? 'four' : 'five', $admin) && $this->allowed($language, true, $seconds);
         }
         $values = $this->values();
         if (! isset($values['audience'][$language]) && ! isset($values['length'][$language])) {

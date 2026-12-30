@@ -48,7 +48,7 @@ final class InterfaceLanguagesTest extends TestCase
 
     public function test_seo_lock_style_inventory_metadata_alternates_and_faq(): void
     {
-        $counts = ['en' => 7, 'ps' => 14, 'fa' => 11, 'fa-ir' => 12, 'ur' => 10, 'ar' => 12, 'hi' => 8,
+        $counts = ['en' => 7, 'ps' => 13, 'fa' => 11, 'fa-ir' => 12, 'ur' => 10, 'ar' => 12, 'hi' => 8,
             'es' => 11, 'pt' => 7, 'fr' => 6, 'de' => 6, 'ja' => 6, 'ko' => 6];
         foreach (array_slice(array_keys($counts), 1) as $locale) {
             app(LanguageService::class)->setInterfaceEnabled($locale, true);
@@ -328,6 +328,16 @@ final class InterfaceLanguagesTest extends TestCase
         self::assertSame('ps', $user->fresh()->preferred_language);
         $this->get('/dashboard?ui=en')->assertOk()->assertCookie('locale', 'en');
         self::assertSame('en', $user->fresh()->preferred_language);
+    }
+
+    public function test_openai_click_and_test_parameters_survive_cleanup_without_changing_canonicals(): void
+    {
+        app(LanguageService::class)->setInterfaceEnabled('ps', true);
+        $query = 'oppref=abc%2B123&oppcref=abc-12&oaiq_test_session_id=test123&oaiq_test_pixel_id=pixel123&utm_source=example';
+        foreach (['/', '/pricing', '/ps/pricing'] as $path) {
+            $this->get($path.'?junk=x&'.$query.'&oaiq_other=y')->assertStatus(301)->assertRedirect($path.'?'.$query);
+            $this->get($path.'?'.$query)->assertOk()->assertSee('rel="canonical" href="'.url($path).'"', false);
+        }
     }
 
     public function test_public_cleanup_retains_campaigns_search_filters_and_direct_switches(): void

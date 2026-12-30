@@ -79,6 +79,10 @@ final class LabText
             $music .= substr($suffix, strrpos($suffix, "\nSing the lyrics exactly"));
         }
         $music = trim($music);
+        if ($data['seconds'] === 240) {
+            $music = str_ireplace(['180 seconds', '3 minutes', 'three minutes', 'three-minute'], ['240 seconds', '4 minutes', 'four minutes', 'four-minute'], $music);
+            $music .= ' Target duration: 240 seconds.';
+        }
         if ($data['seconds'] === 300) {
             $music = str_ireplace(['180 seconds', '3 minutes', 'three minutes', 'three-minute'], ['300 seconds', '5 minutes', 'five minutes', 'five-minute'], $music);
         }

@@ -251,10 +251,11 @@ function ghazalLines(text) {
     return withoutHeading(text).split(lyricLineBreak).map(line => line.trim()).filter(line => line && !section.test(line));
 }
 
-export function openMusicSeconds(text, maximum) {
+export function openMusicSeconds(text, maximum, qawwali = false) {
     const lines = ghazalLines(text);
     if (!lines.length) return 0;
     const words = lines.join(' ').match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}\u200c]*/gu)?.length || 0;
+    if (qawwali) return Math.min(300, 30 + Math.ceil(words / 0.8));
     return Math.min(Number(maximum), Math.max(30, 5 * Math.ceil((10 + 1.5 * words + 2 * lines.length) / 5)));
 }
 
@@ -797,8 +798,10 @@ function initCreateV2(root) {
         return JSON.stringify([lyrics.value, selectedLanguage(), style.value, selectedLength()]);
     }
     function openMusic(seconds) {
-        return selectedLanguage() === 'ps' && style.value === 'modern_emotional'
-            && !!JSON.parse(root.dataset.classicalLimits || '{}')[seconds];
+        if (selectedLanguage() !== 'ps') return false;
+        if (style.value === 'sitar_mangay') return JSON.parse(root.dataset.mangayLengths || '[]').includes(Number(seconds));
+        if (style.value === 'qawwali') return JSON.parse(root.dataset.qawwaliLengths || '[]').includes(Number(seconds));
+        return style.value === 'modern_emotional' && !!JSON.parse(root.dataset.classicalLimits || '{}')[seconds];
     }
     function classicalFit(seconds) {
         const cap = JSON.parse(root.dataset.classicalLimits || '{}')[seconds];
@@ -1149,7 +1152,7 @@ function initCreateV2(root) {
         couplets.hidden = true;
         const literal = form.querySelector('[name=pronounce][type=checkbox]')?.checked === false;
         const classical = classicalFit(chosen);
-        const estimate = openMusic(chosen) ? openMusicSeconds(lyrics.value, chosen) : classical?.sung && JSON.parse(root.dataset.classicalTimes)[chosen][classical.sung];
+        const estimate = openMusic(chosen) ? openMusicSeconds(lyrics.value, chosen, style.value === 'qawwali') : classical?.sung && JSON.parse(root.dataset.classicalTimes)[chosen][classical.sung];
         for (const note of root.querySelectorAll('[data-classical-time]')) {
             note.hidden = !estimate;
             const time = Math.floor(estimate / 60) + ':' + String(estimate % 60).padStart(2, '0');
@@ -1188,7 +1191,8 @@ function initCreateV2(root) {
         const language = selectedLanguage();
         const ps = language === 'ps';
         const experimental = languageSupport[language] === 'experimental';
-        const allowFive = root.dataset.fiveLanguages?.split(',').includes(language);
+        const allowed = seconds => !ps || !['sitar_mangay','qawwali'].includes(style.value) || openMusic(seconds);
+        const allowFive = allowed(300) && root.dataset.fiveLanguages?.split(',').includes(language);
         const five = lengthInputs.find(input => input.value === '300');
         if (five) {
             five.disabled = !allowFive;
@@ -1197,6 +1201,9 @@ function initCreateV2(root) {
         const writerFive = root.querySelector('[data-writer-length="300"]');
         if (writerFive) writerFive.disabled = !allowFive;
         const blocked = JSON.parse(root.dataset.unavailable || '{}')[language] || [];
+        for (const seconds of [30,60,180]) {
+            if (!allowed(seconds)) blocked.push(seconds);
+        }
         for (const seconds of [30,60]) {
             const choice = lengthInputs.find(input => Number(input.value) === seconds);
             const writer = root.querySelector('[data-writer-length="'+seconds+'"]');
@@ -1552,9 +1559,9 @@ function initCreateV2(root) {
     });
     root.querySelector('#create-v2-style-cards').addEventListener('click', event => {
         const button = event.target.closest('[data-style-choice]'); if (!button) return;
-        style.value = button.dataset.styleChoice; syncStyleCards(); updateSuggestions(); updateWordGuidance(); updateReview(); persist();
+        style.value = button.dataset.styleChoice; updateLength(); syncStyleCards(); updateSuggestions(); updateWordGuidance(); updateReview(); persist();
     });
-    style.addEventListener('change', () => { syncStyleCards(); updateWordGuidance(); persist(); updateReview(); });
+    style.addEventListener('change', () => { updateLength(); syncStyleCards(); updateWordGuidance(); persist(); updateReview(); });
     direction.addEventListener('input', () => {
         root.querySelector('#create-v2-direction-status').hidden = true;
         syncDirectionChips(); updateReview(); persist();

@@ -36,10 +36,9 @@
     $rows['email']['owner_alert_email'] = ['Owner Alert Email', $help['owner'], $ownerAlertEmail, 'email'];
     // Only song access, bulk grants and email delivery need the red warning.
     $carefulKeys = [
-        'credit_cost_song_30', 'credit_cost_song_60', 'credit_cost_song_180', 'credit_cost_song_300',
+        'credit_cost_song_30', 'credit_cost_song_60', 'credit_cost_song_180', 'credit_cost_song_240', 'credit_cost_song_300',
         'free_tier_bonus', 'signup_bonus_ip_limit', 'lyrics_max_chars', 'owner_alert_email',
     ];
-    $rows['reels'][\App\Services\ArtworkDirection::KEY] = [__('artwork.switch'), '', $service->get(\App\Services\ArtworkDirection::KEY,false), 'buttons'];
     foreach (\App\Services\Reels\ReelScenes::PRICES as $style => $_) {
         $rows['reels'][$style.'_everyone'] = [__('scenes.'.$style), '', $service->get($style.'_everyone', false), 'buttons'];
         $rows['reels'][$style.'_price'] = [__('scenes.'.$style), __('ui.studio_text_labels.cost'), \App\Services\Reels\ReelScenes::price($style), 'number', __('ui.studio_text_labels.credits'), 1];
@@ -68,6 +67,16 @@
             <div id="matches" hidden></div>
         </div>
     </header>
+    @php $opened = \App\Services\StudioAccess::open(); @endphp
+    <form action="{{ route('admin.settings.update') }}" method="post" class="sh-card">
+        @csrf
+        <input type="hidden" name="key" value="{{ \App\Services\StudioAccess::ALL }}">
+        <h2>{{ __('changes.open') }} · {{ $opened ? __('steps.everyone') : __('songs.off') }}</h2>
+        @unless($opened)
+            <label><input type="checkbox" required name="confirm_open" value="1"> {{ __('changes.confirm') }}</label>
+        @endunless
+        <button class="sh-btn" name="value" value="{{ (int)!$opened }}" aria-pressed="{{ (int)$opened ? 'true':'false' }}">{{ $opened ? __('songs.off') : __('steps.everyone') }}</button>
+    </form>
     @if(session('success'))<p class="sh-notice">{{ session('success') }}</p>@endif
     @if(session('file_expiry_error'))<p class="sh-notice sh-notice--danger">{{ session('file_expiry_error') }}</p>@endif
     @if($errors->any())<p class="sh-notice sh-notice--danger">{{ $errors->first() }}</p>@endif
@@ -88,6 +97,9 @@
         @foreach($groups as $slug => [$name])
             <section class="sh-card" id="group-{{ $slug }}" data-panel="{{ $slug }}" @if(!$loop->first) hidden @endif>
                 <h2>{{ $name }}</h2>
+                @if($slug === 'reels')
+                    <a class="sh-btn sh-btn--ghost" href="{{ route('admin.artwork') }}">{{ __('artwork.samples') }}</a>
+                @endif
                 @if($slug === "songs")<a class="sh-btn sh-btn--ghost" href="{{ route('admin.song-controls') }}">{{ __('songs.moved') }}</a>
 @endif
                 @foreach([false,true] as $risk)
@@ -106,7 +118,7 @@
                                 @csrf
                                 <input type="hidden" name="key" value="{{ $key }}">
                                 <div class="setting">
-                                    <div><label for="{{ $id }}">{{ $label }}</label><small id="hint-{{ $id }}">{{ $hint }}</small>@if($key === \App\Services\ArtworkDirection::KEY)<a href="{{ route('admin.artwork') }}">{{ __('artwork.samples') }}</a>@endif</div>
+                                    <div><label for="{{ $id }}">{{ $label }}</label><small id="hint-{{ $id }}">{{ $hint }}</small></div>
                                     @if($type === 'buttons')
                                         <div role="group" aria-label="{{ $label }}">
                                             @foreach([0 => __('scenes.only'), 1 => __('steps.everyone')] as $choice => $caption)

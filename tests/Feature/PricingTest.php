@@ -1011,7 +1011,7 @@ class PricingTest extends TestCase
         DB::table('reel_daily_usage')->insert(['user_id' => $admin->id, 'utc_day' => now('UTC')->toDateString(), 'used' => 10]);
         for ($i = 0; $i < 2; $i++) {
             $clip = $this->ready($admin);
-            $this->get(route('studio.show', $clip))->assertOk()->assertSee('No daily reel limit')->assertDontSee('2 reels per day');
+            $this->get(route('studio.show', $clip))->assertOk()->assertDontSee('No daily reel limit')->assertDontSee('2 reels per day');
             $this->responseJob($this->post(route('studio.reel', $clip), ['submission_token' => (string) Str::uuid()]));
         }
         $this->assertSame(10, app(ReelDailyLimit::class)->used($admin->id));

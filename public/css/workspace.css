@@ -30,16 +30,11 @@
 .ws-player .sh-btn{padding-inline:10px;white-space:normal}
 .ws-player::backdrop{background:black}
 body:has(.ws-player[open]){overflow:hidden}
-[data-compact] .studio-context__text,.ws-song .studio-song-covers__art figcaption{display:none}
+[data-compact] .studio-context__text,.ws-song [data-made-for-song]{display:none}
 [data-compact] .studio-context{padding-block:4px;margin-bottom:8px}
-.ws-head{grid-template-columns:78px minmax(0,1fr) 36px;border:0}
-.ws-head .studio-song-covers__art{margin:0;width:100%;height:auto;aspect-ratio:1;border-radius:14px}
+.ws-head{grid-template-columns:minmax(0,1fr) 36px;border:0;max-width:480px;margin-inline:auto}
 .ws-head .studio-hero__title{font-size:1.25rem;line-height:1.55;margin:0;overflow-wrap:anywhere}
 .ws-head .studio-detail-labels{font-size:.78rem;gap:3px 8px;margin:4px 0 0}
-.ws-song [data-song-player]{margin:0 0 12px}
-.ws-song .song-studio-controls{padding:6px 12px;border-radius:14px;background:#ffffff07}
-.ws-song .song-studio-transport{margin:0;gap:10px}
-.ws-song .song-studio-transport button{min-height:40px;height:40px;padding:5px 12px}
 .ws-song .song-studio-actions,.ws-song .song-studio-actions section{margin:0;padding:0}
 .ws-song #studio-next-title{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .ws-song .ws-make{width:100%;min-height:52px;gap:9px}

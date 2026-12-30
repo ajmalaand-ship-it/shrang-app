@@ -1,6 +1,17 @@
 <?php
 
 return [
+    'pending_readings'=>':count waiting for your decision',
+    'mine'=>'Dictionary',
+    'both_right'=>'Both are right',
+    'keep_mine'=>'Keep mine',
+    'reading_settings'=>'Readings and singer settings',
+    'reading_order'=>'Clear writer marks come first, then meanings, your dictionary, consistent readings from at least three poems and finally the AI.',
+    'old_switch'=>'Use the new readings for the old singer for all users',
+    'separate_rules'=>'Use the existing controls for the old singer. Lyria 4 uses those settings until you save a separate value here. Clear a word’s Lyria 4 spelling to use its usual spelling.',
+    'four_spelling'=>'Lyria 4 · Sing it as',
+    'four_letters'=>'Lyria 4 · Letter sounds',
+    'four_end'=>'Lyria 4 · Words with a pronounced final ه',
     'kabuli_small_words' => 'Kabuli small words',
     'small_words_nobody' => 'Nobody',
     'small_words_admin' => 'Only me',

@@ -9,6 +9,7 @@ use App\Models\GenerationJob;
 use App\Services\AdminSettingsService;
 use App\Services\GenerationOutcome;
 use App\Services\Pashto\ArabicScript;
+use App\Services\Pashto\WordReadings;
 use App\Services\Pashto\{Clean,DariSungSpelling,Marks,PronunciationTrace,SongShape};
 use App\Services\Pashto\PoemLearningLanguage;
 use App\Services\Pashto\PronunciationRules;
@@ -200,7 +201,11 @@ final class PashtoPronunciationController extends Controller
 
         $controls = $this->settings->pashtoControls($language);
 
+        $wordPolicy = $dari ? [] : WordReadings::settings();
+        $fourControls = $dari ? [] : WordReadings::controls(SingerRules::controls($this->settings->pashtoControls(), 'ps', true),$wordPolicy,true);
         return view('pages.admin.pashto-pronunciation', [
+            'wordPolicy'=>$wordPolicy, 'fourControls'=>$fourControls,
+            'pendingReadings'=>!$dari && $source==='meanings' ? WordReadings::review($wordPolicy) : [],
             'soundExamples' => $this->soundExamples($controls, $language),
             'settings' => $this->settings->pashtoPronunciation($language),
             'pronunciationRoute' => $this->routePrefix(), 'dari' => $dari,
@@ -227,6 +232,62 @@ final class PashtoPronunciationController extends Controller
             'recentChanges' => AuditLog::where('target_type', $this->target())
                 ->latest('created_at')->orderByDesc('id')->limit(5)->get(),
         ]);
+    }
+
+    public function wordReadings(Request $request): RedirectResponse
+    {
+        $action = $request->validate(['action'=>'required|in:old,both,mine,writing,profile,rule,letter'])['action'];
+        $key = $request->validate(['word'=>'nullable|string|max:80'])['word'] ?? '';
+        $key = WordDictionary::key($key);
+        $four = SingerRules::controls($this->settings->pashtoControls(),'ps',true);
+        WordReadings::change($request->user()->id,function (&$data) use ($request,$action,$key,$four) {
+            $stale = fn () => throw ValidationException::withMessages(['word'=>__('admin_pronunciation.stale_word')]);
+            if ($action === 'old') {
+                $data['old'] = $request->boolean('enabled');
+            } elseif ($action === 'writing') {
+                $word = trim($request->validate(['writing'=>'nullable|string|max:100'])['writing'] ?? '');
+                if (!isset($this->dictionary()->lookup($key)[$key]) || isset($data['choices'][$key])) $stale();
+                if ($word === '') unset($data['writing'][$key]);
+                else {
+                    ArabicScript::validate($word,'writing');
+                    if (WordDictionary::words($word)!==[$word]) $stale();
+                    $data['writing'][$key] = $word;
+                }
+            } elseif (in_array($action,['mine','both'],true)) {
+                $pair = $data['pending'][$key] ?? null;
+                if (!$pair || ($this->dictionary()->lookup($key)[$key]['marked'] ?? '') !== $pair['readings'][0]['marked']) $stale();
+                if ($action==='both') $data['choices'][$key] = $pair['readings'];
+                else $data['kept'][$key] = true;
+                unset($data['pending'][$key]);
+            } elseif ($action === 'profile') {
+                $v = $request->validate(['letters'=>'required|in:eastern,kandahari,off','endings'=>'nullable|string|max:1200']);
+                $data['four']['letters'] = $v['letters'];
+                $data['four']['spoken_heh'] = WordDictionary::words($v['endings'] ?? '');
+            } elseif ($action === 'letter') {
+                $v = $request->validate(['row'=>'required|string','eastern'=>'nullable|string|max:12','kandahari'=>'nullable|string|max:12']);
+                $rows = collect($four['sound_rows'])->keyBy(WordReadings::rowKey(...));
+                if (!$rows->has($v['row'])) $stale();
+                foreach (['eastern','kandahari'] as $field) {
+                    $value = $v[$field] ?? '';
+                    if ($value !== '' && !preg_match('/^[\p{Arabic}\p{M}]+$/u',$value)) $stale();
+                    $data['four']['rows'][$v['row']][$field] = $value;
+                }
+            } else {
+                $v = $request->validate(['rule'=>'required|string','text'=>'required|string|max:2500']);
+                $id = $v['rule'];
+                $group = isset($four['rules'][$id]) ? 'rules' : 'extra';
+                $row = $four['rules'][$id] ?? PronunciationRules::extra($four,'ps')[$id] ?? null;
+                if (!$row) $stale();
+                $row['enabled'] = $request->boolean('enabled');
+                $row['text'] = $v['text'];
+                $data['four'][$group][$id] = $row;
+                if (isset(PronunciationRules::safety('ps')[$id])) $data['four']['safety'][$id] = $row['enabled'];
+            }
+            $this->auditChange($request,'readings.'.$action,'Pashto reading settings',null,['action'=>$action,'word'=>$key]);
+        });
+        $review = in_array($action,['both','mine'],true);
+        return redirect(route($this->routePrefix().'index',['source'=>$review?'meanings':'admin']).'#dictionary')
+            ->with('pashto_notice',['card'=>'dictionary','message'=>__('admin_sections.saved'),'type'=>'success']);
     }
 
     public function settings(Request $request): RedirectResponse|JsonResponse

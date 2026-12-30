@@ -175,6 +175,8 @@ with sync_playwright() as p:
             expect(my_clips).to_have_attribute('href', re.compile(r'/dashboard$'))
             check_homepage_controls(member=True)
             page.screenshot(path=str(Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / f'homepage-member-{width}.png'), full_page=True)
+            assert context.request.get(args.origin+'/__smoke/home-urdu/1').ok
+            visit('/')
             page.locator('#song-languages a[data-locale="ur"]').click()
             expect(page.locator('#song-languages a[aria-current="page"]')).to_have_attribute('data-locale', 'ur')
         def footer_layout(name):
@@ -241,6 +243,7 @@ with sync_playwright() as p:
             item(f'{page_name} content layout and screenshot', lambda name=page_name: content_layout(name))
         assert context.request.get(args.origin+'/__smoke/legal/0').ok
         item('login and English homepage (guest and member)', homepage_and_login)
+        assert context.request.get(args.origin+'/__smoke/home-urdu/0').ok
         title=f'Core song {width}'
         def create_song():
             visit('/create');page.evaluate('sessionStorage.clear()');page.reload()
@@ -428,7 +431,7 @@ with sync_playwright() as p:
             placeholder = widget.locator('[data-cover-placeholder]')
             selected = widget.locator('[data-selected-cover]')
             expect(page.locator('#studioAudio')).to_be_attached()
-            expect(placeholder.locator('[data-cover-placeholder-label]')).to_have_text('Making your cover…')
+            expect(placeholder.locator('[data-cover-placeholder-label]')).to_have_text('Your cover is being painted')
             expect(placeholder.locator('[data-cover-placeholder-label]')).to_be_visible()
             expect(placeholder).to_have_attribute('data-cover-shimmer', '')
             expect(widget.locator('[data-new-cover-form]')).to_have_attribute('hidden', '')
@@ -523,8 +526,9 @@ with sync_playwright() as p:
             if width == 1440:
                 player = page.locator('[data-song-player]').bounding_box()
                 identity_box = page.locator('.song-studio-identity').bounding_box()
-                assert 430 <= player['width'] <= 440 and identity_box['x'] > player['x'] + player['width']
-                assert abs(identity_box['y'] - player['y']) < 70
+                assert abs(player['width'] - 480) <= 1
+                assert abs(identity_box['x'] - player['x']) <= 1
+                assert identity_box['y'] > player['y'] + player['height']
             page.screenshot(path=str(Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / f'studio-without-reel-{width}.png'),full_page=True)
             expect(page.get_by_role('button', name=re.compile('New song from these words'))).to_have_count(0)
             expect(page.locator('[data-change-card="studio-audio-regenerate"]')).to_be_visible()
@@ -927,7 +931,13 @@ with sync_playwright() as p:
                     box = frame.bounding_box()
                     details = root.locator('.public-song__details').bounding_box()
                     assert abs(box['width'] / box['height'] - (9 / 16 if reel else 1)) < .02
-                    if width == 1440:
+                    if not reel:
+                        assert box['width'] <= 481 and details['y'] > box['y'] + box['height']
+                        if width == 1440:
+                            assert abs(box['width'] - 480) < 1
+                        buttons = root.locator('[data-media-controls] [data-play]').bounding_box()
+                        assert box['y'] < buttons['y'] < box['y'] + box['height'] - buttons['height']
+                    elif width == 1440:
                         assert 455 <= box['width'] <= 465 and abs(details['y'] - box['y']) < 5
                         assert details['x'] < box['x'] if locale else details['x'] > box['x']
                     else:

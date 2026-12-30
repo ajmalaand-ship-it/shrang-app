@@ -2,7 +2,6 @@
 
 return [
     'Lullaby' => 'ui.music_style_labels.ps_lullaby',
-    'Sufi Kalam' => 'ui.music_style_labels.ps_sufi_kalam',
     'Modern Pashto' => 'ui.music_style_labels.ps_modern_emotional',
     'Wedding song' => 'ui.music_style_labels.ps_wedding_song',
     'Attan' => 'ui.music_style_labels.ps_attan_wedding',

@@ -582,6 +582,7 @@
 
     page.addEventListener('submit', async event => {
         const form = event.target;
+        if (form.matches('[data-reading]')) return;
         event.preventDefault();
         if (form.matches('[data-word-tools]')) return;
         if (form.matches('[data-row-approve]')) {

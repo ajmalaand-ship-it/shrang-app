@@ -1740,11 +1740,6 @@
     display: grid;
     align-content: start;
 }
-.studio-wrap .song-studio-player:has(#studioAudio) {
-    max-width: 440px;
-    width: 100%;
-    margin-inline: auto;
-}
 .studio-reel-label {
     position: absolute;
     top: .8rem;
@@ -2236,3 +2231,100 @@ html:lang(ko) .song-studio { --st-font: Inter, "Noto Sans KR", sans-serif; }
 .song-improvements .song-studio-change-card {width:100%;height:auto}
 #studio-audio-regenerate select {width:100%;max-width:100%;min-height:46px}
 #studio-audio-regenerate button {white-space:normal;height:auto;min-height:46px}
+
+/* Single-song audio player. Artwork and transport share a square grid cell. */
+.song-studio .song-studio-grid:has(> .song-art) {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 480px;
+    margin-inline: auto;
+    gap: 1rem;
+}
+.song-studio .song-art {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: min(100%, 480px);
+    margin-inline: auto;
+    isolation: isolate;
+}
+.song-art > :is(.studio-song-covers__art, .song-studio-public-cover, .song-studio-controls, [data-public-painting]) {
+    grid-area: 1 / 1;
+}
+.song-art .studio-song-covers__art > img,
+.song-art .song-studio-public-cover {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: contain;
+    background: #18151a;
+}
+.song-art > [data-made-for-song] { text-align: center; margin: .55rem 0 0; font-size: .875rem; }
+.song-art [data-public-painting], .song-art .studio-song-covers__art [data-cover-placeholder-label] {
+    place-self: center;
+    z-index: 1;
+    max-width: 94%;
+    margin: 0 0 25%;
+    padding: .5rem .8rem;
+    background: #151219ed;
+    border-radius: 1rem;
+    color: white;
+    text-align: center;
+}
+.song-art .song-studio-controls {
+    align-self: end;
+    z-index: 2;
+    color: white;
+    padding: 12% 5% 5%;
+    border-radius: 0 0 .85rem .85rem;
+    background: linear-gradient(transparent, rgb(8 6 12 / .74) 34%, rgb(8 6 12 / .92));
+}
+.song-art .song-studio-controls input[type=range] {
+    display: block;
+    height: 44px;
+    accent-color: #ff904b;
+}
+.song-art .song-studio-times {
+    margin-top: -7px;
+    font: 600 14px/1.2 system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+.song-art .song-studio-transport { gap: clamp(14px, 5vw, 28px); }
+.song-studio .song-art .song-studio-transport button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    min-width: 58px;
+    padding: 0 9px;
+    gap: 4px;
+    border: 1px solid #ffffff54;
+    border-radius: 28px;
+    color: white;
+    background: #ffffff14;
+}
+.song-studio .song-art .song-studio-transport [data-play] {
+    flex: 0 0 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: #ff934e;
+    color: #221306;
+    border: none;
+    box-shadow: 0 3px 14px #0004;
+}
+.song-art .song-studio-transport [data-play] svg { width: 28px; height: 28px; }
+.song-art .song-studio-controls :focus-visible { outline: 3px solid white; outline-offset: 2px; }
+.song-art .song-studio-transport button:hover { filter: brightness(1.15); }
+
+@media (max-width: 480px) {
+    .song-studio .song-art {
+        width: 100vw;
+        margin-inline: calc(50% - 50vw);
+    }
+    .song-studio .song-art :is(.studio-song-covers__art, .song-studio-public-cover, .song-studio-controls) { border-radius: 0; }
+}
+
+:is(.studio-wrap,.public-song) .song-studio-reel[data-wide-reel]:not(:fullscreen) { width:100%; aspect-ratio:auto }
+.song-studio-reel[data-wide-reel]:not(:fullscreen) video { height:auto; aspect-ratio:16/9 }
+.song-studio-reel[data-wide-reel]:not(:fullscreen) .song-studio-controls { position:static; opacity:1; pointer-events:auto }
+.song-studio-reel[data-wide-reel] video { object-fit:contain }
+[data-compact] .ws-paid [data-reel-template="youtube_video"] .studio-reel-tile { aspect-ratio:16/9 }
+[data-reel-template="youtube_video"] .studio-reel-tile video { object-fit:contain }

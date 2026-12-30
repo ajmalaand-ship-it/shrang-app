@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Studio;
 use App\Http\Controllers\Controller;
 use App\Jobs\SingLine;
 use App\Models\Clip;
+use App\Models\GenerationJob;
+use App\Services\{AccountWriteGuard,StudioChange};
+use Illuminate\Support\Facades\DB;
 use App\Services\OwnerSongs;
 use App\Services\Reels\LyricTiming;
 use App\Services\SongTakes;
@@ -22,6 +25,7 @@ final class LineController extends Controller
     public function sing(Request $request, Clip $clip)
     {
         $this->check($request, $clip);
+        if (StudioChange::enabled($clip)) return $this->batch($request,$clip);
         $data = $request->validate(['audio'=>'required|uuid','token'=>'required|uuid','index'=>'required|integer|min:0',
             'last'=>'sometimes|integer|gte:index',
             'words'=>['required','string','max:5000','not_regex:/[\[\]]/u']]);
@@ -51,9 +55,91 @@ final class LineController extends Controller
         return redirect(route('studio.show',$clip).'#fix-line');
     }
 
+    private function batch(Request $request, Clip $clip)
+    {
+        if ($pending = StudioChange::active($clip)) return redirect(StudioChange::destination($pending));
+        $data = $request->validate(['audio'=>'required|uuid','token'=>'required|uuid',
+            'join_lines'=>'sometimes|in:1','mark_line'=>'nullable|integer|min:1|required_with:mark_from,mark_to',
+            'mark_from'=>'nullable|numeric|min:0|required_with:mark_to','mark_to'=>'nullable|numeric|gt:mark_from|required_with:mark_from',
+            'pronounce'=>'sometimes|array','pronounce.*'=>'boolean',
+            'passage'=>'sometimes|boolean','native_lyrics'=>'sometimes|boolean','single_window'=>'sometimes|boolean','changes'=>'sometimes|array|min:1','changes.*'=>'required|string|max:1000|not_regex:/[\[\]\r\n]/u',
+            'index'=>'required_without:changes|integer|min:0','last'=>'sometimes|integer|gte:index',
+            'words'=>'required_without:changes|string|max:5000|not_regex:/[\[\]]/u']);
+        $changes = $data['changes'] ?? [];
+        if (!$changes) {
+            $words = preg_split('/\R/u',$data['words']);
+            abort_unless(count($words) === ($data['last'] ?? $data['index']) - $data['index'] + 1,422);
+            foreach ($words as $i=>$word) $changes[$data['index']+$i] = $word;
+        }
+        // New admin submissions edit directly unless timing was explicitly requested.
+        $data['native_lyrics'] = (bool) ($data['native_lyrics'] ?? (isset($data['changes']) && empty($data['single_window'])));
+        $join=!empty($data['join_lines']);
+        if ($join) {
+            $data['native_lyrics']=true;
+            unset($data['passage'],$data['single_window']);
+        }
+        ksort($changes,SORT_NUMERIC);
+        if (!empty($data['passage']) && (int)array_key_last($changes) - (int)array_key_first($changes) + 1 !== count($changes)) {
+            return back()->withInput()->withErrors(['changes'=>__('changes.passage')]);
+        }
+        $job = DB::transaction(function () use ($clip,$changes,$data) {
+            AccountWriteGuard::lock($clip->user_id);
+            if ($pending = StudioChange::active($clip,true)) return $pending;
+            $id = \Ramsey\Uuid\Uuid::uuid5(\Ramsey\Uuid\Uuid::NAMESPACE_URL,"fix:$clip->id:".$data['token'])->toString();
+            if ($existing = GenerationJob::where('user_id',$clip->user_id)->find($id)) return $existing;
+            $audio = SongTakes::primary($clip);
+            if ($audio->id !== $data['audio']) return null;
+            $editor = SongTakes::panel($clip,$audio);
+            if ((!$editor || $editor['local']) && $data['native_lyrics']) return null;
+            abort_unless($editor,404);
+            if (!empty($editor['joined']) && empty($data['join_lines'])) return null;
+            $marks=[];
+            if (isset($data['mark_from'],$data['mark_to'])) {
+                $number=(int)$data['mark_line'];
+                if (!isset($changes[$number-1]) || $data['mark_to']>$audio->duration_seconds+.5) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['changes'=>__('changes.mark_help')]);
+                }
+                $marks[$number]=[(float)$data['mark_from'],(float)$data['mark_to']];
+            }
+            $diff = [];
+            foreach ($changes as $index=>$value) {
+                $new = trim($value);
+                abort_unless(is_int($index) && isset($editor['lines'][$index]) && preg_match('/[\pL\pN]/u',$new) && mb_strlen($new)<=1000,422);
+                $old = $editor['lines'][$index]['text'];
+                // A checked line can carry a reading without changing the written poem.
+                if (!empty($data['pronounce'][$index]) && $old !== $new) {
+                    $diff[] = ['index'=>$index,'old'=>$old,'new'=>$old,'reading'=>$new];
+                    continue;
+                }
+                if ($old !== $new || isset($data['changes'])) $diff[] = compact('index','old','new');
+            }
+            abort_unless($diff,422);
+            $job = new GenerationJob(['user_id'=>$clip->user_id,'clip_id'=>$clip->id,'job_class'=>SingLine::class,
+                'request_metadata'=>['join_lines'=>!empty($data['join_lines']),'marks'=>$marks,'native_lyrics'=>$data['native_lyrics'],
+                    'single_window'=>isset($data['passage']) && !$data['native_lyrics'] || (bool)($data['single_window'] ?? false)],
+                'ai_provider'=>'lyria','status'=>'pending','progress_stage'=>'queued','credits_reserved'=>0]);
+            $job->id = $id;
+            $job->save();
+            StudioChange::attach($job,$clip,'fix',$diff);
+            return $job;
+        });
+        if (!$job) return redirect(route('studio.show',$clip).'#fix-line')
+            ->with('error',__($data['native_lyrics'] ? 'studio_change.incompatible' : 'studio_change.failed'));
+        if ($job->wasRecentlyCreated) {
+            $work = new SingLine($clip->user_id,$clip->id,$data['audio'],$job->id,0,'',$job->id);
+            try {
+                dispatch($work)->onQueue('ai-generation');
+            } catch (\Throwable $error) {
+                $work->failed($error);
+            }
+        }
+        return redirect(StudioChange::destination($job));
+    }
+
     public function keep(Request $request, Clip $clip)
     {
         $this->check($request, $clip);
+        if ($pending = StudioChange::active($clip)) return redirect(StudioChange::destination($pending));
         $data = $request->validate(['audio'=>'required|uuid','choice'=>'required|in:old,new,back',
             'version'=>'required|uuid']);
         SongTakes::write($clip->user_id, $clip->id, $data['audio'], function ($current,$audio,$job,$state) use ($data) {

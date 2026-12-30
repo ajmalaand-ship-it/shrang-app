@@ -24,9 +24,43 @@ class ProgressController extends Controller
             ->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'same-origin');
     }
 
+    private function recoverChange(GenerationJob $job)
+    {
+        $change = $job->request_metadata['studio_change'];
+        $clip = \App\Models\Clip::where('user_id',$job->user_id)->findOrFail($change['source']);
+        if (!\App\Services\StudioChange::enabled($clip)) return to_route('studio.show',$clip);
+        if ($pending = \App\Services\StudioChange::active($clip)) {
+            return redirect(\App\Services\StudioChange::destination($pending));
+        }
+
+        $action = $change['action'];
+        $panel = match ($action) {
+            'fix' => 'fix-line',
+            'cover' => 'studio-cover',
+            'another' => 'studio-audio-regenerate',
+            default => null,
+        };
+        foreach (\App\Services\SongChanges::GROUPS as $group=>$actions) {
+            if (in_array($action,$actions,true)) $panel = 'change-'.$group;
+        }
+        $response = redirect(route('studio.show',$clip).'#'.$panel);
+        $input = $job->retry_request['input'] ?? [];
+        if ($action === 'cover') return $response->with('progress_cover',$input);
+        if (\App\Services\SongTakes::primary($clip)->id !== $change['old']) {
+            return $response->with('error',__('studio_change.failed'));
+        }
+        return $response->with('studio_restore',[
+            'source'=>$clip->id, 'audio'=>$change['old'], 'action'=>$action,
+            'readings'=>array_column($change['lines'],'reading','index'),
+            'changes'=>array_column($change['lines'],'new','index'), 'detail'=>isset($change['draft'])
+                ? \Illuminate\Support\Facades\Crypt::decryptString($change['draft']) : ($input['detail'] ?? null),
+        ]);
+    }
+
     public function retry(Request $request, GenerationJob $generationJob, GenerationRetryService $retries)
     {
         $this->authorize('retry', $generationJob);
+        if (isset($generationJob->request_metadata['studio_change'])) return $this->recoverChange($generationJob);
         try {
             return $retries->retry($request, $generationJob);
         } catch (ValidationException $e) {
@@ -37,6 +71,7 @@ class ProgressController extends Controller
     public function edit(Request $request, GenerationJob $generationJob)
     {
         $this->authorize('retry', $generationJob);
+        if (isset($generationJob->request_metadata['studio_change'])) return $this->recoverChange($generationJob);
         $snapshot = $generationJob->retry_request;
         $kind = app(GenerationProgressService::class)->kind($generationJob);
         if (in_array($kind, ['cover', 'reel'], true)) {

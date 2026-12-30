@@ -52,7 +52,7 @@
                         </div>
                     </form>
             @endif
-            @if($editor['history']->isNotEmpty())
+            @if(!auth()->user()->isAdmin() && $editor['history']->isNotEmpty())
                 <details>
                     <summary class="sh-btn">{{ __('song_edit.history') }}</summary>
                     @foreach($editor['history'] as $take)

@@ -172,28 +172,28 @@ final class ClipSharingPrivacyTest extends TestCase
         $job=$clip->generationJobs()->create(['user_id'=>$admin->id,'job_class'=>GenerateSongJob::class,
             'status'=>'done','request_metadata'=>$meta]);
         $audio->update(['generation_job_id'=>$job->id,'duration_seconds'=>60]);
-        $this->actingAs($admin)->get(route('studio.show',$clip))->assertOk()->assertSee('data-stanza',false)
-            ->assertSee('data-group="1" data-line="2"',false)->assertSeeText('Sing again · Free');
+        $this->actingAs($admin)->get(route('studio.show',$clip))->assertOk()->assertSee('data-edits',false)
+            ->assertSee('data-index="2" data-original="One"',false)->assertSee('data-index="3" data-original="Two"',false)->assertSeeText('Sing again · Free');
         $input=['audio'=>$audio->id,'token'=>(string) Str::uuid(),'index'=>2,'last'=>3,'words'=>"Two\nThree"];
         $url=route('studio.line.sing',$clip);
         $this->post($url,['last'=>2]+$input)->assertStatus(422);
         $this->post($url,$input)->assertRedirect();
         $this->post($url,$input)->assertRedirect();
         Bus::assertDispatchedTimes(\App\Jobs\SingLine::class,1);
-        Bus::assertDispatched(\App\Jobs\SingLine::class,function ($work) use ($clip) {
-            $result=(new \ReflectionMethod($work,'replace'))->invoke($work,$clip->lyrics_input,
-                \App\Services\Reels\LyricTiming::lines($clip->lyrics_input));
-            return $result==="One\nTwo\n\nTwo\nThree";
-        });
+        $changes=$clip->generationJobs()->where('job_class',\App\Jobs\SingLine::class)->sole()->request_metadata['studio_change']['lines'];
+        self::assertSame([2,3],array_column($changes,'index'));
+        self::assertSame("One\nTwo\n\nTwo\nThree",\App\Services\LineChanges::replace($clip->lyrics_input,
+            \App\Services\Reels\LyricTiming::lines($clip->lyrics_input),$changes));
         $cues=[];
         for ($i=1;$i<=6;$i++) $cues[$i]=['start'=>3*$i-3,'end'=>3*$i];
         $span=\App\Services\Reels\ClipLyricTiming::span($cues,6,2,3,18);
         self::assertGreaterThanOrEqual(10,$span['end']-$span['start']);
         self::assertLessThanOrEqual(2,$span['first']);
         self::assertGreaterThanOrEqual(3,$span['last']);
+        $clip->generationJobs()->where('job_class',\App\Jobs\SingLine::class)->update(['status'=>'failed']);
         $job->update(['request_metadata'=>['effective_model'=>'old']+$meta]);
         $this->get(route('studio.show',$clip))->assertOk()->assertDontSee('data-change-card="fix-line"',false);
-        $this->post($url,$input)->assertNotFound();
+        $this->post($url,['token'=>(string)Str::uuid()]+$input)->assertNotFound();
         $job->update(['request_metadata'=>$meta,'completed_at'=>now()->subDays(56)]);
         $this->get(route('studio.show',$clip))->assertOk()->assertDontSee('data-change-card="fix-line"',false);
         $this->assertDatabaseCount('credit_reservations',0);
@@ -407,6 +407,46 @@ final class ClipSharingPrivacyTest extends TestCase
         $this->asset($upload, 'uploaded_audio')->update(['duration_seconds' => 161]);
         $this->actingAs($owner)->get(route('studio.show', $song))->assertOk()->assertSee('1 minute');
         $this->get(route('studio.show', $upload))->assertOk()->assertSee('2:41');
+    }
+
+    public function test_square_player_keeps_one_audio_element_while_the_cover_arrives(): void
+    {
+        foreach (['user', 'admin', 'public'] as $role) {
+            auth()->logout();
+            [$clip, $owner] = $this->clip($role === 'public' ? 'public' : 'private');
+            $audio = $this->asset($clip);
+            $job = GenerationJob::create([
+                'clip_id' => $clip->id, 'user_id' => $owner->id, 'job_class' => GenerateSongJob::class,
+                'status' => 'done', 'completed_at' => now(), 'request_metadata' => ['auto_cover_included' => true],
+            ]);
+            $audio->update(['generation_job_id' => $job->id]);
+            $cover = $clip->generationJobs()->create([
+                'user_id' => $owner->id, 'status' => 'running', 'parent_generation_job_id' => $job->id,
+                'job_class' => \App\Jobs\GenerateCoverImageJob::class, 'request_metadata' => ['cover_mode' => 'automatic'],
+            ]);
+            if ($role === 'public') {
+                $this->placeOnDiscover($clip);
+                $url = route('player.show', $clip->slug);
+            } else {
+                $owner->forceFill(['role' => $role])->save();
+                $this->actingAs($owner);
+                $url = route('studio.show', $clip);
+            }
+            $pending = $this->get($url)->assertOk()->assertSee('Your cover is being painted');
+            if ($role === 'public') {
+                $pending->assertSee('data-public-painting', false)->assertDontSee('data-cover-widget', false);
+            }
+            $this->asset($clip, 'cover_image');
+            $cover->update(['status' => 'done', 'completed_at' => now()]);
+            $ready = $this->get($url)->assertOk()->assertDontSee('data-public-painting', false);
+            if ($role === 'public') {
+                $ready->assertSee('data-public-art', false);
+            }
+            foreach ([$pending, $ready] as $page) {
+                $page->assertSeeInOrder(['song-studio-player song-art', 'id="studioAudio"', 'dir="ltr" data-media-controls="studioAudio"', 'data-seek', 'data-skip="-10"', 'data-play ', 'data-skip="10"', 'studio-hero__title'], false);
+                self::assertSame(1, substr_count($page->getContent(), 'id="studioAudio"'));
+            }
+        }
     }
 
     public function test_ready_studio_and_showcase_players_use_the_same_seek_controls(): void

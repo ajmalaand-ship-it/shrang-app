@@ -18,7 +18,7 @@ final class SongLengthResolver
         $job = $audio->generation_job_id ? GenerationJob::find($audio->generation_job_id) : null;
         $metadata = $job?->request_metadata ?? [];
         $duration = (int) ($metadata['requested_duration'] ?? 0);
-        if (in_array($duration, [30, 60, 180], true)) {
+        if (in_array($duration, SongControls::LENGTHS, true)) {
             return $duration;
         }
         if (isset($metadata['mode']) && in_array($metadata['mode'], array_values(LyriaModeResolver::SONG_LENGTH_MODES), true)) {
@@ -26,7 +26,7 @@ final class SongLengthResolver
         }
         foreach (array_reverse($metadata['music_generation_attempts'] ?? []) as $trace) {
             $duration = (int) ($trace['duration_requested_seconds'] ?? 0);
-            if (in_array($duration, [30, 60, 180], true)) {
+            if (in_array($duration, SongControls::LENGTHS, true)) {
                 return $duration;
             }
         }

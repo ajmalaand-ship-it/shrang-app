@@ -1,13 +1,17 @@
-<div class="song-studio-player" data-song-player>
+<div class="song-studio-player{{ $reelUrl ? '' : ' song-art' }}" data-song-player>
     @if($reelUrl)
-        <div class="song-studio-reel" data-reel-frame id="studio-reel-player">
+        <div class="song-studio-reel"@if((($reelAsset ?? $reel ?? null)?->metadata['template'] ?? '') === 'youtube_video') data-wide-reel @endif data-reel-frame id="studio-reel-player">
             <video id="studioReelVideo" src="{{ $reelUrl }}" preload="metadata" playsinline loop></video>
-            <span class="studio-reel-label">{{ __('studio_design.reel_format') }}</span>
+            <span class="studio-reel-label">{{ (($reelAsset ?? $reel ?? null)?->metadata['template'] ?? '') === 'youtube_video' ? 'YouTube · 16:9' : __('studio_design.reel_format') }}</span>
             @include('pages.studio.partials.media-controls', ['mediaId' => 'studioReelVideo', 'isReel' => true, 'studioIcons' => true])
         </div>
     @else
         @if($publicPlayer ?? false)
-            <img class="song-studio-public-cover" src="{{ $coverUrl ?: asset('images/default-reel-bg.png') }}" alt="">
+            @php $painting = !$coverUrl && app(\App\Services\CoverSelectionService::class)->state($clip)['automatic_pending']; @endphp
+            @if($painting)
+                <p role="status" data-public-painting>{{ __('ui.studio.painting_cover') }}</p>
+            @endif
+            <img class="song-studio-public-cover" fetchpriority="high" @if($coverUrl) data-public-art @endif src="{{ $coverUrl ?: asset('images/default-reel-bg.png') }}" alt="">
         @else
             @include('pages.studio.partials.cover-art')
         @endif

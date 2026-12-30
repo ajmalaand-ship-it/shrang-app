@@ -127,7 +127,7 @@ final class PashtoPerformanceTest extends TestCase
         $this->get('/admin/jobs')->assertOk()->assertSee(Performance::summary($pick));
         foreach (array_keys(config('interface.locales')) as $locale) {
             app()->setLocale($locale);
-            foreach (['labels' => 12, 'voices' => 12, 'themes' => 14, 'bands' => 48] as $key => $count) {
+            foreach (['labels' => 12, 'voices' => 12, 'themes' => 14, 'bands' => 45] as $key => $count) {
                 self::assertCount($count, __('performance.'.$key));
             }
         }

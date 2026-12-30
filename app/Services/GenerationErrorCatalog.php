@@ -24,6 +24,7 @@ final class GenerationErrorCatalog
         'missing_media' => ['ui.errors.error_missing_media', 'Required source audio or artwork was missing.', 'A reel needs a missing sound file or image'],
         'invalid_input' => ['ui.errors.error_invalid_input', 'Required generation input is absent or invalid.', 'The request is missing something it needs'],
         'render_failed' => ['ui.errors.error_render_failed', 'The reel renderer failed or produced invalid media.', 'The reel cannot be made or played'],
+        'incompatible_interaction' => ['studio_change.incompatible', 'The source interaction is unavailable or incompatible.', 'Direct editing is unavailable for this version'],
         'alignment_failed' => ['ui.errors.error_alignment_failed', 'The lyric timing service returned no usable alignment.', 'Words cannot be matched to the music'],
         'queue_failed' => ['ui.errors.error_queue_failed', 'The queue could not dispatch, retain or finish this job.', 'A job fails to start or stops before finishing'],
         'billing_insufficient_credits' => ['ui.errors.error_billing_insufficient_credits', 'Generation had insufficient credit balance.', 'The account has too few credits'],

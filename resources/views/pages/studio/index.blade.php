@@ -34,7 +34,7 @@ $displayTitle = $clip->display_title;
 @endphp
 
 @php
-$coverText = array_replace_recursive(__('ui.covers', [], 'en'), __('ui.covers'), ['no_cover' => __('ui.studio.no_cover_yet')]);
+$coverText = array_replace_recursive(__('ui.covers', [], 'en'), __('ui.covers'), ['no_cover' => __('ui.studio.no_cover_yet'), 'making_cover' => __('ui.studio.painting_cover')]);
 if ($pointForms = \App\Services\ArabicCount::browserForms('points')) {
     $coverText['point_forms'] = $pointForms;
 }
@@ -162,12 +162,13 @@ $coverDefaults = session('progress_cover', []);
     $songLength = !$clip->isNarration() && $audioAsset?->type === 'song_audio' ? app(\App\Services\SongLengthResolver::class)->forAudio($audioAsset) : null;
     $seconds = (int) round($audioAsset?->duration_seconds ?? 0);
     $durationLabel = $songLength
-        ? (($clip->ai_metadata['owner_seconds'] ?? 0) === 300 ? __('music_lab.five') : __('ui.song_studio.lengths.'.$songLength))
+        ? ($songLength >= 240 ? ($songLength === 240 ? __('changes.four') : __('music_lab.five')) : __('ui.song_studio.lengths.'.$songLength))
         : ($seconds > 0 ? __('ui.song_studio.audio_time', ['minutes' => intdiv($seconds, 60), 'seconds' => sprintf('%02d', $seconds % 60)]) : null);
     $canRegenerate = !$clip->isNarration() && $audioAsset && $audioAsset->type !== 'uploaded_audio' && ($audioAsset->type === 'song_audio' || (!$reel && !$reelPending));
     $creditLabel = fn ($cost) => $cost === null ? ''
         : ($cost === 0 ? __('ui.pricing_live.free') : \App\Services\ArabicCount::label('ui.pricing_live.credits', ['credits' => $cost]));
-    $editor = $audioAsset && \App\Services\OwnerSongs::enabled(auth()->user(), \App\Services\OwnerSongs::FIX)
+    $tools = \App\Services\SongChanges::options($clip,$audioAsset,auth()->user());
+    $editor = isset($tools['groups']) && $audioAsset && \App\Services\OwnerSongs::enabled(auth()->user(), \App\Services\OwnerSongs::FIX)
         ? \App\Services\SongTakes::panel($clip,$audioAsset) : null;
     $reading = $canRegenerate && $audioAsset->type === 'song_audio'
         ? app(\App\Services\PoemLanguage::class)->forUser((string)$clip->lyrics_input, $clip->language, auth()->user()) : null;
@@ -177,7 +178,7 @@ $coverDefaults = session('progress_cover', []);
         $settings = app(\App\Services\AdminSettingsService::class);
         $controls = app(\App\Services\SongControls::class);
         $songLength = $clip->ai_metadata['owner_seconds'] ?? $songLength;
-        foreach ([30,60,180,300] as $length) {
+        foreach ([30,60,180,240,300] as $length) {
             if (!$controls->available($versionLanguage,$length,auth()->user()->isAdmin())
                 || ($length===180 && !$settings->threeMinuteAllowed($versionLanguage))) continue;
             $lengthPrices[$length] = $settings->songCreditCost($length);
@@ -190,6 +191,9 @@ $coverDefaults = session('progress_cover', []);
     $reelDownload = $clip->allow_download ? $reel?->download_url : null;
 @endphp
 @if($newStudio ?? false)
+    @if(\App\Services\StudioChange::enabled($clip))
+        @include('pages.studio.partials.change-status')
+    @endif
     @include('pages.studio.partials.compact')
 @else
 <div class="song-studio-grid" id="studio-main-asset">
@@ -222,6 +226,8 @@ $coverDefaults = session('progress_cover', []);
         <div class="song-studio-actions">
             @if($reelPending)
                 <p role="status">{{ __('ui.studio.creating_reel') }} <a href="{{ route('progress.show', $reelJob) }}">{{ __('ui.progress.view') }}</a></p>
+            @elseif($reelJob?->status === 'failed' && $reelJob->error_message === 'alignment_failed')
+                <p role="alert">{{ __('ui.errors.error_alignment_failed') }}</p>
             @elseif(!$reel && $reelJob?->status === 'failed')
                 <p class="sh-text-muted">{{ __('ui.errors.error_render_failed') }}</p>
             @endif
@@ -274,7 +280,8 @@ $coverDefaults = session('progress_cover', []);
     @include('pages.studio.partials.improvements')
     </div>
 @endif
-    @if($editor) @include('pages.studio.partials.line-fix') @endif
+    @if($editor) @include(auth()->user()->isAdmin() && !in_array($editor['state']['status'] ?? '', ['working','ready'],true) ? 'pages.studio.partials.batch-fix' : 'pages.studio.partials.line-fix') @endif
+    @if(!empty($tools['groups'])) @include('pages.studio.partials.song-changes') @endif
     @include('pages.studio.partials.covers')
 @if($audioAsset)
     @php
@@ -296,12 +303,15 @@ $coverDefaults = session('progress_cover', []);
         @if($reel && $coverAsset?->updated_at?->gt($reel->created_at))
             <p>{{ __('ui.song_studio.cover_changed') }}</p>
         @endif
-        <p class="sh-text-muted" data-reel-price>{{ $reelDailyLimit === null ? __('ui.pricing_live.reels_unlimited') : \App\Services\ArabicCount::label('ui.pricing_live.daily', ['limit' => $reelDailyLimit]) }}</p>
+        @if($reelDailyLimit !== null)
+            <p class="sh-text-muted" data-reel-price>{{ \App\Services\ArabicCount::label('ui.pricing_live.daily', ['limit' => $reelDailyLimit]) }}</p>
+        @endif
         @if(isset($reelJob) && $reelJob && in_array($reelJob->status, ['pending', 'running']))
             <div class="sh-notice sh-notice--info studio-notice">{{ __('ui.progress.processing') }} <a href="{{ route('progress.show', $reelJob) }}">{{ __('ui.progress.view') }}</a></div>
         @else
             @if(!$coverAsset)
-                <div class="sh-notice sh-notice--info studio-notice studio-reel-no-cover">{{ __('ui.studio.no_cover_notice') }}</div>
+                <div class="sh-notice sh-notice--info studio-notice studio-reel-no-cover" role="status"
+                     data-pending="{{ __('ui.studio.painting_cover') }}" data-missing="{{ __('ui.studio.no_cover_notice') }}">{{ __($automaticPending ? 'ui.studio.painting_cover' : 'ui.studio.no_cover_notice') }}</div>
             @endif
             @include('pages.studio.partials.reel-steps')
             <div data-video-tools id="reel-upload" @unless($errors->has('video_file')) hidden @endunless>
@@ -407,6 +417,7 @@ $coverDefaults = session('progress_cover', []);
                     'en' => ['pop'=>__('ui.music_style_labels.pop'),'folk'=>__('ui.music_style_labels.folk'),'rnb'=>__('ui.music_style_labels.r_b_soul'),'cinematic'=>__('ui.create.mood_cinematic'),'acoustic'=>__('ui.music_style_labels.acoustic'),'sad'=>__('ui.music_style_labels.sad_and_emotional')],
                 ];
                 $currentStyleOptions = $styleOptions[$versionLanguage] ?? $styleOptions['en'];
+                if ($versionLanguage === 'ps' && \App\Services\Pashto\Qawwali::lengths(auth()->user())) $currentStyleOptions['qawwali'] = __('ui.music_style_labels.qawwali');
                 if ($versionLanguage !== 'ps' && $audioAsset->type === 'song_audio' && \App\Services\PromptService::canRecite(auth()->user(), $versionLanguage)) {
                     $currentStyleOptions['recitation'] = __('ui.music_style_labels.ps_recitation');
                 } else {

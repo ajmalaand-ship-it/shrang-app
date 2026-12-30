@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Studio;
 use App\Http\Controllers\Controller;
 use App\Jobs\GenerateCoverImageJob;
 use App\Models\Clip;
+use App\Services\StudioChange;
 use App\Models\GenerationJob;
 use App\Models\MediaAsset;
 use App\Rules\SafeMediaFilename;
@@ -28,6 +29,7 @@ class CoverController extends Controller
     public function upload(Request $request, Clip $clip): RedirectResponse
     {
         $this->authorize('update', $clip);
+        if ($pending = StudioChange::active($clip)) return redirect(StudioChange::destination($pending));
         $request->validate([
             'cover_file' => [
                 'required',
@@ -53,6 +55,7 @@ class CoverController extends Controller
     public function store(Request $request, Clip $clip): RedirectResponse
     {
         $this->authorize('generateCover', $clip);
+        if ($pending = StudioChange::active($clip)) return redirect(StudioChange::destination($pending));
         $validated = $request->validate([
             'style' => ['nullable', 'string', 'in:painting,watercolor,illustration,photo_like,minimal,folk_art,artistic,photo,poetic,cultural,cinematic,dramatic'],
             'mood' => ['nullable', 'string', 'in:warm,calm,sad,joyful,dramatic,night,romantic,hopeful,patriotic,mystical'],
@@ -75,10 +78,18 @@ class CoverController extends Controller
             return redirect()->route('progress.show', $existing);
         }
 
-        $generationJob = app(PaidSubmissionService::class)->claim(
+        $claim = fn () => app(PaidSubmissionService::class)->claim(
             $request, $validated, GenerateCoverImageJob::class, $clip, [GenerateCoverImageJob::class],
         );
+        $generationJob = StudioChange::enabled($clip) ? \Illuminate\Support\Facades\DB::transaction(function () use ($clip,$claim) {
+            \App\Services\AccountWriteGuard::lock($clip->user_id);
+            if ($active = StudioChange::active($clip,true)) return $active;
+            $job = $claim();
+            if ($job->wasRecentlyCreated) StudioChange::attach($job,$clip,'cover');
+            return $job;
+        }) : $claim();
         if (! $generationJob->wasRecentlyCreated) {
+            if (isset($generationJob->request_metadata['studio_change'])) return redirect(StudioChange::destination($generationJob));
             return redirect()->route('progress.show', $generationJob);
         }
 
@@ -120,6 +131,7 @@ class CoverController extends Controller
     public function destroy(Request $request, Clip $clip): RedirectResponse
     {
         $this->authorize('update', $clip);
+        if ($pending = StudioChange::active($clip)) return redirect(StudioChange::destination($pending));
 
         $assets = MediaAsset::where('clip_id', $clip->id)
             ->where('type', 'cover_image')

@@ -1,4 +1,10 @@
 @php
+    // Prepare inert samples for the first cover. Submission still requires a ready cover.
+    $awaitingScenes = !$coverAsset && ($newStudio ?? false) && auth()->user()->isAdmin()
+        && $audioAsset->type === 'song_audio' && ($automaticPending || $songCoverState['current']);
+    if ($awaitingScenes) {
+        $lyricTemplates += \App\Services\Reels\ReelScenes::styles($clip, true, app(\App\Services\AdminSettingsService::class));
+    }
     $previewCover = isset($coverAsset) ? \App\Services\CardCover::url($coverAsset, 480) : ($coverUrl ?? asset('images/default-reel-bg.png'));
     $previewLine = \App\Services\Reels\ReelTemplates::hasLyrics($clip, $audioAsset)
         ? (\App\Services\Reels\LyricTiming::lines(\App\Services\Reels\ClipLyricTiming::lyrics($clip))[0]['text'] ?? '') : '';
@@ -26,9 +32,11 @@
     <section data-screen="1">
         <h3>{{ __('ui.song_studio.reel_style') }}</h3>
         @if(($newStudio ?? false) && array_intersect_key($lyricTemplates,\App\Services\Reels\ReelScenes::PRICES))
+            <div @if($awaitingScenes) data-await-cover hidden @endif>
             <div class="ws-tabs">
                 <button type="button" data-tier="free" aria-pressed="true">{{ __('ui.pricing_live.free') }}</button>
                 <button type="button" data-tier="premium" aria-pressed="false">{{ __('workspace.premium') }}</button>
+            </div>
             </div>
         @endif
         <div class="sh-radio-group studio-reel-style studio-reel-style--cards">

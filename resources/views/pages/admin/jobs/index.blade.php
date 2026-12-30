@@ -157,6 +157,12 @@
                     </tr>
                     <tr id="details-{{ $job->id }}" hidden>
                         <td colspan="10"><div class="job-detail-body">
+                            @if(isset($job->request_metadata['line_trace']) && auth()->id() === $job->user_id && auth()->user()->isAdmin())
+                                <details style="white-space:normal;max-width:min(75vw,54rem)">
+                                    <summary class="sh-btn sh-btn--ghost">{{ __('changes.fix') }} · {{ __('studio_change.trace') }}</summary>
+                                    <pre dir="ltr" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:60vh;overflow:auto">{{ json_encode(decrypt($job->request_metadata['line_trace']),JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES) }}</pre>
+                                </details>
+                            @endif
                             @if($music = $job->request_metadata['music_library'] ?? null)
                                 <p><strong>{{ __('library.title') }}</strong>
                                     @if(isset($music['name'])) <bdi>{{ $music['name'] }}</bdi> · {{ __('library.'.$music['mode']) }} @endif

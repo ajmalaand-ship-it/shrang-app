@@ -105,7 +105,7 @@ class PaidSubmissionTest extends TestCase
         }
         $changed = $input;
         $changed[match ($action) {
-            'reel' => 'template', 'cover' => 'style', default => 'title'
+            'reel' => 'template', 'cover' => 'visual_direction', default => 'title'
         }] = match ($action) {
             'reel' => 'now_playing', 'cover' => 'photo', default => 'Different synthetic request'
         };

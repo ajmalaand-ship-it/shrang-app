@@ -251,10 +251,11 @@ function ghazalLines(text) {
     return withoutHeading(text).split(lyricLineBreak).map(line => line.trim()).filter(line => line && !section.test(line));
 }
 
-export function openMusicSeconds(text, maximum) {
+export function openMusicSeconds(text, maximum, qawwali = false) {
     const lines = ghazalLines(text);
     if (!lines.length) return 0;
     const words = lines.join(' ').match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}\u200c]*/gu)?.length || 0;
+    if (qawwali) return Math.min(300, 30 + Math.ceil(words / 0.8));
     return Math.min(Number(maximum), Math.max(30, 5 * Math.ceil((10 + 1.5 * words + 2 * lines.length) / 5)));
 }
 
@@ -345,11 +346,11 @@ export function omissionWarning(forms, label, seconds, count, locale, formatNumb
 
 // Use the entered lines, without section labels or pronunciation marks added later.
 export function omittedLines(text, language, style, seconds, guides, rule, limits, tappa, stanzas) {
-    if (Number(seconds) === 300 && guides[300]) {
+    if (Number(seconds) >= 240 && guides[seconds]) {
         let used = 0, left = 0;
         for (const stanza of text.split(/\n[^\S\n]*\n(?:[^\S\n]*\n)*/u)) {
             used += (stanza.match(/\S+/gu) || []).length;
-            if (used > guides[300]) left += stanza.split(lyricLineBreak).filter(line => line.trim() && !/^\s*\[.*\]\s*$/.test(line)).length;
+            if (used > guides[seconds]) left += stanza.split(lyricLineBreak).filter(line => line.trim() && !/^\s*\[.*\]\s*$/.test(line)).length;
         }
         return left;
     }
@@ -603,6 +604,10 @@ function initCreateV2(root) {
     const wordLimits = JSON.parse(root.dataset.wordLimits);
     const wordLengths = JSON.parse(root.dataset.wordLengthLabels);
     const chooseLongerLabels = JSON.parse(root.dataset.chooseLongerLabels);
+    if (root.dataset.four) {
+        wordLimits[240] = 300;
+        wordLengths[240] = chooseLongerLabels[240] = root.dataset.four;
+    }
     if (root.dataset.five) {
         wordLimits[300] = Number(root.dataset.fiveLimit);
         wordLengths[300] = chooseLongerLabels[300] = root.dataset.five;
@@ -798,8 +803,10 @@ function initCreateV2(root) {
         return JSON.stringify([lyrics.value, selectedLanguage(), style.value, selectedLength()]);
     }
     function openMusic(seconds) {
-        return selectedLanguage() === 'ps' && style.value === 'modern_emotional'
-            && !!JSON.parse(root.dataset.classicalLimits || '{}')[seconds];
+        if (selectedLanguage() !== 'ps') return false;
+        if (style.value === 'sitar_mangay') return JSON.parse(root.dataset.mangayLengths || '[]').includes(Number(seconds));
+        if (style.value === 'qawwali') return JSON.parse(root.dataset.qawwaliLengths || '[]').includes(Number(seconds));
+        return style.value === 'modern_emotional' && !!JSON.parse(root.dataset.classicalLimits || '{}')[seconds];
     }
     function classicalFit(seconds) {
         const cap = JSON.parse(root.dataset.classicalLimits || '{}')[seconds];
@@ -814,7 +821,7 @@ function initCreateV2(root) {
         const classical = classicalFit(selectedLength());
         if (classical) return classical.left ? classical : null;
         if (form.querySelector('[name=pronounce][type=checkbox]')?.checked === false) return null;
-        if (selectedLength() === '300') return null;
+        if (Number(selectedLength()) >= 240) return null;
         return root.dataset.ghazalLimits && ghazalOmission(lyrics.value, selectedLanguage(), style.value,
             selectedLength(), JSON.parse(root.dataset.ghazalLimits), wordLimits);
     }
@@ -1158,16 +1165,16 @@ function initCreateV2(root) {
         couplets.hidden = true;
         const literal = form.querySelector('[name=pronounce][type=checkbox]')?.checked === false;
         const classical = classicalFit(chosen);
-        const estimate = openMusic(chosen) ? openMusicSeconds(lyrics.value, chosen) : classical?.sung && JSON.parse(root.dataset.classicalTimes)[chosen][classical.sung];
+        const estimate = openMusic(chosen) ? openMusicSeconds(lyrics.value, chosen, style.value === 'qawwali') : classical?.sung && JSON.parse(root.dataset.classicalTimes)[chosen][classical.sung];
         for (const note of root.querySelectorAll('[data-classical-time]')) {
             note.hidden = !estimate;
             const time = Math.floor(estimate / 60) + ':' + String(estimate % 60).padStart(2, '0');
             note.textContent = estimate ? root.dataset.expected.replace(':time', '\u2066' + time + '\u2069') : '';
         }
-        const omitted = openMusic(chosen) ? 0 : classical?.omitted ?? (chosen !== '300' && (literal || root.hasAttribute('data-owner-preview') && selectedLanguage() === 'fa_ir') ? 0 : omittedLines(lyrics.value, selectedLanguage(), style.value, chosen, wordLimits,
+        const omitted = openMusic(chosen) ? 0 : classical?.omitted ?? (chosen < 240 && (literal || root.hasAttribute('data-owner-preview') && selectedLanguage() === 'fa_ir') ? 0 : omittedLines(lyrics.value, selectedLanguage(), style.value, chosen, wordLimits,
             lengthRules[selectedLanguage()], JSON.parse(root.dataset.ghazalLimits),
             JSON.parse(root.dataset.tappaLimits), JSON.parse(root.dataset.chaharparehLimits)));
-        const invalid = chosen !== '300' && chaharparehFit(lyrics.value, selectedLanguage(), style.value, chosen,
+        const invalid = chosen < 240 && chaharparehFit(lyrics.value, selectedLanguage(), style.value, chosen,
             JSON.parse(root.dataset.chaharparehLimits)) === 'required';
         reviewFit.hidden = wordWarning.hidden = !omitted;
         reviewFit.textContent = wordWarningText.textContent = invalid ? root.dataset.chaharparehRequired
@@ -1197,7 +1204,13 @@ function initCreateV2(root) {
         const language = selectedLanguage();
         const ps = language === 'ps';
         const experimental = languageSupport[language] === 'experimental';
-        const allowFive = root.dataset.fiveLanguages?.split(',').includes(language);
+        const allowed = seconds => !ps || !['sitar_mangay','qawwali'].includes(style.value) || openMusic(seconds);
+        const allowFour = allowed(240) && !(ps && ['modern_emotional','modern_ghazal'].includes(style.value)) && root.dataset.fourLanguages?.split(',').includes(language);
+        const four = lengthInputs.find(input => input.value === '240');
+        if (four) { four.disabled = !allowFour; four.closest('label').hidden = !allowFour; }
+        const writerFour = root.querySelector('[data-writer-length="240"]');
+        if (writerFour) writerFour.disabled = !allowFour;
+        const allowFive = allowed(300) && root.dataset.fiveLanguages?.split(',').includes(language);
         const five = lengthInputs.find(input => input.value === '300');
         if (five) {
             five.disabled = !allowFive;
@@ -1206,10 +1219,13 @@ function initCreateV2(root) {
         const writerFive = root.querySelector('[data-writer-length="300"]');
         if (writerFive) writerFive.disabled = !allowFive;
         const blocked = JSON.parse(root.dataset.unavailable || '{}')[language] || [];
+        for (const seconds of [30,60,180]) {
+            if (!allowed(seconds)) blocked.push(seconds);
+        }
         for (const seconds of [30,60]) {
             const choice = lengthInputs.find(input => Number(input.value) === seconds);
             const writer = root.querySelector('[data-writer-length="'+seconds+'"]');
-            if (choice) choice.disabled = blocked.includes(seconds);
+            if (choice) { choice.disabled = blocked.includes(seconds); choice.closest('label').hidden = choice.disabled; }
             if (writer) writer.disabled = blocked.includes(seconds);
         }
         const allowThreeMinutes = threeMinuteLanguages.includes(language) && !blocked.includes(180);
@@ -1235,7 +1251,7 @@ function initCreateV2(root) {
     function updateReview() {
         const styleLabel = style.selectedOptions[0]?.textContent || labels.style_default;
         const styleSummary = direction.value.trim() ? `${styleLabel} · ${direction.value.trim()}` : styleLabel;
-        const values = {language: languages[selectedLanguage()].english, lyrics: lyrics.value.trim().split(lyricLineBreak, 1)[0] || labels.review.add_lyrics, style: styleSummary, voice: selectedVoiceInput()?.dataset.voiceLabel || labels.review[selectedVoice()], length: selectedLength() === '300' ? root.dataset.five : selectedLength() === '180' ? labels.review.minutes : labels.review.seconds.replace(':count', selectedLength())};
+        const values = {language: languages[selectedLanguage()].english, lyrics: lyrics.value.trim().split(lyricLineBreak, 1)[0] || labels.review.add_lyrics, style: styleSummary, voice: selectedVoiceInput()?.dataset.voiceLabel || labels.review[selectedVoice()], length: selectedLength() === '240' ? root.dataset.four : selectedLength() === '300' ? root.dataset.five : selectedLength() === '180' ? labels.review.minutes : labels.review.seconds.replace(':count', selectedLength())};
         root.querySelectorAll('[data-review-value]').forEach(label => { label.textContent = values[label.dataset.reviewValue]; });
     }
     function updateStyles() {
@@ -1256,6 +1272,7 @@ function initCreateV2(root) {
             const subtitle = document.createElement('small');
             subtitle.textContent = value ? labels.style_descriptions[selectedLanguage()][value] : labels.style_default_description;
             if (value === 'modern_ghazal' && selectedLanguage() === 'ps' && root.dataset.classicalLimits) {
+                title.textContent = root.dataset.classicalName || label;
                 subtitle.dataset.original = subtitle.textContent;
                 if (JSON.parse(root.dataset.classicalLimits)[selectedLength()]) subtitle.textContent = root.dataset.classicalDescription;
             }
@@ -1561,9 +1578,9 @@ function initCreateV2(root) {
     });
     root.querySelector('#create-v2-style-cards').addEventListener('click', event => {
         const button = event.target.closest('[data-style-choice]'); if (!button) return;
-        style.value = button.dataset.styleChoice; syncStyleCards(); updateSuggestions(); updateWordGuidance(); updateReview(); persist();
+        style.value = button.dataset.styleChoice; updateLength(); syncStyleCards(); updateSuggestions(); updateWordGuidance(); updateReview(); persist();
     });
-    style.addEventListener('change', () => { syncStyleCards(); updateWordGuidance(); persist(); updateReview(); });
+    style.addEventListener('change', () => { updateLength(); syncStyleCards(); updateWordGuidance(); persist(); updateReview(); });
     direction.addEventListener('input', () => {
         root.querySelector('#create-v2-direction-status').hidden = true;
         syncDirectionChips(); updateReview(); persist();
@@ -1596,7 +1613,7 @@ function initCreateV2(root) {
         confirmLength();
         updateLength();
         if (written && originalDraft && !preview) {
-            const fitted = openMusic(input.value) || input.value === '300' ? originalDraft : fitWrittenLyrics(originalDraft, input.value, wordLimits[input.value], lengthRules[selectedLanguage()]);
+            const fitted = openMusic(input.value) || input.value >= 240 ? originalDraft : fitWrittenLyrics(originalDraft, input.value, wordLimits[input.value], lengthRules[selectedLanguage()]);
             if (!fitted) {
                 go(2);
                 root.querySelector('#create-v2-writer-error').textContent = writerText.error;
@@ -1689,7 +1706,7 @@ function initCreateV2(root) {
         }
         if (writing || submitting) { event.preventDefault(); event.stopImmediatePropagation(); return; }
         if (!bedMode && currentStep !== 6) { event.preventDefault(); event.stopImmediatePropagation(); nextButton.click(); return; }
-        if (!bedMode && written && originalDraft && selectedLength() !== '300' && wordCount > wordLimits[selectedLength()]) {
+        if (!bedMode && written && originalDraft && selectedLength() < 240 && wordCount > wordLimits[selectedLength()]) {
             event.preventDefault(); event.stopImmediatePropagation();
             go(2);
             root.querySelector('#create-v2-write').focus();
@@ -1765,10 +1782,10 @@ function initCreateV2(root) {
             get busy() { return writing || submitting || quoteRefreshing; },
             get written() { return written; },
             get mismatch() { return isMismatch(detectLyricsScript(lyrics.value, config, selectedLanguage()), selectedLanguage(), config); },
-            get overLimit() { return written && originalDraft && selectedLength() !== '300' && wordCount > wordLimits[selectedLength()]; },
+            get overLimit() { return written && originalDraft && selectedLength() < 240 && wordCount > wordLimits[selectedLength()]; },
             fitWritten() {
                 if (!written || !originalDraft) return;
-                const fitted = openMusic(selectedLength()) || selectedLength() === '300' ? originalDraft : fitWrittenLyrics(originalDraft, selectedLength(), wordLimits[selectedLength()], lengthRules[selectedLanguage()]);
+                const fitted = openMusic(selectedLength()) || selectedLength() >= 240 ? originalDraft : fitWrittenLyrics(originalDraft, selectedLength(), wordLimits[selectedLength()], lengthRules[selectedLanguage()]);
                 if (fitted) { lyrics.value = fitted; updateLyrics(); persist(); }
             },
             get fitted() {

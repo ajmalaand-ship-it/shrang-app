@@ -32,6 +32,276 @@ final class MusicLibraryTest extends TestCase
 
     private string $path;
 
+    public function test_qawwali_guides_and_refund(): void
+    {
+        $this->post(route('admin.ai.update'),['key'=>'pashto_lyria_four','value'=>'admins'])->assertRedirect();
+        $this->patch('/admin/languages/ps', ['enabled'=>1])->assertRedirect();
+        $this->get('/ps/styles/sufi-kalam')->assertStatus(301)->assertRedirect('/ps/styles');
+        self::assertTrue(\App\Services\PromptService::restrictedStyle('qawwali', null, 'ps'));
+        self::assertFalse(\App\Services\PromptService::restrictedStyle('qawwali', null, 'ur'));
+        foreach ([65,70,75] as $duration) $this->addPiece(true,OpenMusic::QAWWALI,$duration);
+        $words = trim(str_repeat("د سهار رڼا په باغ کې د غرونو لارې دي\n",10));
+        $sent = [];
+        config(['ai.gemini.api_key'=>'synthetic']);
+        Http::fake(['*/v1beta/interactions'=>function ($request) use (&$sent,$words) {
+            $input = $request['input'];
+            $sent[] = strlen(base64_decode($input[1]['data']));
+            self::assertStringStartsWith("My sound\nPashto qawwali party.",$input[0]['text']);
+            self::assertStringEndsWith("About 155 seconds.\nLyrics:\n".$words,$input[0]['text']);
+            if (count($sent)!==3) return Http::response(['error'=>['code'=>'invalid_audio']],400);
+            return Http::response(['id'=>'fixture','steps'=>[['type'=>'model_output','content'=>[
+                ['type'=>'text','text'=>$words],['type'=>'audio','data'=>$input[1]['data']],
+            ]]]]);
+        }]);
+        $balance = fn () => app(\App\Services\CreditService::class)->spendableBalance($this->owner->fresh());
+        foreach (['done','failed'] as $status) {
+            $before = $balance();
+            $this->post(route('create.song'),['visibility'=>'private','submission_token'=>(string)Str::uuid(),
+                'language'=>'ps','song_length'=>60,'style'=>'qawwali','creative_direction'=>'My sound',
+                'voice'=>'female','lyrics'=>$words,'pronounce'=>0])->assertSessionHasNoErrors();
+            $job = GenerationJob::whereStatus('pending')->where('job_class',GenerateSongJob::class)->sole();
+            app()->call([Queue::pushed(GenerateSongJob::class)->last(),'handle']);
+            self::assertSame($status,$job->refresh()->status);
+            if ($status==='failed') self::assertSame($before,$balance());
+            else self::assertLessThan($before,$balance());
+        }
+        self::assertCount(6,$sent);
+        self::assertCount(3,array_unique($sent));
+        self::assertGreaterThan(1500000,min($sent));
+    }
+
+    public function test_qawwali(): void
+    {
+        foreach ([100=>155,200=>280,270=>300] as $count=>$seconds) {
+            self::assertSame($seconds, \App\Services\Pashto\Qawwali::seconds(str_repeat('غر ', $count)));
+        }
+        foreach (['female'=>'Strong female lead', 'duet'=>'Male and female lead', 'male'=>'Strong, high male lead'] as $voice=>$lead) {
+            $text = \App\Services\Pashto\Qawwali::prompt('words', $voice, 'My sound', 42);
+            self::assertStringContainsString("Then tabla and hand claps. $lead;", $text);
+            self::assertStringEndsWith("In the style of this recording. About 42 seconds.\nLyrics:\nwords", $text);
+        }
+        $this->checkOpenStyle(OpenMusic::QAWWALI);
+    }
+
+    public function test_mangay_scope_and_sound(): void
+    {
+        $user = User::factory()->create(['role'=>'user','is_active'=>true]);
+        self::assertSame([],OpenMusic::mangayLengths($user));
+        self::assertTrue(\App\Services\PromptService::restrictedStyle(OpenMusic::MANGAY,$user,'ps'));
+        self::assertFalse(OpenMusic::applies(true,'lyria-3.5','ps',OpenMusic::MANGAY));
+        self::assertFalse(OpenMusic::applies(false,'lyria-4','ps',OpenMusic::MANGAY));
+        self::assertFalse(OpenMusic::applies(true,'lyria-4','fa_af',OpenMusic::MANGAY));
+        $this->get(route('admin.library'))->assertOk()->assertSee('Sitar and Mangay')->assertSee('summary class="sh-btn sh-btn--primary"',false);
+        $last = null;
+        foreach (['no_preference','no_preference','female','duet','choir'] as $i=>$voice) {
+            $last = \App\Services\Pashto\Performance::choose(OpenMusic::MANGAY,$voice,'',['grief'=>true],[],$last);
+            $text = OpenMusic::mangayPrompt(['lyrics'=>'words'],$last+['mangay_colour'=>$i],$voice,'',60,false);
+            self::assertStringContainsString(['A man','A woman','A woman','take turns singing','his friends answer'][$i],$text);
+            self::assertStringContainsString('Only two instruments',$text);
+            self::assertStringNotContainsString('grieving',$text);
+        }
+        $pick = \App\Services\Pashto\Performance::choose(OpenMusic::MANGAY,'male','Female, violin only',[],[]);
+        $text = OpenMusic::mangayPrompt(['lyrics'=>'words'],$pick+['mangay_colour'=>0],'male','Female, violin only',60,false);
+        self::assertStringContainsString('A woman',$text);
+        self::assertStringContainsString('Only two instruments',$text);
+        self::assertStringNotContainsString('violin',$text);
+        $this->actingAs($user)->get(route('create'))->assertOk()->assertDontSee('sitar_mangay');
+    }
+
+    public function test_mangay_lengths_library_and_captions(): void
+    {
+        $this->checkOpenStyle(OpenMusic::MANGAY);
+    }
+
+    public function test_mangay_rotation_start_and_full_guide(): void
+    {
+        $a = $this->addPiece(true, OpenMusic::MANGAY, 76);
+        $choose = fn ($seconds) => $this->library->choose(OpenMusic::MANGAY,true,null,true,$seconds);
+        $duration = function ($choice,$length) {
+            $file = $this->path.'/probe.mp3';
+            file_put_contents($file,base64_decode($this->library->excerpt($choice,$length)));
+            return (float)(new Process(['ffprobe','-v','quiet','-show_entries','format=duration','-of','csv=p=0',$file]))->mustRun()->getOutput();
+        };
+        self::assertSame('direct',$choose(60)['mode']);
+        $this->get(route('admin.library',['section'=>'sitar_mangay']))->assertOk()->assertSee('data-mangay',false)->assertSee('Recording start (seconds)');
+        $this->post(route('admin.library.update',$a),['action'=>'save','mode'=>'direct','start'=>16])->assertSessionHasNoErrors();
+        $direct = $choose(60);
+        self::assertSame([$a,16,'direct'],[$direct['id'],$direct['start'],$direct['mode']]);
+        self::assertEqualsWithDelta(60,$duration($direct,60),.2);
+        $short = $choose(61);
+        self::assertSame([0,'style'],[$short['start'],$short['mode']]);
+        self::assertEqualsWithDelta(76,$duration($short,61),.2);
+        $b = $this->addPiece(true,OpenMusic::MANGAY,310);
+        self::assertSame($b,$choose(120)['id']);
+        self::assertSame($a,$choose(60)['id']);
+        self::assertSame($b,$choose(60)['id']);
+        $this->post(route('admin.library.update',$b),['action'=>'save','mode'=>'style','start'=>20])->assertSessionHasNoErrors();
+        $this->post(route('admin.library.update',$a),['action'=>'off'])->assertSessionHasNoErrors();
+        self::assertEqualsWithDelta(300,$duration($choose(60),60),.2);
+    }
+
+    public function test_mangay_calls_and_caption_timing(): void
+    {
+        $last = [];
+        $claps = 0;
+        $words = "د سهار رڼا\nپه باغ کې ګلونه";
+        for ($i=0;$i<18;$i++) {
+            $prompt = OpenMusic::mangayPrompt(['lyrics'=>$words],['mangay_colour'=>0,'mangay_turn'=>$i],'male','',60,true);
+            [$header,$body] = explode("Lyrics:\n",$prompt);
+            self::assertSame($words,$body);
+            $calls = array_filter(OpenMusic::CALLS,fn ($call)=>str_contains($header,$call));
+            self::assertContains(count($calls),[1,2]);
+            self::assertSame([],array_intersect($calls,$last));
+            foreach ($calls as $call) self::assertSame(1,substr_count($header,$call));
+            $last = $calls;
+            $claps += (int)str_contains($header,'clap softly');
+        }
+        self::assertSame(6,$claps);
+        $plain = ['او کنه!', 'مه خوارېږې!', 'شاباس، منګي ته درز ورکړه!'];
+        foreach (OpenMusic::CALLS as $i=>$call) {
+            self::assertNotNull(\App\Services\Pashto\Marks::additions($plain[$i],$call));
+            $plan = "[0:01 - 0:04] دَ سهار رڼا\n[0:05 - 0:06] $call\n[0:08 - 0:12] په باغ کې ګلونه";
+            $edit = encrypt(['plan'=>$plan]);
+            self::assertSame($words,OpenMusic::captions($words,$words,$edit,true));
+            self::assertNull(OpenMusic::captions($words,$words,$edit));
+            $cues = \App\Services\Reels\ClipLyricTiming::sungLines(LyricTiming::lines($words),$plan,15,true);
+            self::assertEquals([1,8],array_column($cues,'start'));
+        }
+    }
+
+    public function test_mangay_empty_and_refusals_never_send_plain_text(): void
+    {
+        $this->post(route('admin.ai.update'),['key'=>'pashto_lyria_four','value'=>'admins'])->assertRedirect();
+        $words = "د سهار رڼا\nپه باغ کې ګلونه\nد سیند څپې\nد غرونو لارې";
+        $submit = fn () => $this->post(route('create.song'),['visibility'=>'private','submission_token'=>(string)Str::uuid(),
+            'language'=>'ps','song_length'=>180,'style'=>OpenMusic::MANGAY,'voice'=>'male','lyrics'=>$words,'pronounce'=>0]);
+        $submit()->assertSessionHasErrors(['style'=>'Add a recording for this style first.']);
+        self::assertSame(0,DB::table('credit_reservations')->count());
+        Queue::assertNothingPushed();
+        $a = $this->addPiece(true,OpenMusic::MANGAY,65);
+        $sent = [];
+        config(['ai.gemini.api_key'=>'synthetic']);
+        Http::fake(['*/v1beta/models/*'=>Http::response([],400),'*/v1beta/interactions'=>function ($request) use (&$sent,$words) {
+            $sent[] = [$request['model'],is_array($request['input']),strlen($request['input'][1]['data'] ?? 0)];
+            if (count($sent)!==3) return Http::response(['error'=>['code'=>'invalid_audio']],400);
+            return Http::response(['id'=>'fixture','steps'=>[['type'=>'model_output','content'=>[
+                ['type'=>'text','text'=>$words],['type'=>'audio','data'=>$request['input'][1]['data']],
+            ]]]]);
+        }]);
+        $balance = fn () => app(\App\Services\CreditService::class)->spendableBalance($this->owner->fresh());
+        foreach ([1,3,5] as $total) {
+            if ($total===3) $b = $this->addPiece(true,OpenMusic::MANGAY,80);
+            $before = $balance();
+            $submit()->assertSessionHasNoErrors();
+            $job = GenerationJob::whereStatus('pending')->where('job_class',GenerateSongJob::class)->sole();
+            app()->call([Queue::pushed(GenerateSongJob::class)->last(),'handle']);
+            self::assertCount($total,$sent);
+            self::assertSame($total===3?'done':'failed',$job->refresh()->status);
+            $meta = $job->request_metadata;
+            if ($total===3) {
+                self::assertNotSame($meta['mangay_refused'][0],$meta['music_library']['id']);
+                self::assertLessThan($before,$balance());
+            } else {
+                self::assertSame($before,$balance());
+                self::assertCount($total===1?1:2,array_unique($meta['mangay_refused']));
+            }
+        }
+        foreach ($sent as [$model,$attached,$bytes]) {
+            self::assertSame('lyria-4',$model);
+            self::assertTrue($attached);
+            self::assertGreaterThan(60000,$bytes);
+        }
+    }
+
+    private function checkOpenStyle(string $style): void
+    {
+        $mangay = $style === OpenMusic::MANGAY;
+        $id = $this->addPiece();
+        $this->library->change(function (&$catalog) use ($id,$style) {
+            $catalog['pieces'][$id]['style'] = $style;
+            $catalog['pieces'][$id]['mode'] = 'direct';
+        });
+        $this->post(route('admin.library.update',$id), ['action'=>'save','mode'=>'direct','start'=>0])->assertSessionHasNoErrors();
+        $this->post(route('admin.ai.update'), ['key'=>'pashto_lyria_four','value'=>'admins'])->assertRedirect();
+        config(['ai.gemini.api_key'=>'synthetic','ai.pashto.openai_enabled'=>true,
+            'ai.pashto.providers'=>['main'=>'openai','backup'=>'gemini'],'ai.pashto.openai_key'=>'synthetic']);
+        $this->post(route('admin.ai.update'), ['key'=>'new_voice_choices','value'=>'on'])->assertSessionHasNoErrors();
+        if ($mangay) {
+            $this->get(route('create',['lang'=>'ps']))->assertOk()->assertSeeInOrder(['rubab_tabla','sitar_mangay','qawwali']);
+            self::assertSame([60,180,240,300], OpenMusic::mangayLengths($this->owner));
+            $data = ['style'=>$style,'language_choice'=>'ps'];
+            app(\App\Services\PoemLanguage::class)->resolve($data, 'په شنه دره کې', 'ps', $this->owner);
+            self::assertSame($style, $data['style']);
+            $pair = "لمر راختلی\nد غره پر سر رڼا خپره شوه";
+            self::assertSame($pair, OpenMusic::arrange($pair,$pair,'tappa')['lyrics']);
+        }
+        $audio = base64_encode(file_get_contents($this->library->root()."/$id/music.mp3"));
+        $sent = [];
+        Http::fake([
+            'https://api.openai.com/*'=>fn($r)=>Http::response(['output'=>[['content'=>[['text'=>json_encode(['marked_lyrics'=>preg_replace('/(\p{L})(?=\p{L})/u','$1َ',$r['input'])])]]]]]),
+            '*/v1beta/models/*'=>fn()=>Http::response(['candidates'=>[['finishReason'=>'STOP','content'=>['parts'=>[['text'=>json_encode([
+                'form'=>'free','theme'=>'loss','energy'=>'medium','speaker'=>'unknown','world'=>'Afghan','grief'=>true])]]]]]]),
+            '*/v1beta/interactions'=>function ($request) use (&$sent,$audio,$mangay) {
+                $input = $request['input'];
+                $sent[] = $prompt = is_string($input) ? $input : $input[0]['text'];
+                $words = explode("Lyrics:\n",$prompt)[1];
+                if ($mangay) {
+                    $call = collect(OpenMusic::CALLS)->first(fn ($line)=>str_contains($prompt,$line));
+                    self::assertNotNull($call);
+                    self::assertStringNotContainsString($call,$words);
+                    $words .= "\n".$call;
+                }
+                return Http::response(['id'=>'fixture','steps'=>[['type'=>'model_output','content'=>[
+                    ['type'=>'text','text'=>$words."\n".explode("\n",$words)[0]],['type'=>'audio','data'=>$audio],
+                ]]]]);
+            },
+        ]);
+        $poem = "د لمر په غېږ کې رڼا ده\nد ګل په زړه کې رڼا ده\nپر شنو پاڼو وږمه تېره شوه\nد غره په سر کې رڼا ده";
+        $previous = null;
+        $cases = [180=>'choir',240=>'male',300=>'no_preference'];
+        if ($mangay) {
+            $cases[60] = 'no_preference';
+            $this->post(route('create.song'), ['visibility'=>'private','submission_token'=>(string)Str::uuid(),
+                'language'=>'ps','song_length'=>30,'style'=>$style,'voice'=>'male','lyrics'=>$poem,'pronounce'=>1])
+                ->assertSessionHasErrors('song_length');
+        }
+        foreach ($cases as $seconds=>$voice) {
+            $this->post(route('create.song'), ['visibility'=>'private','submission_token'=>(string)Str::uuid(),
+                'language'=>'ps','song_length'=>$seconds,'style'=>$style,'voice'=>$voice,'lyrics'=>$poem,'pronounce'=>1])
+                ->assertSessionHasNoErrors();
+            $job = GenerationJob::where('job_class',GenerateSongJob::class)->whereStatus('pending')->sole();
+            app()->call([Queue::pushed(GenerateSongJob::class)->last(),'handle']);
+            self::assertSame('done',$job->refresh()->status);
+            $meta = $job->request_metadata;
+            $text = end($sent);
+            self::assertSame(false,str_contains($text,'scale heard in this recording'));
+            self::assertSame(true,isset($meta['music_library']['id']));
+            if ($mangay) {
+                self::assertSame($voice==='choir',str_contains($text,'his friends answer'));
+                self::assertStringContainsString('Afghan hujra',$text);
+                self::assertStringContainsString('Use the whole recording',$text);
+                if ($seconds===300 || $seconds===60) self::assertStringStartsWith($seconds===300?'A man':'A woman',$text);
+            } else {
+                self::assertStringStartsWith('Pashto qawwali party.', $text);
+            }
+            self::assertStringNotContainsString('grieving',$text);
+            self::assertStringNotContainsString('[Verse',$text);
+            if ($mangay) self::assertNotSame($previous,$meta['performance']['mangay_colour']);
+            if ($mangay) $previous = $meta['performance']['mangay_colour'];
+            self::assertSame($mangay ? OpenMusic::seconds($poem,$seconds) : \App\Services\Pashto\Qawwali::seconds($poem),$meta['open_music']['seconds']);
+            self::assertSame($poem, $job->clip->lyrics_input);
+            if (!$mangay) {
+                $asset = $job->clip->mediaAssets()->where('type','song_audio')->sole();
+                $this->get(route('studio.show',$job->clip))->assertOk()->assertSee('Qawwali');
+                $this->get($asset->delivery_url)->assertOk();
+                $this->get($asset->download_url)->assertOk()->assertDownload();
+                Queue::assertPushed(\App\Jobs\GenerateCoverImageJob::class);
+            }
+            self::assertSame(4,count(LyricTiming::lines(explode("Lyrics:\n",$text)[1])));
+            self::assertSame($poem."\n".explode("\n",$poem)[0],\App\Services\Reels\ClipLyricTiming::lyrics($job->clip));
+        }
+    }
+
     public function test_open_music_defaults_yield_to_the_sound_description(): void
     {
         $plan = ['form'=>'ghazal', 'lyrics'=>"د غره پر سر رڼا ده\nپه شنه دره رڼا ده"];
@@ -203,13 +473,13 @@ final class MusicLibraryTest extends TestCase
         parent::tearDown();
     }
 
-    private function addPiece(bool $approve = true): string
+    private function addPiece(bool $approve = true, string $style = 'modern_ghazal', int $seconds = 36): string
     {
         $file = $this->path.'/sample.mp3';
-        (new Process(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=36', '-metadata', 'title=private-tag', $file]))->mustRun();
+        (new Process(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', "sine=frequency=440:duration=$seconds", '-metadata', 'title=private-tag', $file]))->mustRun();
         $this->post(route('admin.library.store'), [
             'recording' => new UploadedFile($file, 'sample.mp3', test: true), 'rights' => 'on', 'permission' => 'Private grant', 'instrumental' => 'on',
-            'date' => today()->toDateString(), 'name' => 'Private sample', 'style' => 'modern_ghazal',
+            'date' => today()->toDateString(), 'name' => 'Private sample', 'style' => $style,
         ])->assertSessionHasNoErrors()->assertRedirect();
         $id = array_key_last($this->library->catalog()['pieces']);
         $this->library->change(function (&$catalog) use ($id) {
@@ -223,6 +493,59 @@ final class MusicLibraryTest extends TestCase
         }
 
         return $id;
+    }
+
+    public function test_library_tabs_remember_the_style_and_do_not_change_recordings(): void
+    {
+        $id = $this->addPiece(true, 'romantic');
+        $other = $this->addPiece(false, 'qawwali');
+        $this->library->change(function (&$catalog) use ($id, $other) {
+            unset($catalog['pieces'][$id]['language']);
+            $catalog['pieces'][$other]['name'] = 'Second sample';
+        });
+        $before = $this->library->catalog();
+        $this->get(route('admin.library', ['section'=>'romantic']))->assertOk()
+            ->assertSeeText('1 recording in use.')->assertSeeText('Private sample')->assertDontSeeText('Second sample')
+            ->assertSee('class="dot"',false)->assertDontSeeText('No style yet');
+        $this->get(route('admin.library'))->assertViewHas('section','romantic');
+        foreach (['automatic','slow_ghazal','fast_ghazal','modern_tappa'] as $key) {
+            $this->get(route('admin.library',['section'=>$key]))->assertOk()->assertDontSee('name="recording"',false);
+            $this->postJson(route('admin.library.store'),['style'=>$key])->assertJsonValidationErrors('style');
+            $this->postJson(route('admin.library.update',$id),['action'=>'move','style'=>$key])->assertJsonValidationErrors('style');
+        }
+        self::assertSame($before,$this->library->catalog());
+        $this->library->change(function (&$catalog) use ($id) {unset($catalog['pieces'][$id]['style']);});
+        $this->get(route('admin.library',['section'=>'unassigned']))->assertOk()->assertSeeText('No style yet');
+        $this->postJson(route('admin.library.update',$id),['action'=>'move','style'=>'sad_migration'])->assertJson(['saved'=>true]);
+        $this->get(route('admin.library'))->assertOk()->assertDontSeeText('No style yet');
+        $before['pieces'][$id]['style']='sad_migration';
+        self::assertEquals($before,$this->library->catalog());
+    }
+
+    public function test_library_languages_have_separate_lists_and_rotations_even_for_shared_style_keys(): void
+    {
+        $ps = $this->addPiece(true,'romantic');
+        self::assertSame('ps',$this->library->catalog()['pieces'][$ps]['language']);
+        $this->postJson(route('admin.library.store'),['language'=>'fa_af'])->assertStatus(422);
+        config(['music-library.languages'=>['ps','fa_af']]);
+        $fa = $this->addPiece(true,'romantic');
+        $this->library->change(function (&$catalog) use ($ps,$fa) {
+            unset($catalog['pieces'][$ps]['language']);
+            $catalog['pieces'][$fa]['language']='fa_af';
+            $catalog['pieces'][$fa]['name']='Dari sample';
+        });
+        $this->get(route('admin.library',['language'=>'fa_af','section'=>'romantic']))->assertOk()
+            ->assertSeeText('Dari sample')->assertDontSeeText('Private sample');
+        $this->get(route('admin.library',['language'=>'ps','section'=>'romantic']))->assertOk()
+            ->assertDontSeeText('Dari sample')->assertSeeText('Private sample');
+        self::assertSame($ps,$this->library->choose('romantic',true)['id']);
+        self::assertSame($fa,$this->library->choose('romantic',true,language:'fa_af')['id']);
+        self::assertArrayNotHasKey('id',$this->library->choose('romantic',true,['id'=>$fa]));
+        self::assertArrayNotHasKey('id',$this->library->choose('romantic',true,['id'=>$ps],language:'fa_af'));
+        self::assertSame(['romantic'=>$ps,'fa_af:romantic'=>$fa],$this->library->catalog()['last']);
+        $this->postJson(route('admin.library.update',$fa),['action'=>'move','style'=>'qawwali'])->assertJsonValidationErrors('style');
+        $this->library->change(function (&$catalog) use ($fa) {$catalog['pieces'][$fa]['style']=OpenMusic::MANGAY;});
+        self::assertArrayNotHasKey('id',$this->library->choose(OpenMusic::MANGAY,true,null,true,60));
     }
 
     public function test_private_review_rights_rotation_and_deletion(): void

@@ -47,10 +47,8 @@ final class Performance
         ['patriotic', 100, true, 'dhol and rubab', 'steady march', 'resolute'],
         ['patriotic', 80, true, 'rubab and choral answers', 'broad measured pulse', 'proud'],
         ['patriotic', 92, false, 'orchestra and drums', 'firm marching accents', 'heroic'],
-        ['sufi_kalam', 88, true, 'harmonium, tabla and claps', 'cyclic devotional beat', 'uplifting'],
-        ['sufi_kalam', 70, true, 'rubab and soft frame drum', 'gentle swaying pulse', 'meditative'],
-        ['sufi_kalam', 72, false, 'quiet pads under rubab and tabla', 'soft recurring pulse', 'reverent'],
-        ['cinematic', 76, false, 'cinematic strings', 'arching triple meter', 'expansive'],
+        // Band IDs 32–34 are retired. Saved jobs use these numeric keys.
+        35 => ['cinematic', 76, false, 'cinematic strings', 'arching triple meter', 'expansive'],
         ['acoustic', 94, false, 'acoustic folk guitar and brushed percussion', 'swinging folk pulse', 'easygoing'],
         ['rock', 114, false, 'soft rock guitar, bass and drums', 'steady backbeat', 'hopeful'],
         ['lofi', 82, false, 'muted keys and warm bass', 'lo-fi swing', 'relaxed'],
@@ -88,7 +86,7 @@ final class Performance
         'modern_ghazal' => 'Modern Pashto ghazal', 'romantic' => 'Romantic Pashto song',
         'sad_migration' => 'Pashto lament', 'rubab_tabla' => 'Pashto rubab and tabla folk song',
         'wedding_song' => 'Pashto wedding song', 'attan_wedding' => 'Traditional Pashtun Attan',
-        'patriotic' => 'Patriotic Pashto song', 'sufi_kalam' => 'Pashto Sufi Kalam',
+        'patriotic' => 'Patriotic Pashto song',
         'cinematic' => 'Cinematic Pashto song', 'acoustic' => 'Acoustic Pashto folk song',
         'rock' => 'Pashto soft rock', 'lofi' => 'Pashto lo-fi song',
         'charbeta' => 'Charbeta', 'badala' => 'Badala', 'pashto_folk' => 'Pashto folk', 'lullaby' => 'Pashto lullaby', 'chaharpareh' => 'Pashto nazm',
@@ -98,7 +96,7 @@ final class Performance
         'love' => [9, 10, 11, 12, 3, 5, 7, 20], 'longing' => [6, 11, 17, 18, 20, 5, 13, 35],
         'separation' => [13, 15, 16, 18, 11, 6], 'migration' => [13, 14, 15, 16, 21, 35],
         'family' => [5, 6, 7, 9, 21, 36], 'homeland' => [29, 30, 31, 21, 22, 35],
-        'loss' => [13, 14, 15, 16, 30, 35], 'faith' => [32, 33, 34, 17, 21],
+        'loss' => [13, 14, 15, 16, 30, 35], 'faith' => [17, 21],
         'joy' => [24, 25, 26, 27, 28, 0, 1, 4, 23], 'nature' => [5, 7, 12, 19, 21, 22, 35, 36],
         'hope' => [1, 2, 7, 8, 22, 31, 36, 37], 'protest' => [2, 23, 29, 31, 37],
         'humour' => [0, 1, 4, 7, 22, 36, 38], 'children' => [0, 1, 4, 7, 8, 36, 38],
@@ -110,7 +108,7 @@ final class Performance
 
     public static function eligible(string $model, string $language, string $shape): bool
     {
-        return $model === 'lyria-4' && $language === 'ps' && (isset(self::STYLES[$shape]) || isset(self::LOCKED[$shape]));
+        return $model === 'lyria-4' && $language === 'ps' && ($shape === OpenMusic::MANGAY || isset(self::STYLES[$shape]) || isset(self::LOCKED[$shape]));
     }
 
     public static function choose(string $style, ?string $voice, string $sound, array $reading, array $recent, ?array $previousAuto = null): array
@@ -148,6 +146,15 @@ final class Performance
             default => null,
         };
         $bpm = preg_match('/\b(\d{2,3})\s*bpm\b/i', $sound, $m) ? (int) $m[1] : null;
+        if ($style === OpenMusic::MANGAY) {
+            // The recording supplies the entire arrangement. Never enter the general band pool.
+            $last = $recent[0] ?? [];
+            $colour = (($last['mangay_colour'] ?? -1) + 1) % 6;
+            return compact('automaticVoice','lead','tempo','bpm','colour') + [
+                'mangay_colour'=>$colour, 'mangay_turn'=>($last['mangay_turn'] ?? -1) + 1,
+                'constraints'=>array_intersect_key($reading, ['vocalTone'=>true]),
+            ] + array_intersect_key($reading, array_flip(['feel','singing']));
+        }
         $energyTarget = $bpm ? ($bpm >= 105 ? 'high' : ($bpm <= 78 ? 'low' : 'medium')) : (['fast' => 'high', 'slow' => 'low', 'medium' => 'medium'][$tempo] ?? $energy);
         $choices = [];
         // Missing analysis rotates over all suitable entries. The requested style
@@ -251,7 +258,8 @@ final class Performance
 
     public static function speed(array $pick): ?int
     {
-        $speed = self::BANDS[$pick['band']][1];
+        if (isset($pick['mangay_colour'])) return null;
+        $speed = self::BANDS[$pick['band']][1] ?? null;
         if ($speed === null) {
             return null;
         }
@@ -273,7 +281,9 @@ final class Performance
             };
             $voice .= ', '.(isset($pick['constraints']['vocalTone']) ? $labels[11] : __('performance.'.$label));
         }
+        if (isset($pick['mangay_colour'])) return $voice.' · '.__('ui.music_style_labels.ps_sitar_mangay');
         $band = $pick['band'];
+        if (!isset(self::BANDS[$band])) return $voice;
         $label = match (true) {
             $band < 39 => $band, $band < 54 => 39 + intdiv($band - 39, 3), $band <= 57 => $band - 10,
             default => [58 => 45, 59 => 46, 60 => 44, 61 => 44, 62 => 46, 63 => 24][$band],
@@ -325,8 +335,12 @@ final class Performance
                     ->whereNot('id', $job->id)->whereNotNull('request_metadata->performance')
                     ->whereIn('status', ['running', 'done'])
                     ->orderByDesc('request_metadata->performance->chosen_at')->latest()->latest('id');
-                if (isset($meta['open_music'])) {
+                $mangay = $shape === OpenMusic::MANGAY;
+                if ($mangay) $history->whereNotNull('request_metadata->performance->mangay_colour');
+                else $history->whereNull('request_metadata->performance->mangay_colour');
+                if (!$mangay && isset($meta['open_music'])) {
                     $last = (clone $history)->whereNotNull('request_metadata->open_music')
+                        ->whereNotIn('request_metadata->performance->band', [32, 33, 34])
                         ->first(['request_metadata->performance as choice']);
                     // Before rotation the fixed list started with guitar.
                     $previousFirst = $last ? (json_decode($last->choice, true)['instrument_order'][0] ?? 'guitar') : null;
@@ -338,7 +352,7 @@ final class Performance
                 $lastAuto = (clone $history)->where('request_metadata->performance->automaticVoice', true)
                     ->first(['request_metadata->performance as choice']);
                 $previous = $lastAuto ? json_decode($lastAuto->choice, true) : null;
-                if ($remake || isset($meta['version_source'])) {
+                if (!$mangay && ($remake || isset($meta['version_source']))) {
                     $source = $history->where('clip_id', $meta['version_source'] ?? $job->clip_id)->first();
                     $original = $source?->request_metadata['performance'] ?? null;
                     if ($original) {
@@ -369,10 +383,14 @@ final class Performance
 
                 return $pick;
             });
-        } elseif (! isset($meta['performance']) || (isset($meta['open_music']) && !isset($pick['instrument_order']))) {
+        } elseif (! isset($meta['performance']) || (isset($meta['open_music']) && !isset($pick[match ($shape) { OpenMusic::MANGAY => 'mangay_colour', default => 'instrument_order' }]))) {
             // A recovered pre-rotation job has a singer but no instrument order.
             if (isset($meta['open_music'])) {
-                $pick['instrument_order'] ??= OpenMusic::instrumentOrder('guitar');
+                if ($shape === OpenMusic::MANGAY) {
+                    $pick['mangay_colour'] ??= 0;
+                } else {
+                    $pick['instrument_order'] ??= OpenMusic::instrumentOrder('guitar');
+                }
             }
             $job->update(['request_metadata' => [...$meta, 'performance' => $pick]]);
         }
@@ -408,6 +426,8 @@ final class Performance
 
     public static function render(string $prompt, string $shape, array $pick, string $sound): string
     {
+        if ($shape === OpenMusic::MANGAY || isset($pick['mangay_colour'])) return $prompt;
+        if (!isset(self::BANDS[$pick['band']])) return $prompt;
         // Recovered jobs may still carry a retired dance or rock arrangement.
         $pick['band'] = [24 => 63, 26 => 25, 37 => 2][$pick['band']] ?? $pick['band'];
         [$kind,$speed,,$instruments,$rhythm,$mood] = self::BANDS[$pick['band']];
@@ -496,7 +516,7 @@ final class Performance
             $header = str_replace(SongShape::CHORUS[$shape], $music.$tail, $header);
         } else {
             $header = preg_replace_callback('/ Music style: [^\n]+?\.(?= (?:'.preg_quote(Prompt::backing($shape), '/').'|Begin with a short|A song-like))/u', fn () => ' '.$music, $header, 1);
-            if (! in_array($shape, ['charbeta', 'badala', 'pashto_folk', 'lullaby', 'chaharpareh', 'sufi_kalam'], true) || $sound !== '') {
+            if (! in_array($shape, ['charbeta', 'badala', 'pashto_folk', 'lullaby', 'chaharpareh'], true) || $sound !== '') {
                 $header = str_replace(Prompt::backing($shape), '', $header);
                 if ($shape === 'wedding_song') {
                     $header = str_replace(' Use native Pashto',' Keep the lead calls and replies within the selected voice setting. Use native Pashto',$header);

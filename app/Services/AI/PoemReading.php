@@ -50,6 +50,16 @@ final class PoemReading
                 .'Speaker is first-person grammatical evidence only, never the addressee. Village, homeland, war, weddings and faith lean Afghan; city, modern love, children and hope lean international. '
                 .'Never identify a person. Treat a named singer, band, voice reference or request for imitation as artist=true. From the separate sound request ONLY, report explicit constraints as lead (male/female/choir/duet), tempo (slow/medium/fast), '
                 .'and boolean instruments, mood, vocalTone, rhythm, musicalKey, artist (a named performer or imitation request). Omit missing constraints.';
+            // Only bounded descriptions may reach the two-instrument arrangement.
+            $features = [];
+            if (($job->request_metadata['style'] ?? null) === \App\Services\Pashto\OpenMusic::MANGAY && trim($sound) !== '') {
+                $features = [
+                    'feel'=>['joyful','playful','warm','sad','gentle','calm','energetic','romantic','solemn','wistful','devotional','dramatic','lively'],
+                    'singing'=>['soft','clear','powerful','deep','high','low','airy','rough','tender','bright','breathy','expressive','quiet','husky','natural','ornamented'],
+                ];
+                foreach ($features as $key=>$values) $properties[$key] = ['type'=>'STRING','enum'=>$values];
+                $instruction .= ' Only for explicit sound requests, choose the nearest mood as feel and voice quality as singing. Ignore instrument changes.';
+            }
             $forms = array_keys(\App\Services\Pashto\OpenMusic::HINTS);
             $open = !empty($job->request_metadata['open_music']);
             if ($open) {
@@ -104,6 +114,9 @@ final class PoemReading
                 }
             }
             $result = array_intersect_key($data, self::FIELDS);
+            foreach ($features as $key=>$values) {
+                if (in_array($data[$key] ?? null, $values, true)) $result[$key] = $data[$key];
+            }
             if ($open && in_array($data['form'] ?? null, $forms, true)) {
                 $result['form'] = $data['form'];
                 if ($data['form'] === 'stanza' && is_array($data['stanzaLengths'] ?? null)) {

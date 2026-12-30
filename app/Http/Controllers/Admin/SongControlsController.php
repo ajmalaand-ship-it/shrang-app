@@ -38,21 +38,34 @@ final class SongControlsController
         $value = $request->input('value');
         $parts = SongControls::parts($language);
         $binary = in_array($value, ['0', '1'], true);
-        if ($key === 'audience' && in_array($value, ['off', 'admins', 'everyone'], true)) {
+        if (str_starts_with($key, 'tools.') && in_array(substr($key, 6), ['short','four','five','fix','sing', ...\App\Services\SongChanges::actions()], true)) {
+            $request->validate(['value'=>$key === 'tools.sing' ? 'in:off,admins' : 'in:off,admins,everyone']);
+            $path = $key;
+            $default = $songs->scope(substr($key, 6));
+        } elseif ($key === 'hide_short' && $binary) {
+            $path = $key;
+            $default = false;
+            $value = (bool)$value;
+        } elseif ($key === 'edit_price') {
+            $request->validate(['value'=>'integer|min:1|max:999']);
+            $path = $key;
+            $default = 6;
+            $value = (int)$value;
+        } elseif ($key === 'audience' && in_array($value, ['off', 'admins', 'everyone'], true)) {
             $path = "audience.$language";
             $default = $songs->audience($language);
         } elseif (in_array($key, ['five', 'button'], true) && $binary) {
             $path = $key;
             $default = $songs->feature($key);
             $value = (bool) $value;
-        } elseif (preg_match('/^intro\.(30|60|180|300)$/D', $key)) {
+        } elseif (preg_match('/^intro\.(30|60|180|240|300)$/D', $key)) {
             $request->validate(['value' => [Rule::in(['style', ...range(0, 15)])]]);
             $path = $key;
             $default = null;
             $value = $value === 'style' ? null : (int) $value;
-        } elseif ($binary && preg_match('/^length\.(30|60|180|300)$/D', $key, $match)) {
+        } elseif ($binary && preg_match('/^length\.(30|60|180|240|300)$/D', $key, $match)) {
             $seconds = (int) $match[1];
-            abort_if(! $four && $seconds === 300, 422);
+            abort_if(! $four && $seconds >= 240, 422);
             $path = "length.$language.$singer.$seconds";
             $default = $songs->allowed($language, $four, $seconds);
             $value = (bool) $value;

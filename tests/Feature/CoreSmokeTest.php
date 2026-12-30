@@ -487,6 +487,11 @@ class CoreSmokeTest extends TestCase
 
             return response('OK');
         })->whereIn('enabled', ['0', '1']);
+        \Illuminate\Support\Facades\Route::get('/__smoke/home-urdu/{enabled}', function (string $enabled) use ($admin) {
+            app(\App\Services\LanguageService::class)->setInterfaceEnabled('ur', $enabled === '1', $admin->id);
+
+            return response('OK');
+        })->whereIn('enabled', ['0', '1']);
         \Illuminate\Support\Facades\Route::get('/__smoke/pricing-locales/{enabled}', function (string $enabled) use ($admin) {
             foreach (['ar', 'ps'] as $locale) {
                 app(\App\Services\LanguageService::class)->setInterfaceEnabled($locale, $enabled === '1', $admin->id);

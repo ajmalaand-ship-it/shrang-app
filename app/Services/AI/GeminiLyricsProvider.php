@@ -9,7 +9,7 @@ use Throwable;
 final class GeminiLyricsProvider implements LyricsProviderInterface
 {
     /** One alignment request, no retries or transcription. */
-    public function alignKnownLyrics(string $audioPath, array $lines, string $model, float $duration, int $timeout = 240): array
+    public function alignKnownLyrics(string $audioPath, array $lines, string $model, float $duration, int $timeout = 240, bool $unknownOrder = false, bool $editing = false): array
     {
         if (! config('ai.gemini.api_key') || ! is_file($audioPath) || filesize($audioPath) > 15000000
             || ! preg_match('/\Agemini-[a-zA-Z0-9._-]{1,90}\z/', $model)) {
@@ -20,14 +20,15 @@ final class GeminiLyricsProvider implements LyricsProviderInterface
                 ->withoutRedirecting()->connectTimeout(5)->timeout($timeout)
                 ->post(rtrim(config('ai.gemini.base_url'), '/').'/v1beta/models/'.$model.':generateContent', [
                     'contents' => [['role' => 'user', 'parts' => [
-                        ['text' => 'Align the exact provided lyric lines to the singing in this audio. This is forced alignment, not transcription. Do not rewrite, translate or invent lyrics. Times are seconds from audio start. Match repeated sung occurrences using the same line_id. Omit instrumental passages. Return an empty segments array if nothing matches. Each segment must contain line_id, start, end; use only the supplied IDs. Audio duration: '.$duration.'. Known ordered lines: '.json_encode($lines, JSON_UNESCAPED_UNICODE)],
+                        ['text' => ($editing ? 'For each occurrence set confirmed to true only if you can hear this specific line and determine both boundaries from the recording. Never infer times from line order or evenly space lyrics. If a match, occurrence ID or either boundary is uncertain set confirmed to false. Use distinct supplied IDs for separately written copies. Reuse an ID only for further sung repetitions. ' : '').($unknownOrder ? 'Listen for the actual sung order. Omit every skipped line. Include every sung repeat in time order. For equivalent lines with different punctuation or vowel marks, use the matching occurrence ID from the poem. ' : '').'Align the exact provided lyric lines to the singing in this audio. This is forced alignment, not transcription. Do not rewrite, translate or invent lyrics. Times are seconds from audio start. Match repeated sung occurrences using the same line_id. Omit instrumental passages. Return an empty segments array if nothing matches. Each segment must contain line_id, start, end; use only the supplied IDs. Audio duration: '.$duration.'. Known ordered lines: '.json_encode($lines, JSON_UNESCAPED_UNICODE)],
                         ['inlineData' => ['mimeType' => 'audio/wav', 'data' => base64_encode(file_get_contents($audioPath))]],
                     ]]],
                     'generationConfig' => [
                         'temperature' => 0, 'maxOutputTokens' => 16000,
                         'responseMimeType' => 'application/json',
                         'responseSchema' => ['type' => 'OBJECT', 'required' => ['segments'], 'properties' => [
-                            'segments' => ['type' => 'ARRAY', 'items' => ['type' => 'OBJECT', 'required' => ['line_id', 'start', 'end'], 'properties' => [
+                            'segments' => ['type' => 'ARRAY', 'items' => ['type' => 'OBJECT', 'required' => ['line_id', 'start', 'end', ...($editing ? ['confirmed'] : [])], 'properties' => [
+                                ...($editing ? ['confirmed'=>['type'=>'BOOLEAN']] : []),
                                 'line_id' => ['type' => 'INTEGER'], 'start' => ['type' => 'NUMBER'], 'end' => ['type' => 'NUMBER'],
                             ]]],
                         ]],
@@ -62,6 +63,9 @@ final class GeminiLyricsProvider implements LyricsProviderInterface
             $ids = array_column($lines, 'id');
             $previousEnd = 0;
             foreach ($segments as $segment) {
+                if ($editing && ($segment['confirmed'] ?? null) !== true) {
+                    return ['status'=>'error','error_code'=>'alignment_failed', ...$usage];
+                }
                 if (! is_array($segment) || ! in_array($segment['line_id'] ?? null, $ids, true)
                     || ! is_numeric($segment['start'] ?? null) || ! is_numeric($segment['end'] ?? null)
                     || ! is_finite((float) $segment['start']) || ! is_finite((float) $segment['end'])

@@ -92,6 +92,32 @@ class MediaDeliveryController extends Controller
         $disk = Storage::disk($asset->storage_disk);
         abort_unless($disk->exists($storageKey), 404);
 
+        if ($request->hasAny(['part_start','part_end'])) {
+            abort_unless($download && $isOwner && $request->user()->isAdmin() && $request->user()->is_active
+                && $request->routeIs('media.delivery') && $clip->status === 'ready' && $clip->moderation_status === 'active'
+                && $asset->user_id === $clip->user_id && $asset->is_primary && $asset->type === 'song_audio'
+                && $asset->mime_type === 'audio/mpeg' && $asset->duration_seconds > 0 && $asset->duration_seconds <= 305,404);
+            if ($restriction = $this->verificationAccess->restrictionResponse($request)) return $restriction;
+            $range = $request->validate([
+                'part_start'=>['required','integer','min:0'],
+                'part_end'=>['required','integer','gt:part_start','max:'.$asset->duration_seconds],
+            ]);
+            $start = (int)$range['part_start'];
+            $end = (int)$range['part_end'];
+            // Copy compressed frames. No re-encoding, temporary file or saved derivative.
+            $process = new \Symfony\Component\Process\Process([
+                '/usr/bin/ffmpeg','-nostdin','-v','error','-protocol_whitelist','file','-f','mp3',
+                '-ss',(string)$start,'-i',$disk->path($storageKey),'-t',(string)($end-$start),
+                '-map','0:a:0','-c:a','copy','-map_metadata','-1','-f','mp3','pipe:1',
+            ]);
+            $process->setTimeout(15)->run();
+            abort_unless($process->isSuccessful() && strlen($process->getOutput()) >= 1000,422);
+            return response($process->getOutput(),200,[
+                'Content-Type'=>'audio/mpeg','Content-Disposition'=>"attachment; filename=Shrang-$start-$end.mp3",
+                'Cache-Control'=>'private, no-store','X-Content-Type-Options'=>'nosniff','X-Robots-Tag'=>'noindex',
+            ]);
+        }
+
         if ($preview && $asset->type === 'cover_image' && in_array($request->integer('width'), CardCover::WIDTHS, true)) {
             $width = $request->integer('width');
         }

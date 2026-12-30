@@ -70,7 +70,7 @@ return [
     'pashto_folk' => 'Simple, traditional Pashto village music.',
     'rubab_tabla' => 'Mainly rubab and tabla, warm and traditional.',
     'modern_emotional' => 'Lively rubab, harmonium and tabla with light drums, bass and keyboard.',
-    'sufi_kalam' => 'Spiritual poetry, sung with devotion.',
+    'sitar_mangay' => 'Village evening music with sitar and mangay',
     'sad_migration' => 'Slow and quiet, for pain, loss and separation.',
     'romantic' => 'Warm and gentle, for words of love.',
     'patriotic' => 'Proud and strong, for homeland and people.',

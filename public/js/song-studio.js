@@ -3,7 +3,34 @@
     if (!root) return;
 
     const player = root.querySelector('[data-song-player]');
-    const media = player ? [...player.querySelectorAll('audio, video')] : [];
+    // Guests can only see artwork through the public song's own visibility checks.
+    const painting = player?.querySelector('[data-public-painting]');
+    if (painting) {
+        let attempts = 0;
+        const refreshArt = async () => {
+            if (!painting.isConnected) return;
+            if (!document.hidden) {
+                try {
+                    const response = await fetch(location.href, { cache: 'no-store' });
+                    if (response.status === 404) return painting.remove();
+                    if (response.ok) {
+                        const page = document.createElement('template');
+                        page.innerHTML = await response.text();
+                        const cover = page.content.querySelector('[data-public-art]');
+                        if (cover) {
+                            player.querySelector('.song-studio-public-cover').src = cover.src;
+                            return painting.remove();
+                        }
+                        if (!page.content.querySelector('[data-public-painting]')) return painting.remove();
+                    }
+                } catch { /* Retry temporary network failures. */ }
+                attempts++;
+            }
+            if (attempts < 100) setTimeout(refreshArt, attempts < 10 ? 3000 : 8000);
+        };
+        setTimeout(refreshArt, 3000);
+    }
+    const media = root.querySelector('[data-version-audio]') ? [...root.querySelectorAll('audio, video')] : player ? [...player.querySelectorAll('audio, video')] : [];
     const format = value => {
         const seconds = Math.floor(Number.isFinite(value) ? value : 0);
         return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
@@ -42,7 +69,7 @@
             seek.max = duration;
             seek.value = item.currentTime;
             current.textContent = format(item.currentTime);
-            total.textContent = format(duration);
+            total.textContent = format(duration || Number(item.dataset.duration));
         };
         const renderPlay = () => {
             play.setAttribute('aria-label', item.paused ? play.dataset.playLabel : play.dataset.pauseLabel);

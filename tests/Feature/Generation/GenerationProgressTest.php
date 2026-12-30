@@ -313,7 +313,7 @@ class GenerationProgressTest extends TestCase
             (new Process(['/usr/bin/convert', '-size', '512x512', 'xc:orange', $audioPath.'.png']))->mustRun();
             $png = file_get_contents($audioPath.'.png');
             $mock = $this->mock(GeminiProvider::class);
-            $mock->shouldReceive('describePoemTheme')->once()->andReturn('Synthetic theme');
+            $mock->shouldReceive('describePoemTheme')->once()->andReturn('Synthetic scene');
             $mock->shouldReceive('generateCover')->once()->andReturnUsing(function () use ($job, $png) {
                 $this->assertSame('generating', $job->fresh()->progress_stage);
 
@@ -421,15 +421,15 @@ class GenerationProgressTest extends TestCase
         $this->assertSame('failed', $job->fresh()->progress_stage);
     }
 
-    public function test_cover_edit_restores_style_mood_and_direction(): void
+    public function test_cover_edit_restores_only_the_artist_description(): void
     {
         [$user,$url,$input] = $this->fixture('cover');
         $input += ['style'=>'watercolor','mood'=>'calm','visual_direction'=>'Synthetic clouds','text_on_cover'=>'none'];
         $this->actingAs($user)->post($url,$input);
         $job=GenerationJob::firstOrFail();
         app(GenerationTerminalService::class)->fail($job->id,'queue_dispatch_failed');
-        $this->get(route('progress.edit',$job))->assertRedirect(route('studio.show',$job->clip_id).'#studio-cover')->assertSessionHas('progress_cover.style','watercolor');
-        $this->get(route('studio.show',$job->clip_id))->assertOk()->assertSee('name="style" value="watercolor" checked',false)->assertSee('name="mood" value="calm" checked',false)->assertSee('value="Synthetic clouds"',false);
+        $this->get(route('progress.edit',$job))->assertRedirect(route('studio.show',$job->clip_id).'#studio-cover')->assertSessionHas('progress_cover.visual_direction','Synthetic clouds');
+        $this->get(route('studio.show',$job->clip_id))->assertOk()->assertDontSee('name="style" value="watercolor"',false)->assertDontSee('name="mood" value="calm"',false)->assertSee('value="Synthetic clouds"',false);
     }
 
     public function test_new_voice_values_are_validated_against_the_setting(): void

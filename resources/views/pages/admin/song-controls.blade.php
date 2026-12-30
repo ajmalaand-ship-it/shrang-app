@@ -5,10 +5,11 @@
     use App\Services\SongControls;
     use App\Services\AdminSettingsService;
     $audiences = ['off'=>__('songs.off'), 'admins'=>__('scenes.only'), 'everyone'=>__('steps.everyone')];
-    $lengths = [30=>__('ui.create_review.seconds',['count'=>30]),60=>__('ui.create_review.seconds',['count'=>60]),180=>__('ui.song_studio.lengths.180'),300=>__('music_lab.five')];
+    $lengths = [30=>__('ui.create_review.seconds',['count'=>30]),60=>__('ui.create_review.seconds',['count'=>60]),180=>__('ui.song_studio.lengths.180'),240=>__('changes.four'),300=>__('music_lab.five')];
     $parts = SongControls::parts($language);
     $audience = $songs->audience($language);
     $old = $songs->oldAudience($language);
+    $hiddenShort = $songs->values()["hide_short"] ?? false;
     $target = route('admin.song-controls.update', ['language'=>$language]);
 @endphp
 <style>
@@ -89,7 +90,7 @@
                 @php($on = $songs->allowed($language,$four,$seconds))
                 <form method="post" action="{{ $url }}&key=length.{{ $seconds }}">@csrf
                     <button name="value" value="{{ (int)!$on }}" aria-pressed="{{ $on ? 'true':'false' }}"
-                        @disabled(($seconds===300 && (!$four || !$songs->feature('five') || $audience==='off')) || ($seconds===180 && !$service->threeMinuteAllowed($language)))>{{ $label }}</button>
+                        @disabled(($seconds>=240 && (!$four || ($seconds===300 && !$songs->feature('five')) || $audience==='off')) || ($seconds===180 && !$service->threeMinuteAllowed($language)))>{{ $label }}</button>
                 </form>
             @endforeach
         </div>
@@ -120,13 +121,21 @@
             <button name="value" value="{{ (int)!$songs->feature($key) }}" aria-pressed="{{ $songs->feature($key)?'true':'false' }}">{{ $label }}</button>
         </form>
     @endforeach
-    <small>{{ __('songs.free') }}</small>
-    <h3>{{ __('song_edit.song_line_preview') }}</h3>
-    <form method="post" class="row" action="{{ route('admin.ai.update') }}">@csrf
-        <input type="hidden" name="key" value="song_line_preview">
-        @foreach(['off','admins'] as $key)
-            <button name="value" value="{{ $key }}" aria-pressed="{{ $service->get('song_line_preview','admins') === $key ? 'true':'false' }}">{{ $audiences[$key] }}</button>
-        @endforeach
+    <h2>{{ __('changes.functions') }}</h2>
+    @foreach(['short','four','five','fix', ...\App\Services\SongChanges::actions()] as $tool)
+        <form class="row" method="post" action="{{ $target }}&key=tools.{{ $tool }}">@csrf
+            <strong>{{ match($tool){'short'=>$lengths[30], 'five'=>$lengths[300], default=>__('changes.'.$tool)} }}</strong>
+            @foreach($audiences as $key=>$label)
+                <button name="value" value="{{ $key }}" aria-pressed="{{ $songs->scope($tool)===$key?'true':'false' }}">{{ $label }}</button>
+            @endforeach
+        </form>
+    @endforeach
+    <form class="row" method="post" action="{{ $target }}&key=hide_short">@csrf
+        <button name="value" value="{{ (int)!$hiddenShort }}" aria-pressed="{{ $hiddenShort?'true':'false' }}">{{ __('changes.hide') }}</button>
+    </form>
+    <form class="row" method="post" action="{{ $target }}&key=edit_price">@csrf
+        <label>{{ __('changes.price') }} <input type="number" required min="1" max="999" name="value" value="{{ $songs->values()['edit_price'] ?? 6 }}"></label>
+        <button>{{ __('admin_settings.save') }}</button>
     </form>
 </section>
 <nav class="row">

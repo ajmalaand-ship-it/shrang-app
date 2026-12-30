@@ -19,6 +19,7 @@ final class StyleController extends Controller
     {
         $locale = app()->getLocale();
         if ($locale === 'ps') {
+            if ($slug === 'sufi-kalam') return redirect('/ps/styles', 301);
             $target = [
                 'modern-ghazal'=>'ghazal', 'modern-tappa'=>'tappa',
                 'folk-tappa'=>'tappa', 'modern-chaharpareh'=>'soft-pop', 'chaharpareh'=>'soft-pop',

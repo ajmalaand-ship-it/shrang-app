@@ -44,10 +44,6 @@ class GeminiProvider implements AIProviderInterface
             .'Describe imagery only. Do NOT include any words, letters, captions, or text in the scene. '
             ."Do not translate the poem; just describe a fitting picture.\n\n".$lyrics;
         $prompt .= "\nSong context for imagery only: ".json_encode(array_intersect_key($context,array_flip(['title','song_style','sound_description','mood'])),JSON_UNESCAPED_UNICODE);
-        if (isset($context['art_look'])) {
-            $prompt .= "\n".\App\Services\ArtworkDirection::rule($language,$context['art_look']);
-            if (!empty($context['visual_direction'])) $prompt .= "\nArtist’s description: ".$context['visual_direction'];
-        }
         $start=microtime(true);
         $res = $this->callApi($prompt);
         $this->recordCoverUsage($res,$context,'gemini-flash-latest',$start);

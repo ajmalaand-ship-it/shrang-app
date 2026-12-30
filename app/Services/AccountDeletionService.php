@@ -35,7 +35,8 @@ class AccountDeletionService
             foreach (GenerationJob::where('user_id', $user->id)->where('status', 'running')->get() as $running) {
                 $timeout = match (class_basename($running->job_class)) {
                     'GenerateCoverImageJob' => 180,
-                    'GenerateReelJob' => 300,
+                    'GenerateReelJob' => ($running->request_metadata['scene_style'] ?? '') === Reels\ReelScenes::WIDE
+                        ? Reels\ReelScenes::WIDE_TIMEOUT : 300,
                     default => 600,
                 };
                 $notBefore = max($notBefore, ($running->started_at ?? $running->created_at)->timestamp + $timeout + 30);

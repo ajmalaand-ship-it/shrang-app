@@ -76,7 +76,7 @@ return [
     'pashto_folk' => 'La musique traditionnelle simple des villages pachtounes.',
     'rubab_tabla' => 'La chaleur traditionnelle du rubab et du tabla au premier plan.',
     'modern_emotional' => 'Rubab, harmonium et tabla sur un rythme vif avec batterie légère, basse et clavier.',
-    'sufi_kalam' => 'Des vers spirituels chantés avec ferveur.',
+    'sitar_mangay' => 'Musique du soir au village avec sitar et mangay',
     'sad_migration' => 'Un air lent et doux pour la douleur, le deuil et la séparation.',
     'romantic' => 'Des sons doux et chaleureux pour les mots d’amour.',
     'patriotic' => 'Un chant fier et puissant pour le pays et son peuple.',

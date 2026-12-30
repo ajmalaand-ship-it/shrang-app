@@ -3247,3 +3247,34 @@ html:lang(ko) .create-v2 .create-v2__review-row { grid-template-columns: 65px mi
     .home-hero__waveform { height:1.5rem; margin-bottom:.5rem; }
     .home-section--featured { padding-block-start:1rem; }
 }
+
+@font-face {
+    font-family: "Vazirmatn Song";
+    src: url("email/vazirmatn.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+}
+/* Song content follows its language even when the surrounding interface uses another script. */
+[data-song-copy]:is(:lang(ps),:lang(fa),:lang(ar)),
+[data-song-copy]:is(:lang(ps),:lang(fa),:lang(ar)) :is(bdi,strong,p) {
+    font-family: "Vazirmatn Song", Vazirmatn, Tahoma, Arial, sans-serif !important;
+}
+[data-song-copy]:lang(ur), [data-song-copy]:lang(ur) :is(bdi,strong,p) {
+    font-family: "Noto Nastaliq Urdu", Vazirmatn, Tahoma, sans-serif !important;
+    line-height: 2.2;
+}
+.studio-wrap .edit-difference, .studio-wrap .edit-difference p {
+    font-size: 1.0625rem;
+    line-height: 1.9;
+    overflow-wrap: anywhere;
+}
+.edit-submit { display:flex; gap:.6rem; align-items:center; margin-block-start:.75rem; }
+.edit-submit span { flex:1 1 38%; line-height:1.4; overflow-wrap:anywhere; }
+.studio-wrap .edit-submit button { flex:1 1 60%; width:auto; min-width:0; padding-inline:.6rem; white-space:normal; min-height:48px; }
+[data-edits] :is(div,textarea), [data-change-panel] [data-song-copy], body:has([data-change-panel] select[data-shrang-select]) > .sh-product-select__list {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(232,115,42,.55) rgba(46,32,24,.6);
+}
+.edit-upload { position:relative; overflow:hidden; cursor:pointer; }
+.edit-upload input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.edit-upload:focus-within { outline:2px solid var(--sh-orange); outline-offset:2px; }

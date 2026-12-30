@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Services\Pashto\OpenMusic;
 use App\Services\AI\LyriaModeResolver;
 use App\Services\Pashto\SongShape;
 use App\Services\Pashto\Clean;
@@ -18,13 +19,19 @@ class PromptService
 
     public static function restrictedStyle(mixed $style, ?User $user, mixed $language): bool
     {
+        if ($language === 'ps' && is_string($style) && strcasecmp(trim($style), OpenMusic::QAWWALI) === 0) {
+            return $style !== OpenMusic::QAWWALI || !Pashto\Qawwali::lengths($user);
+        }
+        if (is_string($style) && strcasecmp(trim($style), OpenMusic::MANGAY) === 0) {
+            return $style !== OpenMusic::MANGAY || $language !== 'ps' || !OpenMusic::mangayLengths($user);
+        }
         return is_string($style) && strcasecmp(trim($style), 'recitation') === 0
             && ($style !== 'recitation' || ! self::canRecite($user, $language));
     }
 
     public static function styleForReuse(?string $style, ?User $user, ?string $language): string
     {
-        if ($language === 'ps' && !in_array($style, self::PASHTO_CHOICES, true)) {
+        if ($language === 'ps' && !in_array($style, [OpenMusic::MANGAY,OpenMusic::QAWWALI], true) && !in_array($style, self::PASHTO_CHOICES, true)) {
             return '';
         }
         return self::restrictedStyle($style, $user, $language) ? '' : ($style ?? '');
@@ -139,7 +146,6 @@ class PromptService
             'pashto_folk' => 'Pashto folk',
             'rubab_tabla' => 'Rubab and tabla',
             'modern_emotional' => 'Modern Pashto',
-            'sufi_kalam' => 'Sufi Kalam',
             'lullaby' => 'Lullaby',
             'sad_migration' => 'Sad migration song',
             'romantic' => 'Romantic',
@@ -262,6 +268,8 @@ class PromptService
 
     public function styleTranslation(string $language, string $style): ?string
     {
+        if ($language === 'ps' && $style === OpenMusic::MANGAY) return 'ui.music_style_labels.ps_sitar_mangay';
+        if ($language === 'ps' && $style === OpenMusic::QAWWALI) return 'ui.music_style_labels.qawwali';
         $styles = $this->getStylesForLanguage($language);
         if ($language === 'ps' && isset($styles[$style])) {
             return 'ui.music_style_labels.ps_'.($style === 'modern_chaharpareh' ? 'soft_pop' : $style);
@@ -272,14 +280,15 @@ class PromptService
 
     public const PASHTO_CHOICES = [
         'modern_ghazal', 'modern_emotional', 'modern_chaharpareh',
-        'slow_ghazal', 'fast_ghazal', 'modern_tappa', 'attan_wedding', 'rubab_tabla', 'sufi_kalam',
+        'slow_ghazal', 'fast_ghazal', 'modern_tappa', 'attan_wedding', 'rubab_tabla',
         'romantic', 'sad_migration', 'wedding_song', 'patriotic',
     ];
 
-    public function pashtoOptions(bool $forCreate = false): array
+    public function pashtoOptions(bool $forCreate = false, bool $mangay = false): array
     {
         $options = ['' => __('ui.music_style_labels.ps_automatic')];
         $keys = self::PASHTO_CHOICES;
+        if ($mangay) array_splice($keys, array_search('rubab_tabla', $keys, true) + 1, 0, [OpenMusic::MANGAY]);
         foreach ($keys as $key) {
             $options[$key] = __($this->styleTranslation('ps', $key));
         }
@@ -460,7 +469,6 @@ class PromptService
 
     public function buildCoverPrompt(array $params): string
     {
-        if (isset($params['art_look'])) return ArtworkDirection::cover($params);
         $style=$params['style']??'painting';
         $mapped=match($style){'painting','watercolor','illustration'=>'artistic','photo_like'=>'photo','folk_art'=>'cultural',default=>$style};
         return $this->baseCoverPrompt([...$params,'style'=>$mapped,'text_on_cover'=>'none'])

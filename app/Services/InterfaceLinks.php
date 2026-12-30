@@ -100,7 +100,8 @@ final class InterfaceLinks
         $parts = array_filter(explode('&', $raw), static function (string $part): bool {
             $key = urldecode(explode('=', $part, 2)[0]);
 
-            return in_array($key, [...self::FILTERS, 'gclid', 'gbraid', 'wbraid', 'fbclid'], true)
+            return in_array($key, [...self::FILTERS, 'gclid', 'gbraid', 'wbraid', 'fbclid',
+                'oppref', 'oppcref', 'oaiq_test_session_id', 'oaiq_test_pixel_id'], true)
                 || str_starts_with($key, 'utm_');
         });
         $clean = implode('&', $parts);

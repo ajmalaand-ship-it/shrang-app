@@ -142,14 +142,49 @@ class LyriaProvider implements AIProviderInterface
 
     public function fixLine(string $id, string $previous, int $seconds, float $start, float $end, string $text, string $user): array
     {
+        $prompt = sprintf('Edit only the section from %.2f to %.2f seconds. Sing this passage again, replacing only the vocal words within that interval. Match the original singer, melody, backing, tempo and timing. Keep everything else and the full duration unchanged. Sing exactly these words:', $start, $end)."\n".$text;
+        return $this->editSong($id, $previous, $seconds, $prompt, $user);
+    }
+
+    public function editSong(string $id, string $previous, int $seconds, string $prompt, string $user, ?string $editJob = null): array
+    {
         $model = 'lyria-4';
         $key = hash('sha256', 'line:'.$id);
-        $prompt = sprintf('Edit only the section from %.2f to %.2f seconds. Sing this passage again, replacing only the vocal words within that interval. Match the original singer, melody, backing, tempo and timing. Keep everything else and the full duration unchanged. Sing exactly these words:', $start, $end)."\n".$text;
         $before = hrtime(true);
         $result = app(ProviderExposure::class)->invoke($key, 'developer_interactions', $model, 1,
             fn () => fn () => $this->singingInteraction($model, $prompt, $seconds, $previous));
+        return $this->recordEdit($result,$key,$seconds,$user,$editJob,$before);
+    }
+
+    public function editLines(string $job,string $previous,int $seconds,array $inputs,string $user): iterable
+    {
+        // Keep the same authorization, usage accounting and response parser per request.
+        foreach (array_chunk($inputs,3,true) as $group) {
+            $before=hrtime(true);
+            $responses=Http::pool(function ($pool) use ($group,$job,$previous) {
+                foreach ($group as $n=>$input) {
+                    $key=hash('sha256',"line:$job-$n");
+                    app(ProviderExposure::class)->invoke($key,'developer_interactions','lyria-4',1,
+                        fn()=>fn()=>$this->sendInteraction($pool->as((string)$n),'lyria-4',$input,$previous,null));
+                }
+            },3);
+            foreach ($group as $n=>$_) {
+                $response=$responses[$n]??null;
+                $result=$response instanceof \Illuminate\Http\Client\Response
+                    ? $this->parseSinging($response,'lyria-4',$seconds,$previous,null)
+                    : ['status'=>'error','error'=>'provider_unavailable'];
+                unset($responses[$n]);
+                yield $n=>$this->recordEdit($result,hash('sha256',"line:$job-$n"),$seconds,$user,$job,$before);
+            }
+        }
+    }
+
+    private function recordEdit(array $result,string $key,int $seconds,string $user,?string $editJob,int $before): array
+    {
+        $model='lyria-4';
         $ok = $result['status'] === 'done';
         app(AIUsageTracker::class)->track([
+            'generation_job_id' => $editJob,
             'user_id' => $user, 'provider' => 'lyria', 'model' => $model, 'capability' => 'song',
             'provider_exposure_key' => $key, 'status' => $ok ? 'success' : 'error',
             'latency_ms' => (int) ((hrtime(true) - $before) / 1e6), 'duration_seconds' => $seconds,
@@ -161,8 +196,14 @@ class LyriaProvider implements AIProviderInterface
 
     private function singingInteraction(string $model, string $prompt, int $seconds, ?string $previous = null, ?string $reference = null): array
     {
+        $response=$this->sendInteraction(Http::withOptions([]),$model,$prompt,$previous,$reference);
+        return $this->parseSinging($response,$model,$seconds,$previous,$reference);
+    }
+
+    private function sendInteraction($request,string $model,string $prompt,?string $previous,?string $reference)
+    {
         $four = $model === 'lyria-4';
-        $response = Http::withHeaders([
+        return $request->withHeaders([
             'x-goog-api-key' => $this->apiKey, 'Api-Revision' => '2026-05-20',
         ])->connectTimeout(8)->timeout($four ? 300 : 240)->post('https://generativelanguage.googleapis.com/v1beta/interactions', [
             ...($previous ? ['previous_interaction_id' => $previous] : []),
@@ -171,6 +212,11 @@ class LyriaProvider implements AIProviderInterface
                 ['type'=>'audio','mime_type'=>'audio/mpeg','data'=>$reference],
             ], ...($four ? ['store' => true] : []),
         ]);
+    }
+
+    private function parseSinging($response,string $model,int $seconds,?string $previous,?string $reference): array
+    {
+        $four=$model==='lyria-4';
         $body = $response->json();
         $blocked = data_get($body, 'error.code') ?: data_get($body, 'status');
         $audio = null;
@@ -191,6 +237,11 @@ class LyriaProvider implements AIProviderInterface
         $lyrics = $texts ? implode("\n", $texts) : null;
         if ($four && $audio !== null && base64_decode($audio, true) === false) {
             return ['status' => 'error', 'error_category' => 'invalid_audio_encoding', 'provider' => $this->providerName()];
+        }
+        if ($four && $previous && $response->successful() && $audio !== null
+            && (!empty($body['error']) || ($body['status'] ?? 'completed') !== 'completed'
+                || !is_string($body['id'] ?? null) || trim($body['id']) === '')) {
+            return ['status'=>'error','error_category'=>'incomplete_edit','provider'=>$this->providerName()];
         }
         if ($response->successful() && $audio !== null) {
             if ($four) {
@@ -235,6 +286,10 @@ class LyriaProvider implements AIProviderInterface
 
         return ['status' => 'error', 'error' => $code, 'error_category' => $code,
             'http_status' => $response->status(), 'lyrics' => $four ? null : $lyrics, 'provider' => $this->providerName(),
+            ...($previous && in_array($response->status(), [400,404,410,422], true)
+                && preg_match('/(?:previous[_ ]interaction|interaction[_ ](?:not[_ ]found|expired|invalid|incompatible)|(?:expired|invalid|incompatible) interaction)/i',
+                    implode(' ',array_filter([$blocked,data_get($body,'error.status'),data_get($body,'error.message')],'is_string')))
+                ? ['interaction_rejected'=>true] : []),
             'diagnostic_fields' => LyriaFailureDiagnostics::fields($body, $response->status()),
             'provider_block_reason' => is_string($blocked) && strtoupper($blocked) === 'RECITATION' ? 'RECITATION' : null];
     }

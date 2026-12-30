@@ -29,11 +29,15 @@ final class SingLine implements ShouldQueue, ShouldBeEncrypted
     public bool $failOnTimeout = true;
 
     public function __construct(private string $user, private string $clip, private string $audio,
-        private string $token, private int $index, private string $words) {}
+        private string $token, private int $index, private string $words, private ?string $editJob = null) {}
 
     public function handle(LyriaProvider $provider, ClipLyricTiming $timing, AudioValidationService $validation,
         MediaStorageService $media, GenerationTemporaryStorage $storage): void
     {
+        if ($this->editJob ?? null) {
+            app(\App\Services\LineChanges::class)->run($this->editJob,$this);
+            return;
+        }
         $workspace = $storage->begin($this->token);
         try {
             $clip = Clip::where('user_id',$this->user)->findOrFail($this->clip);
@@ -58,7 +62,7 @@ final class SingLine implements ShouldQueue, ShouldBeEncrypted
             foreach ($changes as $offset=>$word) $lines[$this->index+$offset]['text'] = $word;
             $passage = array_slice($lines,$span['first'],$span['last']-$span['first']+1);
             $text = OwnerSongs::readings(implode("\n",array_column($passage,'text')), $clip->language,
-                $clip->ai_metadata['owner_pronounce'] ?? true, $this->user, $job->request_metadata['requested_duration'] ?? 180);
+                $clip->ai_metadata['owner_pronounce'] ?? true, $this->user, $job->request_metadata['requested_duration'] ?? 180, admin: $clip->language === 'ps' && $job->user?->isAdmin());
             $result = $provider->fixLine($this->token, $previous, (int) round($duration), $span['start'], $span['end'], $text, $this->user);
             $snapshot['edit'] = $result['lyria_edit'] ?? null;
             $snapshot['date'] = now()->timestamp;
@@ -126,7 +130,33 @@ final class SingLine implements ShouldQueue, ShouldBeEncrypted
     }
 
     // Use the original everywhere except the selected passage. Crossfade just inside both boundaries.
-    private function splice(string $original, string $dir, float $start, float $end): void
+    // One encode per response even when the same line is sung many times.
+    public function spliceTargets(string $original, string $dir, array $targets): void
+    {
+        if (count($targets) === 1) {
+            $this->splice($original,$dir,$targets[0]['start'],$targets[0]['end']);
+            return;
+        }
+        $filters = [];
+        $from = 0;
+        foreach ($targets as $i=>$target) {
+            $start = $target['start'];
+            $end = $target['end'];
+            $until = $start + .03;
+            $filters[] = "[0:a]atrim=start=$from:end=$until,asetpts=PTS-STARTPTS[base$i]";
+            $filters[] = "[1:a]atrim=start=$start:end=$end,asetpts=PTS-STARTPTS[patch$i]";
+            if ($i) $filters[] = '[mix'.($i-1)."][base$i]acrossfade=d=0.03[join$i]";
+            $head = $i ? "[join$i]" : '[base0]';
+            $filters[] = $head."[patch$i]acrossfade=d=0.03[mix$i]";
+            $from = $end - .03;
+        }
+        $filters[] = "[0:a]atrim=start=$from,asetpts=PTS-STARTPTS[tail]";
+        $filters[] = "[mix$i][tail]acrossfade=d=0.03";
+        (new Process(['/usr/bin/ffmpeg','-nostdin','-v','error','-i',$original,'-i',"$dir/edited.mp3",
+            '-filter_complex',implode(';',$filters),'-c:a','libmp3lame','-q:a','1',"$dir/take.mp3"]))->setTimeout(60)->mustRun();
+    }
+
+    public function splice(string $original, string $dir, float $start, float $end): void
     {
         $out = $end - 0.03;
         $in = $start + 0.03;
@@ -140,6 +170,10 @@ final class SingLine implements ShouldQueue, ShouldBeEncrypted
 
     public function failed(?\Throwable $error): void
     {
+        if ($this->editJob ?? null) {
+            app(\App\Services\GenerationTerminalService::class)->failOrDefer($this->editJob,'queue_attempts_exhausted');
+            return;
+        }
         rescue(fn () => SongTakes::write($this->user,$this->clip,$this->audio,fn ($clip,$audio,$job,$state) =>
             $this->pending($state) ? array_replace($state,['status'=>'failed']) : $state), report:false);
     }

@@ -27,6 +27,9 @@
 }
 </style>
 <div class="report-desk">
+    @isset($navigation)
+        {{ $navigation }}
+    @else
     <nav class="report-menu" aria-label="{{ __('admin_reports.sections') }}">
         @if($links)
             @foreach($links as $id => $url)
@@ -61,6 +64,7 @@
         <noscript><button type="submit">{{ __('admin_reports.apply') }}</button></noscript>
     </form>
     @endif
+    @endisset
     <div class="report-panel">
         @unless($local)
         <div class="report-header">

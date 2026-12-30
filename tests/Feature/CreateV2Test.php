@@ -389,12 +389,12 @@ final class CreateV2Test extends TestCase
         foreach ($styles as $code => $options) {
             self::assertArrayNotHasKey('recitation', $options);
         }
-        self::assertSame($prompts->pashtoOptions(forCreate: true), $styles['ps']);
+        self::assertSame($prompts->pashtoOptions(forCreate: true, mangay: true) + ['qawwali'=>'Qawwali'], $styles['ps']);
         self::assertSame([
             '',
             'modern_ghazal', 'modern_emotional', 'modern_chaharpareh',
-            'slow_ghazal', 'fast_ghazal', 'modern_tappa', 'attan_wedding', 'rubab_tabla', 'sufi_kalam',
-            'romantic', 'sad_migration', 'wedding_song', 'patriotic',
+            'slow_ghazal', 'fast_ghazal', 'modern_tappa', 'attan_wedding', 'rubab_tabla', 'sitar_mangay',
+            'romantic', 'sad_migration', 'wedding_song', 'patriotic', 'qawwali',
         ], array_keys($styles['ps']));
         self::assertArrayNotHasKey('lullaby', $prompts->pashtoOptions());
         self::assertSame('Lullaby', $prompts->getStylesForLanguage('ps')['lullaby']);
@@ -422,7 +422,7 @@ final class CreateV2Test extends TestCase
                 self::assertDoesNotMatchRegularExpression('/pop|پاپ|بوب|ポップ|팝|पॉप/iu', $name);
             }
             foreach (array_keys($styles['ps']) as $option) {
-                self::assertTrue(\Illuminate\Support\Facades\Lang::hasForLocale('ui.music_style_labels.ps_'.($option ?: 'automatic'), $locale));
+                self::assertTrue(\Illuminate\Support\Facades\Lang::hasForLocale($option === 'qawwali' ? 'ui.music_style_labels.qawwali' : 'ui.music_style_labels.ps_'.($option ?: 'automatic'), $locale));
             }
         }
         foreach (['de' => ['Deutsch', 'German'], 'es' => ['Español', 'Spanish'], 'fr' => ['Français', 'French'], 'pt' => ['Português', 'Portuguese'], 'ja' => ['日本語', 'Japanese'], 'ko' => ['한국어', 'Korean']] as $code => [$native, $english]) {
@@ -453,9 +453,9 @@ final class CreateV2Test extends TestCase
         @$dom->loadHTML($response->getContent());
         $xpath = new \DOMXPath($dom);
         self::assertSame(1, $xpath->query('//*[@id="create-v2-pashto"]')->length);
-        self::assertSame(4, $xpath->query('//input[@name="song_length"]')->length);
+        self::assertSame(5, $xpath->query('//input[@name="song_length"]')->length);
         self::assertSame(1, $xpath->query('//input[@name="song_length" and @value="300"]')->length);
-        self::assertSame(4, $xpath->query('//form[@id="create-v2-song-form"]//*[@id="create-v2-pashto"]//input[@name="song_length" and @type="radio"]')->length);
+        self::assertSame(5, $xpath->query('//form[@id="create-v2-song-form"]//*[@id="create-v2-pashto"]//input[@name="song_length" and @type="radio"]')->length);
         self::assertSame(1, $xpath->query('//input[@name="song_length" and @value="60"]')->length);
         self::assertSame(0, $xpath->query('//input[@name="generation_mode"] | //*[@id="create-song-form"]')->length);
         if ($fixture = getenv('SHRANG_DURATION_BROWSER_FIXTURE')) {

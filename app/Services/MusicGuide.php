@@ -135,13 +135,22 @@ final class MusicGuide
     {
         $meta = $job->request_metadata ?? [];
         $prior = $meta['music_library'] ?? null;
+        $mangay = $style === Pashto\OpenMusic::MANGAY;
+        $qawwali = $style === Pashto\OpenMusic::QAWWALI;
+        if ($mangay || $qawwali) {
+            unset($params['music_reference']);
+            if (isset($prior['reason'])) $prior = null;
+        }
         try {
             $choice = match (true) {
                 isset($prior['reason']) => $prior,
                 self::locked($style) => ['reason' => 'locked'],
+                $qawwali => $this->library->choose($style, $job->user->isAdmin(), $prior, $open, $seconds, $meta['guide_refused'] ?? []),
+                $mangay => $this->library->choose($style, $job->user->isAdmin(), $prior, $open, $seconds, $meta['mangay_refused'] ?? []),
                 default => $this->library->choose($style, $job->user->isAdmin(), $prior, $open),
             };
             if (isset($choice['id']) && ! isset($choice['reason'])) {
+                if ($qawwali) $choice['whole_guide'] = true;
                 $params['music_reference'] = $this->library->excerpt($choice, $seconds);
             }
         } catch (\Throwable) {

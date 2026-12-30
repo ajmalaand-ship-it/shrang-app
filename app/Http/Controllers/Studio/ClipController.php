@@ -25,9 +25,18 @@ class ClipController extends Controller
         private readonly CreditService $credits,
     ) {}
 
-    public function show(Request $request, Clip $clip): View
+    public function returnToStudio(Clip $clip)
+    {
+        $this->authorize('view',$clip);
+        return to_route('studio.show',$clip);
+    }
+
+    public function show(Request $request, Clip $clip): View|\Illuminate\Http\RedirectResponse
     {
         $this->authorize('view', $clip);
+        if ($request->user()->isAdmin() && $request->user()->id === $clip->user_id && isset($clip->ai_metadata['studio_draft'])) {
+            return to_route('studio.show',$clip->ai_metadata['studio_draft']);
+        }
         if ($clip->filesUnavailable()) {
             return view('pages.studio.expired', compact('clip'));
         }

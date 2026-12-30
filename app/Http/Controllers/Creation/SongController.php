@@ -36,10 +36,10 @@ class SongController extends Controller
     {
         $controls = app(\App\Services\SongControls::class);
         abort_if($request->has('pronounce') && !$controls->feature('button'), 403);
-        $preview = OwnerSongs::enabled($request->user()) && ($request->hasAny(["pronounce", "owner_preview"]) || $request->integer("song_length") === 300);
-        abort_if(!$preview && ($request->has('pronounce') || $request->integer('song_length') === 300), 403);
+        $preview = OwnerSongs::enabled($request->user()) && ($request->hasAny(["pronounce", "owner_preview"]) || $request->integer("song_length") >= 240);
+        abort_if(!$preview && ($request->has('pronounce') || $request->integer('song_length') >= 240), 403);
         $credits = app(\App\Services\CreditService::class);
-        if ($request->integer("song_length") !== 300 && $credits->spendableBalance($request->user()) < $credits->minimumSongCost()) {
+        if ($request->integer("song_length") < 240 && $credits->spendableBalance($request->user()) < $credits->minimumSongCost()) {
             return redirect()->route('create');
         }
 
@@ -70,7 +70,7 @@ class SongController extends Controller
             'style' => ['nullable', 'string', 'max:100'],
             'voice' => ['nullable', 'string', Rule::in($voices)],
             'creative_direction' => ['nullable', 'string', 'max:500'],
-            'song_length' => ['nullable', 'integer', Rule::in($preview ? [30,60,180,300] : array_keys(LyriaModeResolver::SONG_LENGTH_MODES))],
+            'song_length' => ['nullable', 'integer', Rule::in($preview ? [30,60,180,240,300] : array_keys(LyriaModeResolver::SONG_LENGTH_MODES))],
             'pronounce' => ['sometimes','required','boolean'],
             'pashto_mode' => ['nullable', Rule::in(array_values(LyriaModeResolver::SONG_LENGTH_MODES))],
             'occasion' => ['nullable', Rule::in(['auto', 'none', ...array_keys(\App\Services\SongOccasions::WORDS)])],
@@ -78,7 +78,7 @@ class SongController extends Controller
         ]);
 
         $decision = app(\App\Services\PoemLanguage::class)->resolve($validated, $validated['lyrics'], $validated['language'], $request->user());
-        abort_if($request->integer('song_length') === 300 && !in_array($decision['language'], $controls->fiveLanguages(), true), 403);
+        abort_if($request->integer('song_length') >= 240 && !in_array($decision['language'], $controls->fiveLanguages($request->integer('song_length'), $request->user()->isAdmin()), true), 403);
         $request->attributes->set('poem_language', $decision);
         if ($decision['language'] !== $decision['selected']) {
             unset($validated['pashto_mode']);
@@ -107,7 +107,18 @@ class SongController extends Controller
             $validated['song_length'] = $songLength;
         }
         if ($songLength === null) $songLength = LyriaModeResolver::song($settings->get('lyria_song_mode'), $validated['language'], $validated['pashto_mode'] ?? null)['duration_seconds'];
-        if (!$controls->available($validated['language'], $songLength, $request->user()->isAdmin())) {
+        if ($validated['language'] === 'ps' && ($validated['style'] ?? '') === 'qawwali'
+            && !in_array($songLength, \App\Services\Pashto\Qawwali::lengths($request->user()), true)) {
+            throw ValidationException::withMessages(['song_length'=>__('ui.create_v2.option_unavailable')]);
+        }
+        if (($validated['style'] ?? '') === \App\Services\Pashto\OpenMusic::MANGAY
+            && !in_array($songLength, \App\Services\Pashto\OpenMusic::mangayLengths($request->user()), true)) {
+            throw ValidationException::withMessages(['song_length' => __('ui.create_v2.option_unavailable')]);
+        }
+        if (($validated['style'] ?? '') === \App\Services\Pashto\OpenMusic::MANGAY) {
+            app(\App\Services\MusicLibrary::class)->requireMangay();
+        }
+        if (!$controls->available($validated['language'], $songLength, $request->user()->isAdmin()) || \App\Services\SongControls::protectedLength($validated['language'],$validated['style'] ?? null,$songLength)) {
             throw ValidationException::withMessages(['song_length'=>__('ui.create_v2.option_unavailable')]);
         }
         if ($songLength < 180 && ($validated['style'] ?? '') === 'fast_ghazal') {
@@ -121,7 +132,7 @@ class SongController extends Controller
         if ($preview) {
             $validated['pronounce'] = $request->boolean('pronounce', true);
         }
-        if ($songLength === 300 && trim(OwnerSongs::whole($validated['lyrics'])) === '') {
+        if ($songLength >= 240 && trim(OwnerSongs::whole($validated['lyrics'])) === '') {
             throw ValidationException::withMessages(['lyrics' => __('song_edit.long')]);
         }
         if ($request->has('quoted_cost') && (int)$request->input('quoted_cost') !== $settings->songCreditCost($songLength)) throw ValidationException::withMessages(['credits'=>__('ui.pricing_live.changed')]);
@@ -134,12 +145,12 @@ class SongController extends Controller
         if (!preg_match('/[\p{L}\p{N}]/u', preg_replace('/^\h*\[[^\]\r\n]+\]\h*$/mu', '', $singing))) {
             throw ValidationException::withMessages(['lyrics' => __('ui.create_v2_text_labels.please_add_your_lyrics_to_continue')]);
         }
-        if ($songLength !== 300 && SongShape::isChaharpareh($validated['style'] ?? null, $validated['language'])
+        if ($songLength < 240 && SongShape::isChaharpareh($validated['style'] ?? null, $validated['language'])
             && ! SongShape::chaharparehInput(SongShape::withoutHeading($singing), $songLength, $settings->chaharparehLimits())['lines']) {
             throw ValidationException::withMessages(['lyrics' => __('ui.music_style_labels.chaharpareh_required')]);
         }
 
-        if ($songLength !== 300 && $validated['language'] === 'ps' && SongShape::isTappa($validated['style'] ?? null)
+        if ($songLength < 240 && $validated['language'] === 'ps' && SongShape::isTappa($validated['style'] ?? null)
             && ! SongShape::tappaInput($singing, $validated['style'], $songLength, $settings->tappaSettings())['count']) {
             throw ValidationException::withMessages(['lyrics' => __('ui.music_style_labels.tappa_pair')]);
         }

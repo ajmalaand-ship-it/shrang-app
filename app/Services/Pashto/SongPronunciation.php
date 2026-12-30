@@ -19,7 +19,7 @@ final class SongPronunciation
     public readonly bool $enabled;
     public readonly bool $skipPashto;
 
-    public function __construct(string $original, string $selected, int $seconds, bool $admin, array $context, array $metadata = [], bool $plain = false, bool $convert = true)
+    public function __construct(string $original, string $selected, int $seconds, private readonly bool $admin, array $context, array $metadata = [], bool $plain = false, bool $convert = true)
     {
         $detector = app(LyricsLanguageDetector::class);
         $detected = $detector->language($original, $selected);
@@ -143,7 +143,7 @@ final class SongPronunciation
     }
 
     /** Explicit rollback suppresses AI. Keep saved readings, including final Admin overrides. */
-    public function localReadings(string $lyrics, int &$hits = 0, bool $four = false): string
+    public function localReadings(string $lyrics, int &$hits = 0, bool $four = false, bool $completeReading = false): string
     {
         $dari = $this->language === 'fa_af';
         $mix = app(\App\Services\SongControls::class)->profile($this->language,$four);
@@ -156,10 +156,22 @@ final class SongPronunciation
         }
         // On explicit rollback keep the approved local sound rules and only final Admin overrides.
         $hits = count($entries);
+        $policy = WordReadings::active($this->language,$four,$this->admin);
+        if ($policy && ($mix['dictionary'] ?? true)) {
+            $choices = (new TwoMeanings($dictionary))->matching($lyrics);
+            WordReadings::inputs($lyrics,$policy,$four,$entries,$choices);
+            $reasons = $log = [];
+            $protection = $lyrics;
+            $resolved = $completeReading && $four
+                ? WordReadings::completeReading($lyrics,WordReadings::unmarked($lyrics),$entries,$choices,$reasons,$log,$protection)
+                : WordReadings::resolve($lyrics,$lyrics,$entries,$choices,$reasons,$log);
+        }
         $final = new FinalReadings;
-        $text = $final->protect($dictionary->apply($lyrics, $entries, $lyrics), $lyrics, $dictionary, $entries, ! $dari);
+        $text = $final->protect($resolved ?? $dictionary->apply($lyrics, $entries, $lyrics), $protection ?? $lyrics, $dictionary, $entries, ! $dari, writer:(bool)$policy);
         if ($mix !== null) {
-            $controls = SingerRules::withHelp(SingerRules::controls(app(AdminSettingsService::class)->pashtoControls($this->language), $this->language, $four), $this->language, $mix);
+            $controls = SingerRules::controls(app(AdminSettingsService::class)->pashtoControls($this->language), $this->language, $four);
+            if ($policy) $controls = WordReadings::controls($controls,$policy,$four);
+            $controls = SingerRules::withHelp($controls,$this->language,$mix);
             $text = $dari ? DariSungSpelling::render($text,$controls)
                 : SingingLetters::spoken($text,$entries,$controls['spoken_heh'],$controls);
         } elseif ($dari) {

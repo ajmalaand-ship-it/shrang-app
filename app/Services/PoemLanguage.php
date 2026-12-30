@@ -154,9 +154,12 @@ final class PoemLanguage
         $changed = $language !== $selected || isset($input['language_from']) || isset($input['language_choice']);
         $style = $input['style'] ?? '';
         if ($changed && $style !== '') {
-            $available = $style === 'recitation'
-                ? PromptService::canRecite($user, $language)
-                : isset(app(PromptService::class)->createChoices($language)[$style]);
+            $available = match ($style) {
+                'recitation' => PromptService::canRecite($user, $language),
+                Pashto\OpenMusic::QAWWALI => $language === 'ur' || ($language === 'ps' && !PromptService::restrictedStyle($style, $user, $language)),
+                Pashto\OpenMusic::MANGAY => !PromptService::restrictedStyle($style, $user, $language),
+                default => isset(app(PromptService::class)->createChoices($language)[$style]),
+            };
             if (! $available) {
                 $input['style'] = '';
             }

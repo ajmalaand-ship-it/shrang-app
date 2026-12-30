@@ -33,6 +33,7 @@ class DashboardController extends Controller
         if ($newStudio && is_string($request->query('q')) && $request->filled('q')) {
             $query->where('title', 'like', '%'.mb_substr(trim($request->query('q')),0,120).'%');
         }
+        if ($request->user()->isAdmin()) $query->whereNull('ai_metadata->studio_draft');
         $clips = $query->paginate(20)->withQueryString();
 
         $readyIds = $clips->getCollection()->where('status', 'ready')->modelKeys();
@@ -44,6 +45,7 @@ class DashboardController extends Controller
         $failureReasons = app(\App\Services\FailurePresentationService::class)->cardReasons($request->user()->id, $failedIds);
 
         $baseCount = Clip::where('user_id', $request->user()->id);
+        if ($request->user()->isAdmin()) $baseCount->whereNull('ai_metadata->studio_draft');
         $counts = [
             'all' => (clone $baseCount)->count(),
             'ready' => (clone $baseCount)->where('status', 'ready')->count(),

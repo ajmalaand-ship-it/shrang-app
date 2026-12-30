@@ -7,7 +7,7 @@ final class FinalReadings
 {
     private array $values = [];
 
-    public function protect(string $text, string $original, WordDictionary $dictionary, array $entries, bool $pashto = false, ?PronunciationTrace $trace = null): string
+    public function protect(string $text, string $original, WordDictionary $dictionary, array $entries, bool $pashto = false, ?PronunciationTrace $trace = null, bool $writer = false): string
     {
         $words = WordDictionary::words($original);
         $prefixes = !$pashto
@@ -18,9 +18,10 @@ final class FinalReadings
             $prefix .= 'X';
         }
 
-        return preg_replace_callback(WordDictionary::WORD, function ($match) use ($words, &$index, $dictionary, $entries, $prefix, $pashto, $trace, $prefixes) {
+        return preg_replace_callback(WordDictionary::WORD, function ($match) use ($words, &$index, $dictionary, $entries, $prefix, $pashto, $trace, $prefixes, $writer) {
             $source = $words[$index++] ?? '';
             // The wine entry is a noun. It cannot stand in for the separate verb prefix.
+            if ($writer && preg_match('/[َُِّْ]/u',$source)) return $match[0];
             $key = $dictionary->wordKey($source);
             $entry = $entries[$key] ?? null;
             $verb = $prefixes[$index - 1] ?? '';

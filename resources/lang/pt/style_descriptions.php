@@ -76,7 +76,7 @@ return [
     'pashto_folk' => 'Música tradicional simples das aldeias pashtuns.',
     'rubab_tabla' => 'O som acolhedor e tradicional do rubab e da tabla em destaque.',
     'modern_emotional' => 'Rubab, harmônio e tabla em ritmo animado com bateria leve, baixo e teclado.',
-    'sufi_kalam' => 'Poesia espiritual cantada com devoção.',
+    'sitar_mangay' => 'Música ao entardecer na aldeia com sitar e mangay',
     'sad_migration' => 'Música lenta e tranquila para a dor, a perda e a separação.',
     'romantic' => 'Uma melodia suave e acolhedora para palavras de amor.',
     'patriotic' => 'Um canto forte e orgulhoso pela pátria e seu povo.',

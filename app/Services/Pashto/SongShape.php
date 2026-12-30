@@ -611,14 +611,9 @@ final class SongShape
                 }
                 break;
             case 'wedding_song':
-            case 'sufi_kalam':
                 foreach (self::stanzaForm($source, $stanzas) ? $stanzas : self::units($stanzas, self::socialLines($source)[0]) as $unit) {
                     $add('Verse', $unit);
-                    if ($style === 'wedding_song') {
-                        $add('Refrain', $hook);
-                    } else {
-                        $add('Verse', $unit);
-                    }
+                    $add('Refrain', $hook);
                 }
                 break;
             default:
@@ -888,29 +883,6 @@ final class SongShape
         }
 
         return [$lines, $chorus, $stanzas];
-    }
-
-    public static function hasDoubledLines(string $lyrics): bool
-    {
-        [$lines, , $groups] = self::socialLines($lyrics);
-        if (count($groups) > 1 && count($groups) % 2 === 0) {
-            $verses = array_map(fn ($group) => array_map(fn ($i) => trim($lines[$i]), $group), array_values($groups));
-            for ($i = 0; $i < count($verses); $i += 2) {
-                if ($verses[$i] !== $verses[$i + 1]) return false;
-            }
-
-            return true;
-        }
-        if (! $lines || count($lines) % 2) {
-            return false;
-        }
-        for ($i = 0; $i < count($lines); $i += 2) {
-            if (trim($lines[$i]) !== trim($lines[$i + 1])) {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     public static function apply(string $marked, int $seconds): string

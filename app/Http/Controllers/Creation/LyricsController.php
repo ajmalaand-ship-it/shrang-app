@@ -16,6 +16,9 @@ final class LyricsController extends Controller
     {
         $language = $request->input('language');
         $styles = $language === 'ps' ? $prompts->pashtoOptions() : $prompts->getStylesForLanguage(is_string($language) ? $language : '');
+        if ($language === "ps" && in_array($request->integer("song_length"), \App\Services\Pashto\Qawwali::lengths($request->user()), true)) {
+            $styles["qawwali"] = __("ui.music_style_labels.qawwali");
+        }
         if ($prompts::canRecite($request->user(), $language)) {
             $styles['recitation'] = 'Recitation';
         }
@@ -23,7 +26,7 @@ final class LyricsController extends Controller
             'topic' => ['required', 'string', \App\Services\LyricsCharacterCount::limit(app(\App\Services\AdminSettingsService::class)->lyricsTopicMaxChars()), function ($attribute, $value, $fail) { if (trim($value) === '') $fail(__('ui.writer_validation.describe_song')); }],
             'language' => ['required', Rule::in(LanguageService::SUPPORTED)],
             'occasion' => ['nullable', Rule::in(['auto', 'none', ...array_keys(\App\Services\SongOccasions::WORDS)])],
-            'song_length' => ['required', 'integer', Rule::in(\App\Services\OwnerSongs::enabled($request->user()) && in_array($request->input('language'), app(\App\Services\SongControls::class)->fiveLanguages(), true) ? [30, 60, 180, 300] : [30, 60, 180])],
+            'song_length' => ['required', 'integer', Rule::in(\App\Services\OwnerSongs::enabled($request->user()) && in_array($request->input('language'), app(\App\Services\SongControls::class)->fiveLanguages($request->integer('song_length'), $request->user()->isAdmin()), true) ? [30, 60, 180, 240, 300] : [30, 60, 180])],
             'style' => ['nullable', 'string', Rule::in(array_keys($styles))],
             'creative_direction' => ['nullable', 'string', 'max:500'],
         ]);
@@ -35,7 +38,7 @@ final class LyricsController extends Controller
         }
         // Keep the existing full-song writing budget for the longer musical arrangement.
         $writing = $input;
-        if ((int) $writing['song_length'] === 300) {
+        if ((int) $writing['song_length'] >= 240) {
             $writing['song_length'] = 180;
         }
         // Extend only this synchronous request; leave global PHP settings alone.

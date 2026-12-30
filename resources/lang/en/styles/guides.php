@@ -23,7 +23,6 @@ return [
     'attan' => ['The dhol starts slowly and the harmonium carries the melody as the steps quicken.', 'Choose it for a circle dance at a wedding.', 'Use short emphatic phrases.'],
     'pashto-folk' => ['Familiar tunes and strings bring everyday speech to life.', 'Try memories of village gatherings.', 'Use words from your own region.'],
     'rubab-tabla' => ['Resonant plucked strings answer the high and low notes of the tabla.', 'Choose it for an evening with music lovers.', 'Give the instruments space to answer.'],
-    'sufi-kalam' => ['A gradual rise in the voice draws attention to spiritual meaning.', 'It suits contemplation and devotional gatherings.', 'Stay with one image per verse.'],
     'romantic' => ['A soft voice carries a flowing tune like an intimate conversation.', 'It suits an anniversary or an engagement.', 'Describe a detail of your first meeting.'],
     'patriotic' => ['A firm pulse and strong vocal express a shared feeling of home.', 'Sing it on a national day or at a gathering abroad.', 'Name a familiar river or mountain.'],
     'charbeta' => ['Changing rhymes carry the story forward at a brisk pace.', 'Try a poetry competition or a folk gathering.', 'Test the rhyme sequence aloud.'],

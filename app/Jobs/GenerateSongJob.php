@@ -25,11 +25,13 @@ use App\Services\GenerationOutcome;
 use App\Services\Pashto\Clean;
 use App\Services\Pashto\Marks;
 use App\Services\Pashto\OpenMusic;
+use App\Services\Pashto\Qawwali;
 use App\Services\Pashto\SongPronunciation;
 use App\Services\Pashto\SongShape;
 use App\Services\Pashto\WordDictionary;
 use Illuminate\Support\Facades\DB;
 use App\Services\Pashto\Prompt as PashtoPrompt;
+use App\Services\SongChanges;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -53,7 +55,7 @@ class GenerateSongJob implements ShouldQueue
         private readonly string $generationJobId,
         private readonly array $params
     ) {
-        if (isset($params['narration']) || isset($params['owner_pronounce'])) {
+        if (isset($params['change']) || isset($params['narration']) || isset($params['owner_pronounce'])) {
             $this->tries = 1;
             $this->failOnTimeout = true;
         }
@@ -68,6 +70,17 @@ class GenerateSongJob implements ShouldQueue
     {
         $job = AccountWriteGuard::startGeneration($this->generationJobId);
         if (! $job) {
+            return;
+        }
+        if (isset($this->params['change'])) {
+            try {
+                [$result,$poem,$words] = SongChanges::perform($job,$this->params['change']);
+                $bytes = $audioValidation->decode($result['audio_data']);
+                if (!$bytes) throw new \RuntimeException('Invalid edit');
+                $this->saveAudio($job,$bytes,$poem,$result,$mediaStorage,$billing,$audioValidation,$creditService,null,['lyrics'=>$words]);
+            } catch (\Throwable $error) {
+                $this->failed($error);
+            }
             return;
         }
         if ($job->ai_provider === 'gemini_tts') {
@@ -100,10 +113,11 @@ class GenerateSongJob implements ShouldQueue
             $this->failed(new \RuntimeException('Unavailable'));
             return;
         }
-        $long = $preview && $this->params['owner_seconds'] === 300;
-        $duration = $long ? 300 : $mode['duration_seconds'];
+        $long = $preview && $this->params['owner_seconds'] >= 240;
+        $duration = $long ? $this->params['owner_seconds'] : $mode['duration_seconds'];
         $admin = $job->user?->isAdmin() ?? false;
-        if ($long && !$controls->allowed($language, true, 300)) {
+        if ($long && (!$controls->useFour($language, $duration, $admin, false)
+            || \App\Services\SongControls::protectedLength($language,$this->params['style'] ?? null,$duration))) {
             $this->failed(new \RuntimeException('Unavailable'));
             return;
         }
@@ -111,7 +125,7 @@ class GenerateSongJob implements ShouldQueue
         $detector = app(\App\Services\LyricsLanguageDetector::class);
         $readingLanguage = isset($job->request_metadata['poem_language']) || $preview && (!$this->params['owner_pronounce'] || $long || $language === 'fa_ir')
             ? $language : $detector->route($language, $detector->language($singing, $language));
-        $legacyFour = $long || ($duration >= 60 && ($preview && in_array($language, ['ps','fa_af','fa_ir'], true)
+        $legacyFour = $long || ($duration >= 60 && ($preview
             || $readingLanguage === 'ps' && $language === 'ps' && in_array($settings->pashtoFourAudience(), $admin ? ['everyone','admins'] : ['everyone'], true)));
         $expectedFour = !$oldFallback && $controls->useFour($readingLanguage, $duration, $admin, $legacyFour);
         if (!$expectedFour && !$controls->allowed($readingLanguage, false, $duration)) {
@@ -120,7 +134,11 @@ class GenerateSongJob implements ShouldQueue
         }
         $mix = $controls->profile($readingLanguage, $expectedFour);
         $plain = $mix !== null && !array_filter($mix);
-        $exact = $plain || ($mix !== null && $language === 'fa_ir') || $preview && (!$this->params['owner_pronounce'] || $long || $language === 'fa_ir');
+        // Long admin songs keep their music builder, but read the full poem before arrangement.
+        $readWhole = $long && $admin && $this->params['owner_pronounce'] && !$plain
+            && in_array($language, ['ps', 'fa_af'], true);
+        $previewMusic = $plain || ($mix !== null && $language === 'fa_ir') || $preview && (!$this->params['owner_pronounce'] || $long || $language === 'fa_ir');
+        $exact = $previewMusic && !$readWhole;
         $selected = $exact ? $readingLanguage : $language;
         $pronunciation = new SongPronunciation($singing, $selected, $mode['duration_seconds'], $job->user?->isAdmin() ?? false,
             ['user_id' => $job->user_id, 'generation_job_id' => $job->id], $exact ? ['owner_pronounce' => false, 'poem_language'=>$job->request_metadata['poem_language'] ?? null] : ($job->request_metadata ?? []), $exact, $mix['marks'] ?? true);
@@ -157,7 +175,7 @@ class GenerateSongJob implements ShouldQueue
         $audience = $eligible ? $settings->pashtoFourAudience() : 'off';
         $enabled = $audience === 'everyone' || ($audience === 'admins' && $job->user?->isAdmin());
         $route = $retry['mode'] ?? LyriaModeResolver::songRoute($mode, $language, $skipPashto, $enabled);
-        if ($preview && ($long || ($mode['duration_seconds'] >= 60 && in_array($selected, ['ps','fa_af','fa_ir'], true)))) {
+        if ($preview && ($long || ($mode['duration_seconds'] >= 60))) {
             $route = ['provider'=>'developer_interactions','model'=>'lyria-4','duration_seconds'=>$this->params['owner_seconds'],'hint'=>''];
         }
         if ($retry === null) {
@@ -168,6 +186,15 @@ class GenerateSongJob implements ShouldQueue
         $four = $route['model'] === 'lyria-4';
         $open = !$skipPashto && !$retry && $selected === 'ps'
             && OpenMusic::applies($admin, $route['model'], $language, $styleKey);
+        $qawwali = $selected === 'ps' && $styleKey === OpenMusic::QAWWALI;
+        if ($qawwali && !$open) {
+            $this->handleFailure($job, 'Unavailable', $creditService);
+            return;
+        }
+        if ($styleKey === OpenMusic::MANGAY && (!$open || !in_array($duration, [60,180,240,300], true))) {
+            $this->handleFailure($job, 'Unavailable', $creditService);
+            return;
+        }
         $classical = MusicGuide::classical($admin, $route['model'], $language, $styleKey);
         if ($retry === null) {
             $this->recordRequestMetadata($job, $route, $effectiveMode);
@@ -175,7 +202,7 @@ class GenerateSongJob implements ShouldQueue
         try {
             $selection = $job->request_metadata['song_first_lyrics'] ?? null;
             $chaharpareh = SongShape::isChaharpareh($this->params['style'] ?? null, $language);
-            if (!$exact && $chaharpareh && $retry === null) {
+            if (!$previewMusic && $chaharpareh && $retry === null) {
                 if ($selection === null) {
                     $selection = SongShape::chaharparehInput($sourceLyrics, $mode['duration_seconds'], $settings->chaharparehLimits());
                     $job->update(['request_metadata' => [...($job->request_metadata ?? []), 'song_first_lyrics' => $selection]]);
@@ -195,9 +222,11 @@ class GenerateSongJob implements ShouldQueue
             }
             $pashtoStyle = null;
             $tappa = null;
-            if (!$exact && $arrangement === 'ps' && ! $skipPashto) {
+            if (!$previewMusic && $arrangement === 'ps' && ! $skipPashto) {
                 $requested = (string) ($providerParams['style'] ?? '');
                 $options = $promptService->getStylesForLanguage('ps');
+                if ($open && $requested === OpenMusic::MANGAY) $options[$requested] = 'Sitar and Mangay';
+                if ($qawwali) $options[$requested] = 'Qawwali';
                 if ($requested === 'recitation') {
                     $options['recitation'] = PromptService::poemReadingStyle($selected, $providerParams['voice'] ?? null, $mode['duration_seconds']);
                 }
@@ -227,23 +256,31 @@ class GenerateSongJob implements ShouldQueue
             if ($selection === null && $sourceLyrics !== $original && ! $pronunciation->converted()) {
                 $selection = ['lyrics' => $sourceLyrics];
             }
-            if ($exact) {
-                $source = $open ? $sourceLyrics : ($long && $classical ? MusicGuide::previewSource($original, $sourceLyrics)
+            if ($previewMusic) {
+                $source = ($open || $readWhole) ? $sourceLyrics : ($long && $classical ? MusicGuide::previewSource($original, $sourceLyrics)
                     : ($long ? OwnerSongs::whole($original) : $original));
                 $selection = ['lyrics' => $source];
-                $prepared = app(\App\Services\AI\LabText::class)->prepare([
+                // The open builder supplies all music directions after voice selection.
+                $music = ($qawwali || $styleKey === OpenMusic::MANGAY) ? ['music'=>''] : app(\App\Services\AI\LabText::class)->prepare([
                     'language'=>$selected, 'poem'=>$source, 'seconds'=>$duration,
                     'voice'=>$this->params['voice'] ?? null, 'style'=>$styleKey, 'marks'=>false, 'system'=>false,
                 ], $job->user_id);
-                $providerParams['lyrics'] = OwnerSongs::readings($source, $selected, !$plain && ($this->params['owner_pronounce'] ?? true), $job->user_id, $duration, $four);
-                $prompt = $prepared['music']."\n".PromptService::creativeDirectionLine((string) ($providerParams['creative_direction'] ?? ''))."\n\nLyrics:\n".$providerParams['lyrics'];
-            } elseif ($retry !== null) {
+            }
+            if ($exact) {
+                $providerParams['lyrics'] = OwnerSongs::readings($source, $selected, !$plain && ($this->params['owner_pronounce'] ?? true), $job->user_id, $duration, $four, $admin, $qawwali);
+            } elseif (!$previewMusic && $retry !== null) {
                 $pronunciation->reuse($job->request_metadata);
                 $retry['prompt'] = LyricsFormatting::withoutSocial($retry['prompt']);
                 $providerParams['lyrics'] = LyricsFormatting::withoutSocial($retry['lyrics']);
                 $providerParams['song_retry_request'] = $retry;
                 $prompt = $retry['prompt'];
             } elseif ($usePashtoPipeline) {
+                if ($readWhole) {
+                    $seconds = $mode['duration_seconds'];
+                    $style = $creativeDirection = '';
+                    $voice = $this->params['voice'] ?? null;
+                    $pashtoStyle = $qawwali ? OpenMusic::QAWWALI : null;
+                }
                 $metadata = $job->request_metadata ?? [];
                 $prepared = $oldFallback ? [] : $metadata['pashto_singing'] ?? [];
                 if (($prepared['letter_singer'] ?? null) !== null && $prepared['letter_singer'] !== ($four ? 'four' : 'old')) {
@@ -252,15 +289,15 @@ class GenerateSongJob implements ShouldQueue
                 if ($open || empty($prepared['lyrics']) || ($prepared['preparation_input'] ?? $prepared['original'] ?? null) !== $sourceLyrics) {
                     $prepared = $pronunciation->prepare($sourceLyrics, $seconds, $style, $voice, [
                         'user_id' => $job->user_id, 'generation_job_id' => $job->id,
-                        'classical'=>$classical, ...($open ? ['open_music'=>true] : []),
-                    ], four: $four, ghazal: $ghazal, socialGuide: $seconds === 180 ? null : $settings->lyricWordLimits()[$seconds],
+                        ...($four && $admin ? ['pashto_admin'=>true] : []), 'classical'=>$classical, ...($readWhole ? ['whole_poem'=>true] : []), ...($open ? ['open_music'=>true] : []),
+                    ], four: $four, ghazal: !$readWhole && $ghazal, socialGuide: $seconds === 180 ? null : $settings->lyricWordLimits()[$seconds],
                         creativeDirection: $creativeDirection, styleKey: $pashtoStyle, tappa: $tappa);
-                    if ($open) {
+                    if ($open || $readWhole) {
                         $prepared['lyrics'] = $prepared['sung_lines'];
                         $legacySections = $prepared['social_sections'] ?? [];
                         $prepared['social_sections'] = [];
                     }
-                    if ($classical) {
+                    if ($classical && !$readWhole) {
                         $prepared['lyrics'] = MusicGuide::classicalLyrics($prepared['sung_lines'], $sourceLyrics, $duration);
                         $prepared['social_sections'] = [];
                     }
@@ -346,9 +383,13 @@ class GenerateSongJob implements ShouldQueue
                         $providerParams['dari_pronunciation'] = true;
                     }
                 }
-                if ($pashtoStyle !== null) {
+                if ($readWhole) {
+                    if ($language === 'ps') {
+                        $providerParams['lyrics'] = $pronunciation->localReadings($sourceLyrics, four: $four, completeReading: $qawwali);
+                    }
+                } elseif ($pashtoStyle !== null) {
                     $marked = $language === 'ps'
-                        ? $pronunciation->localReadings(Marks::normaliseZwarakai(Clean::withoutTatweel($tappa['input'] ?? $sourceLyrics)), four: $four)
+                        ? $pronunciation->localReadings(Marks::normaliseZwarakai(Clean::withoutTatweel($tappa['input'] ?? $sourceLyrics)), four: $four, completeReading: $qawwali)
                         : $providerParams['lyrics'];
                     $social = SongShape::pashto($sourceLyrics, $marked, $pashtoStyle, $seconds, $settings->lyricWordLimits()[$seconds] ?? 0, $settings->ghazalLimits(), $tappa);
                     $providerParams['lyrics'] = $social['lyrics'];
@@ -359,6 +400,9 @@ class GenerateSongJob implements ShouldQueue
                     $prompt = $promptService->buildSongPrompt($providerParams);
                 }
             }
+            if ($previewMusic) {
+                $prompt = $music['music']."\n".PromptService::creativeDirectionLine((string) ($providerParams['creative_direction'] ?? ''))."\n\nLyrics:\n".$providerParams['lyrics'];
+            }
             if ($language === 'fa_af') {
                 $prompt = \App\Services\Pashto\KabuliDari::singerPrompt($prompt);
                 if (isset($providerParams['song_retry_request'])) {
@@ -366,7 +410,7 @@ class GenerateSongJob implements ShouldQueue
                 }
             }
             $stanzaOrder = !$retry && SongShape::hasStanzas($sourceLyrics)
-                && (in_array($pashtoStyle ?? null, ['wedding_song', 'sufi_kalam'], true)
+                && ($pashtoStyle === 'wedding_song'
                     || ($language !== 'ps' && !$ghazal && !$chaharpareh && $mode['duration_seconds'] < 180));
             if (!$open && (isset(SongShape::CHORUS[$pashtoStyle]) || $stanzaOrder) && !$retry) {
                 $captions = SongShape::captions($sourceLyrics, $social['sections'] ?? []);
@@ -378,7 +422,7 @@ class GenerateSongJob implements ShouldQueue
                 $selection['lyrics'] = $pronunciation->captions($original, $selection['lyrics']);
             }
             // Cached readings and retries can predate editor cleanup.
-            if (!$exact) {
+            if (!$previewMusic) {
                 $providerParams['lyrics'] = LyricsFormatting::withoutSocial($providerParams['lyrics']);
                 $prompt = LyricsFormatting::withoutSocial($prompt);
             }
@@ -413,10 +457,10 @@ class GenerateSongJob implements ShouldQueue
             $providerParams['prompt'] = $prompt;
             $referenceSeconds = $duration;
             if ($open) {
-                $referenceSeconds = OpenMusic::seconds($sourceLyrics, $duration);
+                $referenceSeconds = $qawwali ? Qawwali::seconds($sourceLyrics) : OpenMusic::seconds($sourceLyrics, $duration);
                 $job->update(['request_metadata'=>[...$job->request_metadata, 'open_music'=>['seconds'=>$referenceSeconds]]]);
             }
-            if ($four && !$retry && !$skipPashto && $language === 'ps') {
+            if (!$qawwali && $four && !$retry && !$skipPashto && $language === 'ps') {
                 $shape = $pashtoStyle ?? SongShape::pashtoStyle($styleKey,$sourceLyrics,min(180,$duration));
                 $providerParams['prompt'] = app(\App\Services\Pashto\Performance::class)->forJob(
                     $job,$route['model'],$language,$shape,$prompt,$sourceLyrics,$styleKey,
@@ -428,10 +472,10 @@ class GenerateSongJob implements ShouldQueue
             $classicalWords = null;
             $classicalDisplay = $sourceLyrics;
             if ($classical) {
-                $classicalDisplay = $exact ? $source : $sourceLyrics;
-                $classicalWords = $retry['classical_words'] ?? ($exact ? $providerParams['lyrics']
+                $classicalDisplay = $previewMusic ? $source : $sourceLyrics;
+                $classicalWords = $retry['classical_words'] ?? ($previewMusic ? $providerParams['lyrics']
                     : ($prepared['sung_lines'] ?? $marked ?? $sourceLyrics));
-                if (!$exact) {
+                if (!$previewMusic) {
                     $classicalWords = LyricsFormatting::withoutSocial($classicalWords);
                 }
             }
@@ -449,14 +493,25 @@ class GenerateSongJob implements ShouldQueue
             if ($open) {
                 $sections = [];
                 $pick = $job->request_metadata['performance'] ?? [];
-                $words = $exact ? $providerParams['lyrics'] : ($usePashtoPipeline ? $prepared['sung_lines'] : $marked);
-                $plan = OpenMusic::arrange($sourceLyrics, $words, $pick['form'] ?? null, $pick['stanzaLengths'] ?? []);
+                $words = $previewMusic ? $providerParams['lyrics'] : ($usePashtoPipeline ? $prepared['sung_lines'] : $marked);
+                $plan = OpenMusic::arrange($sourceLyrics, $words, $pick['form'] ?? null, $pick['stanzaLengths'] ?? [], keepOrder: $qawwali);
                 $route['duration_seconds'] = $referenceSeconds;
                 $voiceChoice = (string) ($this->params['voice'] ?? '');
                 $sound = (string) ($this->params['creative_direction'] ?? '');
                 $providerParams['lyrics'] = $unguided['lyrics'] = $plan['lyrics'];
-                $unguided['prompt'] = OpenMusic::prompt($plan, $pick, $voiceChoice, $sound, $referenceSeconds, false);
-                $providerParams['prompt'] = OpenMusic::prompt($plan, $pick, $voiceChoice, $sound, $referenceSeconds, isset($providerParams['music_reference']));
+                $build = match ($styleKey) {
+                    OpenMusic::MANGAY => OpenMusic::mangayPrompt(...),
+                    default => OpenMusic::prompt(...),
+                };
+                if ($qawwali) {
+                    $providerParams['prompt'] = Qawwali::prompt($words, $voiceChoice, $sound, $referenceSeconds);
+                } elseif ($styleKey === OpenMusic::MANGAY) {
+                    $providerParams['prompt'] = $build($plan, $pick, $voiceChoice, $sound, $referenceSeconds,
+                        ($job->request_metadata['music_library']['mode'] ?? null) === 'direct');
+                } else {
+                    $unguided['prompt'] = $build($plan, $pick, $voiceChoice, $sound, $referenceSeconds, false);
+                    $providerParams['prompt'] = $build($plan, $pick, $voiceChoice, $sound, $referenceSeconds, isset($providerParams['music_reference']));
+                }
                 $job->update(['request_metadata'=>[...$job->request_metadata,
                     'open_music'=>['seconds'=>$referenceSeconds, 'form'=>$plan['form']]]]);
             }
@@ -485,10 +540,30 @@ class GenerateSongJob implements ShouldQueue
                 if ($openLyrics !== null && $providerParams['pashto_four']) {
                     OpenMusic::guard($openLyrics, $providerParams);
                 }
+                if ($styleKey === OpenMusic::MANGAY && (empty($providerParams['music_reference'])
+                    || count($job->request_metadata['mangay_refused'] ?? []) >= 2
+                    || $providerParams['song_retry_request']['mode']['model'] !== 'lyria-4')) {
+                    return ['status'=>'error','error'=>'missing_recording'];
+                }
                 return $this->sendSong($aiService, $job, $providerParams);
             };
-            $result = $send();
-            if (isset($providerParams['music_reference']) && ($result['error']??null)==='reference_refused') {
+            $result = $qawwali ? Qawwali::send($job, $providerParams, $referenceSeconds, $send) : $send();
+            if ($styleKey === OpenMusic::MANGAY) {
+                while (($result['error'] ?? null) === 'reference_refused') {
+                    $meta = $job->request_metadata;
+                    $meta['mangay_refused'][] = $meta['music_library']['id'];
+                    $meta['music_library']['reason'] = 'declined';
+                    $job->update(['request_metadata'=>$meta]);
+                    if (count($meta['mangay_refused']) >= 2) break;
+
+                    $providerParams = app(MusicGuide::class)->prepare($job,$styleKey,$referenceSeconds,false,$providerParams,true);
+                    if (empty($providerParams['music_reference'])) break;
+                    $providerParams['provider_retry_number'] = 2;
+                    $providerParams['prompt'] = $providerParams['song_retry_request']['prompt'] = OpenMusic::mangayPrompt(
+                        $plan,$pick,$voiceChoice,$sound,$referenceSeconds,$job->request_metadata['music_library']['mode'] === 'direct');
+                    $result = $send();
+                }
+            } elseif (!$qawwali && isset($providerParams['music_reference']) && ($result['error']??null)==='reference_refused') {
                 $job->update(['request_metadata'=>[...$job->request_metadata,
                     'music_library'=>[...$job->request_metadata['music_library'],'reason'=>'declined']]]);
                 $providerParams=$unguided;
@@ -497,7 +572,7 @@ class GenerateSongJob implements ShouldQueue
                 $providerParams['song_retry_request']=['mode'=>$route,'prompt'=>$providerParams['prompt']];
                 $result=$send();
             }
-            $fallback = !$preview && $controls->allowed($language, false, $duration) && $providerParams['pashto_four'] && $this->technicalFailure($result);
+            $fallback = !$qawwali && $styleKey !== OpenMusic::MANGAY && !$preview && $controls->allowed($language, false, $duration) && $providerParams['pashto_four'] && $this->technicalFailure($result);
             if ($fallback && (($retry && isset($job->request_metadata['performance'])) || $mix !== null || $controls->profile($language, false) !== null || $language !== 'ps')) {
                 // Prepare again from source without starting a second job or credit reservation.
                 $this->performSong($job, $aiService, $promptService, $creditService, $audioValidation, $billing, $mediaStorage, true);
@@ -550,7 +625,7 @@ class GenerateSongJob implements ShouldQueue
                         && $this->scheduleContentRetry($job, $outbound, $diagnostics)) {
                     return;
                 }
-                if ($fallback) {
+                if ($qawwali || $fallback || $styleKey === OpenMusic::MANGAY) {
                     app(GenerationTerminalService::class)->failOrDefer($job->id, 'terminal_provider_or_output_failure', null, (int) $job->attempts, $diagnostics);
                     return;
                 }
@@ -574,7 +649,7 @@ class GenerateSongJob implements ShouldQueue
             }
             if ($open && !$fallback) {
                 $display = $pronunciation->captions($original, $sourceLyrics);
-                $ordered = OpenMusic::captions($display, $openLyrics, $result['lyria_edit'] ?? null);
+                $ordered = OpenMusic::captions($display, $openLyrics, $result['lyria_edit'] ?? null, $styleKey === OpenMusic::MANGAY);
                 $selection = ['lyrics'=>$ordered ?? $display, 'open_order_known'=>$ordered !== null];
             }
             if ($classical && !$fallback) {
@@ -686,6 +761,16 @@ class GenerateSongJob implements ShouldQueue
 
                 return;
             }
+            if (isset($this->params['change'])) {
+                $extended = in_array($this->params['change']['song_change'],SongChanges::GROUPS['longer'],true);
+                $length = $probe['duration_seconds'];
+                $stem = in_array($this->params['change']['song_change'],SongChanges::GROUPS['stems'],true);
+                if (($stem && abs($length-$job->request_metadata['source_seconds']) > 2)
+                    || $length > 300.5 || ($extended && $length <= $job->request_metadata['source_seconds'])) {
+                    Storage::disk($storageDisk)->delete($filename);
+                    throw new \RuntimeException('Invalid edited length');
+                }
+            }
             $this->recordMeasuredDuration($job, (float) $probe['duration_seconds']);
             // File is confirmed saved — now update DB
             // Make this regenerated audio the active primary audio
@@ -701,6 +786,10 @@ class GenerateSongJob implements ShouldQueue
                 ...$mediaStorage->canonicalAssetAttributes($clip, $filename),
                 'mime_type' => 'audio/mpeg',
                 'file_size_bytes' => $fileSize,
+                ...(isset($result['lyria_edit']) && $job->user?->isAdmin()
+                    ? ['metadata'=>isset($result['line_mix'])
+                        ? \App\Services\LineJoin::carriedMetadata($clip,$result['line_mix'],hash('sha256',$audioBytes))
+                        : ['native_sha256'=>hash('sha256',$audioBytes)]] : []),
                 'duration_seconds' => (int) round($probe['duration_seconds']),
                 'is_primary' => true,
                 'is_temp' => false,
@@ -713,6 +802,10 @@ class GenerateSongJob implements ShouldQueue
             $publication = app(\App\Services\AdminSongPublication::class)->newSongUpdates(
                 $clip, $job, (bool) ($this->params['is_regeneration'] ?? false),
             );
+            if (isset($this->params['change'])) {
+                $publication = ['visibility'=>'private'];
+                SongChanges::copyCover($clip,$job,$mediaStorage);
+            }
             $clipUpdate = ['status' => 'ready', ...$publication];
             $clipMetadata = $clip->ai_metadata ?? [];
             unset($clipMetadata['kept_words'], $clipMetadata['owner_seconds']);
@@ -748,6 +841,7 @@ class GenerateSongJob implements ShouldQueue
                 $clipUpdate['lyrics_input'] = $original;
             }
             ($billing ?? app(GenerationBillingService::class))->completeAfterDurableOutput($this->generationJobId, 'song_audio', $clipUpdate);
+            if (isset($this->params['change'])) return;
             \Illuminate\Support\Facades\DB::afterCommit(function () use ($job) {
                 try {
                     app(\App\Services\SongCoverService::class)->audioCompleted($job->fresh(), [

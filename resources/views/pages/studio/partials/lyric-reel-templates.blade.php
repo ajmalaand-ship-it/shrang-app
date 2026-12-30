@@ -11,7 +11,7 @@
     <label @if(($newStudio ?? false) && $special) data-premium hidden @endif data-cost="{{ $cost }}" data-price="{{ $creditLabel($cost) }}"
         @if($saved) data-new-cost="{{ $price }}" data-new-price="{{ $creditLabel($price) }}" data-new-label="{{ __('scenes.new_'.$template) }}" @endif
         class="sh-radio studio-reel-option" data-reel-template="{{ $template }}">
-        <input type="radio" name="template" value="{{ $template }}" @checked(!$videoSelected && old('template', array_key_first($lyricTemplates)) === $template)>
+        <input type="radio" name="template" value="{{ $template }}" @checked(!($special && $awaitingScenes) && !$videoSelected && old('template', array_key_first($lyricTemplates)) === $template) @disabled($special && $awaitingScenes)>
         <span class="studio-reel-tile" aria-hidden="true">
             @if(($newStudio ?? false) && $special)
                 <video muted loop playsinline preload="none" data-sample="{{ route('studio.sample', [$clip,$template]) }}"></video>
@@ -30,7 +30,7 @@
         <span class="studio-reel-tile__name">{{ $special ? $label : (isset(\App\Services\Reels\ReelTemplates::PHOTO[$template]) ? __('reel_photo.'.$template) : \App\Services\InterfaceFormat::named('ui.reel_template_labels.'.$template, $label)) }} · {{ $creditLabel($cost) }}
             @if(($newStudio ?? false) && $special)
                 @if($cost < $price)<s>{{ $creditLabel($price) }}</s>@endif
-                <small>{{ __('workspace.'.$template) }}</small>
+                <small>{{ $template === 'youtube_video' ? __('scenes.wide_description') : __('workspace.'.$template) }}</small>
             @endif
             @if($reuse)
                 <small style="display:block">{{ __('scenes.'.(count($reuse) === 2 ? 'reuse_both' : (isset($reuse['story_reel']) ? 'only_clip' : 'only_pictures'))) }}</small>

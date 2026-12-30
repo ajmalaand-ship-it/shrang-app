@@ -74,6 +74,12 @@ return [
             'after_commit' => false,
         ],
 
+        'wide' => [
+            'driver'=>'redis', 'connection'=>env('REDIS_QUEUE_CONNECTION','default'),
+            'queue'=>'wide-reels', 'retry_after'=>\App\Services\Reels\ReelScenes::WIDE_TIMEOUT + 90,
+            'block_for'=>null, 'after_commit'=>false,
+        ],
+
         'deferred' => [
             'driver' => 'deferred',
         ],

@@ -195,6 +195,7 @@ final class StaleGenerationResolver
             return null;
         }
 
+        if (($job->request_metadata['scene_style'] ?? '') === Reels\ReelScenes::WIDE) return Reels\ReelScenes::WIDE_TIMEOUT;
         return (int) (new ReflectionClass($job->job_class))->getDefaultProperties()['timeout'];
     }
 

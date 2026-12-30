@@ -37,6 +37,8 @@ final class SingingPipeline
         $dictionary = $dari ? new WordDictionary($language) : $this->dictionary;
         $saved = $this->settings->pashtoControls($language);
         $controls = SingerRules::controls($saved, $language, $four);
+        $policy = WordReadings::active($language,$four,(bool)($context['pashto_admin'] ?? false));
+        if ($policy) $controls = WordReadings::controls($controls,$policy,$four);
         $mix = !$compare && !$offline && (!empty($context['generation_job_id']) || !empty($context['song_preview']))
             ? app(\App\Services\SongControls::class)->profile($language, $four) : null;
         if ($mix !== null) {
@@ -45,13 +47,17 @@ final class SingingPipeline
         }
         $paired = $compare || ($mix === null && $four && !$dari && !empty($context['generation_job_id']));
         $other = $paired ? SingerRules::controls($saved, $language, !$four) : null;
+        $otherPolicy = $paired && !$dari ? WordReadings::active($language,!$four,$compare) : null;
+        if ($otherPolicy) $other = WordReadings::controls($other,$otherPolicy,!$four);
         $safety = PronunciationRules::switches($controls, $language);
         $extra = PronunciationRules::extra($controls, $language);
         $clean = $dari ? ($safety['tatweel'] ? Clean::withoutTatweel($original) : $original) : Clean::apply($tappa['input'] ?? $original, $safety);
         $spoken = $language === 'ps' && (in_array($seconds, [60, 180], true) || ($seconds === 30 && $socialGuide !== null));
         if ($spoken) {
             $controls['rules'] += array_diff_key($extra, ['base' => true]);
-            if ($paired) {
+            if ($paired && ($otherPolicy || $policy)) {
+                $other['rules'] += array_diff_key(PronunciationRules::extra($other,$language),['base'=>true]);
+            } elseif ($paired) {
                 $other['rules'] = $controls['rules'];
             }
         }
@@ -79,6 +85,16 @@ final class SingingPipeline
                 $issues[] = 'Dictionary and Sing it as unavailable: database error '.$error->getCode();
             }
         }
+        $completeReading = $policy && $four && $styleKey === OpenMusic::QAWWALI && !empty($context['open_music']);
+        if ($completeReading) {
+            $typed = $clean;
+            $clean = WordReadings::unmarked($typed);
+        }
+        $legacyEntries = $entries;
+        $legacyChoices = $choices;
+        if ($policy && ($mix['dictionary'] ?? true)) {
+            WordReadings::inputs($clean,$policy,$four,$entries,$choices);
+        }
         $offline?->record('Clean', $original, $clean);
         if ($dari) {
             $controls['dari_meanings'] = $choices;
@@ -91,10 +107,10 @@ final class SingingPipeline
         }
         unset($entry);
         $readings = new LineReadings($tappa['input'] ?? $original, $language, $preview || $offline ? [] : $context,
-            $controls, $dictionary, $entries, $choices);
+            $policy ? $controls+['reading_stage'=>$completeReading ? 2 : 1] : $controls, $dictionary, $entries, $choices);
         if ($paired) {
             $alternate = new LineReadings($tappa['input'] ?? $original, $language, $preview || $offline ? [] : $context,
-                $other, $dictionary, $entries, $choices);
+                $other, $dictionary, $legacyEntries, $legacyChoices);
         }
         $deadline = hrtime(true) + Harakat::BUDGET_NS;
         $providers = !$mark || $offline ? [] : $this->settings->harakatProviders($language, true);
@@ -112,7 +128,7 @@ final class SingingPipeline
                 $pending = implode("\n", $lines);
             }
             $marking = !$mark || trim($pending) === '' ? ['text'=>$clean, 'chunks'=>[], 'completeness'=>null, 'ai_harakat'=>[],
-                'rules_sent'=>[], 'letter_notes_sent'=>[], 'issues'=>[]] : $this->harakat->apply($pending, $context, $entries, $preview, $controls['rules'], $controls['sound_rows'] ?? $controls['sounds'], $language, $providers, ($extra['base']['enabled'] ?? false) ? $extra['base']['text'] : '', $safety, $offline,
+                'rules_sent'=>[], 'letter_notes_sent'=>[], 'issues'=>[]] : $this->harakat->apply($pending, $context, $policy ? $legacyEntries : $entries, $preview, $controls['rules'], $controls['sound_rows'] ?? $controls['sounds'], $language, $providers, ($extra['base']['enabled'] ?? false) ? $extra['base']['text'] : '', $safety, $offline,
                 $enforceMinimum ? $controls['harakat_minimum'] : null, $choices);
         } catch (\Throwable $error) {
             $issues[] = 'Harakat failed: '.class_basename($error);
@@ -135,12 +151,26 @@ final class SingingPipeline
             // A marking response may add marks, never replace words.
             $harakat = $clean;
         }
-        if ($choices) {
+        $legacyMarked = $harakat;
+        if ($policy) {
+            // Cache the AI decision, never the finished singer spelling.
+            $harakat = $readings->finish($harakat);
+        } elseif ($choices) {
             $marking['two_meanings'] = [];
             $harakat = $meanings->apply($harakat, $choices, $marking['two_meanings']);
         }
         try {
-            $withDictionary = ($mix['dictionary'] ?? true) ? $dictionary->apply($harakat, $entries, $clean) : $harakat;
+            if ($policy) {
+                $reasons = $decisions = [];
+                $protection = $clean;
+                $withDictionary = $completeReading
+                    ? WordReadings::completeReading($typed,$harakat,$entries,$choices,$reasons,$decisions,$protection)
+                    : WordReadings::resolve($clean,$harakat,$entries,$choices,$reasons,$decisions);
+                $marking['reading_sources'] = array_count_values($reasons);
+                if ($decisions) $marking['two_meanings'] = $decisions;
+            } else {
+                $withDictionary = ($mix['dictionary'] ?? true) ? $dictionary->apply($harakat, $entries, $clean) : $harakat;
+            }
         } catch (\Throwable $error) {
             $issues[] = 'Dictionary application failed: '.class_basename($error);
             $withDictionary = $harakat;
@@ -155,7 +185,7 @@ final class SingingPipeline
         // Keep the dictionary snapshot in the original spelling. Process
         // final ه before sound swaps so a final ح is never mistaken for silent ه.
         $final = new FinalReadings;
-        $protected = $final->protect($withDictionary, $clean, $dictionary, $entries, pashto: ! $dari, trace: $offline);
+        $protected = $final->protect($withDictionary, $protection ?? $clean, $dictionary, $entries, pashto: ! $dari, trace: $offline, writer: (bool)$policy);
         $letterText = $protected;
         if (! $dari) {
             try {
@@ -165,11 +195,32 @@ final class SingingPipeline
                 $letterText = $mix ? $protected : SingingLetters::apply($protected, $controls['letters']);
             }
             $swapCount += max(0, substr_count($protected, 'ع') - substr_count($letterText, 'ع'));
-            $letterText = $readings->finish($final->restore($letterText));
+            $letterText = $policy ? $final->restore($letterText) : $readings->finish($final->restore($letterText));
             if ($paired) {
+                $otherEntries = $entries;
+                if ($policy || $otherPolicy) {
+                    // Share the original AI response, never the other singer's overrides.
+                    $otherEntries = $legacyEntries;
+                    $log = $sources = [];
+                    if ($otherPolicy) {
+                        WordReadings::inputs($clean,$otherPolicy,!$four,$otherEntries,$legacyChoices);
+                        $otherSafety = PronunciationRules::switches($other,$language);
+                        $legacyMarked = Harakat::withoutDisallowedMarks($legacyMarked,$other['rules'],$otherSafety);
+                        foreach ($otherEntries as &$entry) {
+                            if ($entry['source'] === 'learned') $entry['marked'] = Harakat::withoutDisallowedMarks($entry['marked'],$other['rules'],$otherSafety);
+                        }
+                        unset($entry);
+                        $legacyMarked = WordReadings::resolve($clean,$legacyMarked,$otherEntries,$legacyChoices,$sources,$log);
+                    } else {
+                        $legacyMarked = $meanings->apply($legacyMarked,$legacyChoices,$log);
+                        $legacyMarked = $dictionary->apply($legacyMarked,$otherEntries,$clean);
+                    }
+                    $final = new FinalReadings;
+                    $protected = $final->protect($legacyMarked,$clean,$dictionary,$otherEntries,true,writer:(bool)$otherPolicy);
+                }
                 $alternateText = SingingLetters::spoken($safety['tatweel'] ? Clean::withoutTatweel($protected) : $protected,
-                    $entries, $other['spoken_heh'], $other, null, $alternateCount, $spoken);
-                $alternateText = $alternate->finish($final->restore($alternateText));
+                    $otherEntries, $other['spoken_heh'], $other, null, $alternateCount, $spoken);
+                $alternateText = $otherPolicy ? $final->restore($alternateText) : $alternate->finish($final->restore($alternateText));
             }
             if ($spoken && ! $marking['rules_sent']) {
                 $marking['local_rules'] = array_diff_key($extra, ['base' => true]);
@@ -246,7 +297,7 @@ final class SingingPipeline
         return [
             'original' => $original, 'lyrics' => $lyrics, 'line_readings' => $readings->snapshot + ($alternate->snapshot ?? []),
             ...($paired ? ['alternate_lyrics' => $alternateLyrics, 'alternate_lines' => $alternateText] : []),
-            ...(!empty($context['lab']) || !empty($context['classical']) || !empty($context['open_music']) ? ['sung_lines' => $dari ? $lyrics : $letterText] : []),
+            ...(!empty($context['whole_poem']) || !empty($context['lab']) || !empty($context['classical']) || !empty($context['open_music']) ? ['sung_lines' => $dari ? $lyrics : $letterText] : []),
             ...(isset($social) ? ['social_sections' => $social['sections']] : []),
             'prompt' => $dari ? $this->prompts->buildSongPrompt([
                 'language' => $language, 'lyrics' => $lyrics, 'style' => $style, 'voice' => $voice,

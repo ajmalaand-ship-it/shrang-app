@@ -16,6 +16,7 @@ class PaidSubmissionService
 {
     private function remember(GenerationJob $job, Request $request, array $input): void
     {
+        if (isset($input['song_change'])) return;
         $route = $request->route()?->getName();
         if (! in_array($route, GenerationRetryService::ROUTES, true)) {
             return;
