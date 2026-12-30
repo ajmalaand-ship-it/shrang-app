@@ -25,9 +25,25 @@
         const img = root.querySelector('[data-selected-cover]');
         img.hidden = !state.current;
         if (state.current && img.getAttribute('src') !== state.current.url) img.src = state.current.url;
-        const reelCover = root.querySelector('[data-reel-cover]');
-        if (reelCover && state.current?.url && reelCover.getAttribute('src') !== state.current.url) {
-            reelCover.src = state.current.url;
+        const notice = root.querySelector('.studio-reel-no-cover');
+        if (notice && !notice.hidden) {
+            if (!state.current) {
+                notice.textContent = state.automatic_pending ? notice.dataset.pending : notice.dataset.missing;
+            } else {
+                notice.hidden = true;
+                const panel = notice.closest('[data-change-panel]');
+                for (const sample of panel.querySelectorAll('.studio-reel-tile__cover, .studio-reel-tile__art')) {
+                    sample.removeAttribute('srcset');
+                    sample.src = state.current.url;
+                }
+                const tabs = panel.querySelector('[data-await-cover]');
+                if (tabs) {
+                    for (const radio of panel.querySelectorAll('[data-premium] input')) radio.disabled = false;
+                    tabs.hidden = false;
+                }
+                const upgrade = root.querySelector('[data-reel-upgrade]');
+                if (upgrade) upgrade.dataset.cover = state.current.id;
+            }
         }
         const placeholder = root.querySelector('[data-cover-placeholder]');
         placeholder.hidden = !!state.current;

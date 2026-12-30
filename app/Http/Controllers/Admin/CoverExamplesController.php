@@ -17,10 +17,10 @@ final class CoverExamplesController
     {
         $this->authorize($request);
         $examples = [];
-        foreach (range(0,5) as $index) {
-            $path = storage_path("app/cover-examples/$index.txt");
+        foreach (range(0, 3) as $index) {
+            $path = storage_path("app/cover-examples/restored/$index.txt");
             abort_unless(is_file($path),404);
-            $examples[] = file_get_contents($path);
+            $examples[$index] = file_get_contents($path);
         }
         return response()->view('pages.admin.cover-examples', compact('examples'))
             ->header('Cache-Control','private, no-store')->header('X-Robots-Tag','noindex');
@@ -29,9 +29,9 @@ final class CoverExamplesController
     public function image(Request $request, int $index)
     {
         $this->authorize($request);
-        $path = storage_path("app/cover-examples/$index.png");
+        $path = storage_path("app/cover-examples/restored/$index.png");
         abort_unless(is_file($path),404);
-        return response()->file($path,['Content-Type'=>'image/png','X-Robots-Tag'=>'noindex',
+        return response()->file($path,['Content-Type'=>mime_content_type($path),'X-Robots-Tag'=>'noindex',
             'Cache-Control'=>'private, no-store','X-Content-Type-Options'=>'nosniff'])->setPrivate();
     }
 }

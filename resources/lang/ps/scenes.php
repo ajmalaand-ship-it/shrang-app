@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'youtube_video' => 'د یوټیوب ویډیو',
+    'wide_description' => 'ستاسو د ټولې سندرې پلنه ویډیو، په یوټیوب کې د خپرولو لپاره چمتو ده.',
+    'new_youtube_video' => '۵ نوي انځورونه جوړ کړئ',
     'story_reel' => 'کیسه‌ییز ریل',
     'living_cover' => 'خوځنده پوښ',
     'new_story_reel' => '۳ نوي انځورونه جوړ کړئ',

@@ -320,7 +320,7 @@ def lyric_layer(reel, directory, design, template):
     cues, duration = design["cues"], design["duration"]
     rtl = design["direction"] == "rtl"
     picture = template in ("full_picture", "moving_camera")
-    width = 1080 if picture else 912
+    width = (1920 if design.get("wide") else 1080) if picture else 912
     regions = {"full_picture": (1255, 400), "moving_camera": (1200, 400),
                "vinyl_spin": (950, 284), "now_playing": (1040, 196),
                "cinematic_poster": (860, 380), "bold_words": (380, 852)}

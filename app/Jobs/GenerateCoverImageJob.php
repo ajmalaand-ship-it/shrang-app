@@ -74,13 +74,11 @@ class GenerateCoverImageJob implements ShouldQueue
             'progress_mode' => config('ai.cover.engine', 'gemini31').':'.(config('ai.cover.engine', 'gemini31') === 'gemini31' ? app(\App\Services\AdminSettingsService::class)->coverModel() : 'imagen-4.0-generate-001')]]);
         try {
             $coverParams = $this->params;
-            $look = \App\Services\ArtworkDirection::prepare($genJob,$clip->user);
-            if ($look !== null) $coverParams['art_look'] = $look;
             try {
                 $theme = $gemini->describePoemTheme(
                     (string) ($this->params['lyrics'] ?? ''),
                     (string) ($this->params['language'] ?? 'en'),
-                    $coverParams
+                    $this->params
                 );
                 if ($theme !== '') {
                     $coverParams['visual_theme'] = $theme;
@@ -93,8 +91,8 @@ class GenerateCoverImageJob implements ShouldQueue
             }
             $prompt = $promptService->buildCoverPrompt($coverParams);
             $result = app(\App\Services\PictureCheck::class)->run(
-                $prompt, (string) ($coverParams['visual_direction'] ?? ''),
-                fn (string $text) => $gemini->generateCover([...$coverParams, 'prompt' => $text]),
+                $prompt,
+                fn (string $text) => $gemini->generateCover(array_merge($coverParams, ['prompt' => $text])),
                 static function (array $state) use ($genJob): void {
                     throw_unless(AccountWriteGuard::generationOutput($genJob->id, function () use ($genJob, $state) {
                         $genJob->refresh()->update(['request_metadata' => [...$genJob->request_metadata, 'picture_checks' => ['cover' => $state]]]);
@@ -188,7 +186,7 @@ class GenerateCoverImageJob implements ShouldQueue
                         ],
                     ]);
                     $billing->completeAfterDurableOutput($genJob->id, 'cover_image', $managed ? [] : ['cover_image_key' => $filename]);
-                    if (($genJob->request_metadata['cover_mode'] ?? null) === 'automatic') {
+                    if (($genJob->request_metadata['cover_mode'] ?? null) === 'automatic' && !isset($genJob->request_metadata['studio_change'])) {
                         \Illuminate\Support\Facades\DB::afterCommit(function()use($genJob,$asset){
                             try { app(\App\Services\CoverSelectionService::class)->selectAutomatic($genJob,$asset); }
                             catch(\Throwable $e){Log::warning('Automatic cover selection deferred',['failure_code'=>'cover_selection_deferred','exception'=>$e::class]);}

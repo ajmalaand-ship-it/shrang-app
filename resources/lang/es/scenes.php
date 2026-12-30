@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'youtube_video' => 'Video de YouTube',
+    'wide_description' => 'Un video horizontal de toda tu canción, listo para YouTube.',
+    'new_youtube_video' => 'Crear 5 imágenes nuevas',
     'story_reel' => 'Reel narrativo',
     'living_cover' => 'Portada animada',
     'new_story_reel' => 'Crear 3 imágenes nuevas',

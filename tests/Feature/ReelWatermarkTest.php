@@ -556,6 +556,109 @@ final class ReelWatermarkTest extends TestCase
         app(AdminSettingsService::class)->flush($key);
     }
 
+    public function test_youtube_is_separate_and_retries_only_missing_wide_pictures(): void
+    {
+        $owner = $this->owner();
+        $clip = $this->ready($owner);
+        $style = 'youtube_video';
+        $this->actingAs($owner)->get(route('studio.show',$clip))->assertDontSee($style);
+        $this->get(route('studio.sample',[$clip,$style]))->assertNotFound();
+        $this->post(route('studio.reel',$clip),['template'=>$style,'scene_quote'=>12])->assertSessionHasErrors('reel');
+        $owner->forceFill(['role'=>'admin'])->save();
+        $this->actingAs($owner)->get(route('studio.sample',[$clip,$style]))->assertOk();
+        $this->get(route('studio.show',$clip))->assertSee(__('scenes.wide_description'));
+        $disk = Storage::disk('media_private');
+        $key = $clip->mediaAssets()->whereType('cover_image')->value('storage_key');
+        $disk->put($key,file_get_contents(public_path('images/nc-still.png')));
+        $job = $this->submit($owner,$clip,['template'=>$style,'scene_quote'=>12]);
+        $worker = Bus::dispatched(GenerateReelJob::class)->last();
+        self::assertSame('wide-reels',$worker->queue);
+        self::assertSame('wide',$worker->connection);
+        self::assertGreaterThan($worker->timeout,config('queue.connections.wide.retry_after'));
+        $input = $job->retry_request['input'];
+        $dir = \App\Services\Reels\ReelScenes::directory($clip).'/'.$job->id;
+        $image = (new \Symfony\Component\Process\Process(['/usr/bin/magick','-size','640x360','xc:blue','png:-']))->mustRun()->getOutput();
+        $files = [];
+        foreach ([0,1,3,4] as $i) {
+            $disk->put("$dir/$i",$image);
+            $files[$i] = strlen($image);
+        }
+        $job->update(['request_metadata'=>[...$job->request_metadata,'scene_cover'=>$input['scene_cover'],
+            'scene_audio'=>$input['scene_audio'],'scene_files'=>$files,'scene_descriptions'=>encrypt(['one','two','three','four','five']),
+            'scene_focus'=>[50,50]]]);
+        app(\App\Services\GenerationTerminalService::class)->fail($job->id,'render_failed');
+        $this->post(route('progress.retry',$job))->assertSessionHasNoErrors();
+        $next = GenerationJob::whereStatus('pending')->whereJobClass(GenerateReelJob::class)->sole();
+        $next = \App\Services\AccountWriteGuard::startGeneration($next->id);
+        $reply = fn($part)=>['candidates'=>[['finishReason'=>'STOP','content'=>['parts'=>[$part]]]]];
+        config(['ai.gemini.api_key'=>'fake']);
+        Http::fake(['*'=>Http::sequence()->push($reply(['inlineData'=>['data'=>base64_encode($image)]]))
+            ->push($reply(['text'=>'{"result":"good"}']))]);
+        $result = \App\Services\Reels\ReelScenes::prepare($next,$clip,$style,$disk->path($key),$next->retry_request['input'],[],dirname($disk->path($key)),300);
+        Http::assertSentCount(2);
+        self::assertSame([0.0,60.0,120.0,180.0,240.0],$result['starts']);
+        self::assertCount(5,$next->refresh()->request_metadata['scene_files']);
+        app(\App\Services\GenerationTerminalService::class)->fail($next->id,'render_failed');
+        $this->post(route('progress.retry',$next))->assertSessionHasNoErrors();
+        self::assertSame(0,(int)GenerationJob::whereStatus('pending')->whereJobClass(GenerateReelJob::class)->sole()->credits_reserved);
+        self::assertSame(100,(int)$owner->fresh()->credit_balance);
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('wideCases')]
+    public function test_youtube_picture_fallback_and_whole_song(bool $allBad): void
+    {
+        $owner = $this->owner();
+        $owner->forceFill(['role'=>'admin'])->save();
+        $clip = $this->ready($owner);
+        $clip->update(['lyrics_input'=>"Lake\nForest\nRiver\nSun\nClouds",'ai_metadata'=>['open_order_known'=>false]]);
+        $disk = Storage::disk('media_private');
+        $asset = $clip->mediaAssets()->whereType('song_audio')->sole();
+        $asset->update(['duration_seconds'=>30]);
+        $disk->put($clip->mediaAssets()->whereType('cover_image')->value('storage_key'),file_get_contents(public_path('images/nc-still.png')));
+        (new \Symfony\Component\Process\Process(['/usr/bin/ffmpeg','-v','error','-y','-f','lavfi','-i','anoisesrc=d=30:a=0.01',$disk->path($asset->storage_key)]))->mustRun();
+        $reply = fn($part)=>['candidates'=>[['finishReason'=>'STOP','content'=>['parts'=>[$part]]]]];
+        $sequence = Http::sequence()->push($reply(['text'=>'{"x":42,"y":31,"scenes":["one","two","three","four","five"]}']));
+        foreach (['red','blue','green','purple','yellow'] as $i=>$color) {
+            $image = (new \Symfony\Component\Process\Process(['/usr/bin/magick','-size','640x360','xc:'.$color,'png:-']))->mustRun()->getOutput();
+            foreach ($allBad ? ['extra','hands'] : ($i===2 ? ['extra','good'] : ['good']) as $result) {
+                $sequence->push($reply(['inlineData'=>['data'=>base64_encode($image)]]))->push($reply(['text'=>json_encode(compact('result'))]));
+            }
+        }
+        config(['ai.gemini.api_key'=>'synthetic','ai.gemini.base_url'=>'https://gemini.test']);
+        Http::fake(fn($request)=>($request['contents'][0]['parts'][1]['inlineData']['mimeType'] ?? '')==='audio/wav'
+            ? Http::response([],503) : $sequence($request));
+        $job=$this->submit($owner,$clip,['template'=>'youtube_video','scene_quote'=>12]);
+        self::assertSame(100,(int)$owner->fresh()->credit_balance);
+        $this->get(route('progress.show',$job))->assertOk()->assertSee('0:30');
+        Bus::dispatched(GenerateReelJob::class)->last()->handle(app(\App\Services\GenerationBillingService::class));
+        self::assertSame('done',$job->refresh()->status,$job->request_metadata['scene_failure'] ?? '');
+        self::assertTrue($sequence->isEmpty());
+        self::assertCount(5,$job->request_metadata['scene_files']);
+        self::assertCount($allBad ? 5 : 0,$job->request_metadata['scene_picture_errors'] ?? []);
+        Http::assertSent(fn($r)=>($r['generationConfig']['imageConfig']['aspectRatio']??'')==='16:9'
+            && isset($r['contents'][0]['parts'][0]['inlineData']) && str_contains($r['contents'][0]['parts'][1]['text'],'exact cover scene'));
+        Http::assertSent(fn($r)=>str_contains($r['contents'][0]['parts'][1]['text']??'','No people'));
+        $video = $clip->mediaAssets()->finishedReels()->sole();
+        self::assertSame('youtube_video',$video->metadata['template']);
+        self::assertGreaterThanOrEqual(30,$video->duration_seconds);
+        $tracks = new \Symfony\Component\Process\Process(['/usr/bin/ffprobe','-v','error','-show_entries',
+            'stream=duration','-of','csv=p=0',Storage::disk($video->storage_disk)->path($video->storage_key)]);
+        $durations = explode("\n",trim($tracks->mustRun()->getOutput()));
+        self::assertCount(2,$durations);
+        foreach ($durations as $duration) {
+            self::assertGreaterThanOrEqual(30,(float)$duration);
+        }
+        self::assertSame(88,(int)$owner->fresh()->credit_balance);
+        self::assertStringEndsWith('#watch-'.$video->id,app(\App\Services\GenerationProgressService::class)->payload($job)['result_url']);
+        $this->get(route('studio.show',$clip))->assertSee('data-wide-watch',false);
+    }
+
+    public static function wideCases(): iterable
+    {
+        yield 'one bad' => [false];
+        yield 'all bad' => [true];
+    }
+
     public function test_scene_access_price_and_double_tap(): void
     {
         $member = $this->owner();
@@ -610,6 +713,57 @@ final class ReelWatermarkTest extends TestCase
         $disk->assertMissing($key);
         Http::assertNothingSent();
     }
+    public function test_all_enabled_reels_for_short_and_unconfirmed_songs(): void
+    {
+        $owner = $this->owner();
+        $owner->forceFill(['role'=>'admin'])->save();
+        $clip = $this->ready($owner);
+        $audio = $clip->mediaAssets()->where('type','song_audio')->sole();
+        foreach (array_keys(ReelTemplates::LYRICS) as $template) $this->enableTemplate($template);
+        $all = ReelTemplates::PICTURE + ReelTemplates::LYRICS + ReelTemplates::PHOTO + \App\Services\Reels\ReelScenes::PRICES;
+        foreach (\App\Services\LanguageService::GENERATION as $lang) {
+            $clip->language = $lang;
+            foreach ([true,false] as $known) {
+                $clip->ai_metadata = ['open_order_known'=>$known];
+                self::assertEqualsCanonicalizing(array_keys($all),array_keys(ReelTemplates::available($clip,$audio,app(AdminSettingsService::class),$owner)));
+            }
+            foreach ([30,60,180,240,300] as $duration) {
+                foreach ([1,2,3] as $n) {
+                    $cues = array_fill(0,$n,['words'=>[['text'=>'Moon']]]);
+                    $parts = \App\Services\Reels\ReelScenes::split($cues,$duration);
+                    self::assertEquals([0,$duration/4,$duration/2,$duration*3/4],array_column($parts,'start'));
+                    self::assertSame(array_fill(0,4,['Moon']),array_column($parts,'lines'));
+                }
+            }
+        }
+        Http::assertNothingSent();
+    }
+
+    public function test_failed_listening_stops_before_scenes_and_releases_credits(): void
+    {
+        $owner = $this->owner();
+        $owner->forceFill(['role'=>'admin'])->save();
+        $clip = $this->ready($owner);
+        $clip->update(['ai_metadata'=>['open_order_known'=>false]]);
+        $audio = $clip->mediaAssets()->where('type','song_audio')->sole();
+        $cover = $clip->mediaAssets()->where('type','cover_image')->sole();
+        $disk = Storage::disk('media_private');
+        $disk->put($cover->storage_key, file_get_contents(public_path('images/nc-still.png')));
+        (new \Symfony\Component\Process\Process(['/usr/bin/ffmpeg','-v','error','-y','-f','lavfi','-i','sine=d=5',$disk->path($audio->storage_key)]))->mustRun();
+        config(['ai.gemini.api_key'=>'synthetic','ai.gemini.base_url'=>'https://gemini.test']);
+        Http::fake(['gemini.test/*'=>Http::response([],503)]);
+        $job = $this->submit($owner,$clip,['template'=>'story_reel','scene_quote'=>8]);
+        Bus::dispatched(GenerateReelJob::class)->last()->handle(app(\App\Services\GenerationBillingService::class));
+        self::assertSame('failed',$job->refresh()->status);
+        self::assertSame('alignment_failed',$job->error_message);
+        $state = app(\App\Services\GenerationProgressService::class)->payload($job);
+        self::assertSame(__('ui.errors.error_alignment_failed'),$state['failure_presentation']['message']);
+        self::assertSame(100,app(\App\Services\CreditService::class)->spendableBalance($owner->fresh()));
+        self::assertSame(0,$clip->mediaAssets()->finishedReels()->count());
+        $this->get(route('studio.show',$clip))->assertOk()->assertSeeText(__('ui.errors.error_alignment_failed'));
+        Http::assertSentCount(1);
+    }
+
 
     public function test_scene_timing_follows_sung_order(): void
     {
@@ -617,6 +771,135 @@ final class ReelWatermarkTest extends TestCase
         $parts = \App\Services\Reels\ReelScenes::split($cues);
         self::assertEquals([0, 9, 15, 21], array_column($parts, 'start'));
         self::assertEquals(range(1, 9), array_merge(...array_column($parts, 'lines')));
+    }
+
+    public static function pictures(): iterable
+    {
+        yield 'all good'=>[['good','good','good'],[]];
+        yield 'replacement'=>[['good','extra','good','good'],[]];
+        yield 'bad twice'=>[['good','legs','hands','good'],[1]];
+        yield 'all bad'=>[array_fill(0,6,'extra'),[0,1,2]];
+        yield 'missing data'=>[['missing','missing','good','good'],[0]];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('pictures')]
+    public function test_story_picture_fallback(array $results,array $fallback): void
+    {
+        $owner = $this->owner();
+        $owner->forceFill(['role'=>'admin'])->save();
+        $clip = $this->ready($owner);
+        $clip->update(['lyrics_input'=>"Lake\nForest\nRiver\nSun"]);
+        $clip->mediaAssets()->where('type','song_audio')->update(['duration_seconds'=>266]);
+        $disk = Storage::disk('media_private');
+        $key = $clip->mediaAssets()->where('type','cover_image')->value('storage_key');
+        $disk->put($key,file_get_contents(public_path('images/nc-still.png')));
+        $cover = $disk->path($key);
+        $job = $this->submit($owner,$clip,['template'=>'story_reel','scene_quote'=>8]);
+        $this->get(route('progress.show',$job))->assertOk()->assertSee('4:26')->assertDontSee('4.43333');
+        $job = \App\Services\AccountWriteGuard::startGeneration($job->id);
+        $image = (new \Symfony\Component\Process\Process(['/usr/bin/magick','-size','360x640','xc:blue','png:-']))->mustRun()->getOutput();
+        $reply = fn($part)=>['candidates'=>[['finishReason'=>'STOP','content'=>['parts'=>[$part]]]]];
+        $sequence = Http::sequence()->push($reply(['text'=>'{"x":42,"y":31,"scenes":["one","two","three"]}']));
+        foreach ($results as $result) {
+            if ($result==='missing') {
+                $sequence->push([],503);
+                continue;
+            }
+            $sequence->push($reply(['inlineData'=>['data'=>base64_encode($image)]]));
+            $sequence->push($reply(['text'=>json_encode(compact('result'))]));
+        }
+        config(['ai.gemini.api_key'=>'fake']);
+        Http::fake(['*'=>$sequence]);
+        $input = $job->retry_request['input'];
+        $cues = array_map(fn($n)=>['start'=>$n,'end'=>$n+1,'words'=>[['text'=>'lake']]],range(0,3));
+        $visuals = \App\Services\Reels\ReelScenes::prepare($job,$clip,'story_reel',$cover,$input,$cues,dirname($cover));
+        self::assertCount(3,$visuals['files']);
+        foreach ($visuals['files'] as $i=>$path) {
+            self::assertSame(in_array($i,$fallback),$path===$cover);
+            if ($path!==$cover) self::assertSame($image,file_get_contents($path));
+        }
+        self::assertTrue($sequence->isEmpty());
+        if (count($results)>3) Http::assertSent(fn($r)=>str_contains($r['contents'][0]['parts'][1]['text']??'','No people'));
+        if ($fallback) {
+            $reason = $job->refresh()->request_metadata['scene_failure'];
+            self::assertNotEmpty($reason);
+            $this->get(route('admin.jobs.index'))->assertOk()->assertSee($reason)->assertDontSee('unexpected_error');
+        }
+        self::assertCount(3,$job->refresh()->request_metadata['scene_files']);
+        self::assertSame(100,(int)$owner->fresh()->credit_balance);
+        \App\Services\Reels\ReelScenes::publish($job,$clip,$input,$visuals['files']);
+        $disk->put('ready.mp4','simulated');
+        $clip->mediaAssets()->create(['user_id'=>$owner->id,'generation_job_id'=>$job->id,
+            'type'=>'reel_video','storage_disk'=>'media_private','storage_key'=>'ready.mp4',
+            'file_size_bytes'=>9,'is_temp'=>false,'lifecycle_status'=>'ready']);
+        $billing = app(\App\Services\GenerationBillingService::class);
+        foreach ([1,2] as $_) $billing->completeAfterDurableOutput($job->id,'reel_video');
+        self::assertSame(92,(int)$owner->fresh()->credit_balance);
+    }
+
+    public static function retryParts(): iterable
+    {
+        yield 'one picture missing'=>[[0,2,3],8];
+        yield 'pictures missing'=>[[3],8];
+        yield 'all pictures refused'=>[[3],8,true];
+        yield 'only clip missing'=>[[0,1,2],15];
+        yield 'everything saved'=>[[0,1,2,3],0];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('retryParts')]
+    public function test_music_video_retry_parts(array $saved,int $cost,bool $reject=false): void
+    {
+        $owner = $this->owner();
+        $owner->forceFill(['role'=>'admin'])->save();
+        $clip = $this->ready($owner);
+        $clip->update(['lyrics_input'=>"Lake\nForest\nRiver\nSun"]);
+        $disk = Storage::disk('media_private');
+        $key = $clip->mediaAssets()->where('type','cover_image')->value('storage_key');
+        $disk->put($key,file_get_contents(public_path('images/nc-still.png')));
+        $cover = $disk->path($key);
+        $first = $this->submit($owner,$clip,['template'=>'music_video','scene_quote'=>20]);
+        $input = $first->retry_request['input'];
+        $folder = \App\Services\Reels\ReelScenes::directory($clip).'/'.$first->id;
+        $files = [];
+        foreach ($saved as $slot) {
+            $disk->put("$folder/$slot","fixture$slot");
+            $files[$slot] = 8;
+        }
+        $first->update(['request_metadata'=>[...$first->request_metadata,'scene_cover'=>$input['scene_cover'],
+            'scene_audio'=>$input['scene_audio'],'scene_files'=>$files,'scene_descriptions'=>encrypt(['one','two','three']),
+            'scene_focus'=>[45,55],'loop_focus'=>[45,55]]]);
+        app(\App\Services\GenerationTerminalService::class)->fail($first->id,'render_failed');
+        self::assertSame(100,app(\App\Services\CreditService::class)->spendableBalance($owner->fresh()));
+        $response = $this->post(route('progress.retry',$first))->assertSessionHasNoErrors()->assertRedirect();
+        $job = GenerationJob::findOrFail(basename($response->headers->get('Location')));
+        self::assertSame($cost,(int)$job->credits_reserved);
+        self::assertSame($first->id,$job->retry_request['input']['scene_resume']);
+        if ($cost===15) return;
+        $job = \App\Services\AccountWriteGuard::startGeneration($job->id);
+        $image = (new \Symfony\Component\Process\Process(['/usr/bin/magick','-size','360x640','xc:blue','png:-']))->mustRun()->getOutput();
+        $reply = fn($part)=>['candidates'=>[['finishReason'=>'STOP','content'=>['parts'=>[$part]]]]];
+        $sequence = Http::sequence();
+        foreach (array_diff([0,1,2],$saved) as $missing) {
+            if ($reject) {
+                $sequence->push([],503)->push([],503);
+                continue;
+            }
+            $sequence->push($reply(['inlineData'=>['data'=>base64_encode($image)]]));
+            $sequence->push($reply(['text'=>'{"result":"good"}']));
+        }
+        config(['ai.gemini.api_key'=>'fake']);
+        Http::fake(['*'=>$sequence]);
+        $cues = array_map(fn($n)=>['start'=>$n,'end'=>$n+1,'words'=>[['text'=>'lake']]],range(0,3));
+        $input = $job->retry_request['input'];
+        $visuals = \App\Services\Reels\ReelScenes::prepare($job,$clip,'music_video',$cover,$input,$cues,dirname($cover));
+        self::assertCount(4,$visuals['files']);
+        foreach ($visuals['files'] as $i=>$path) {
+            self::assertSame(in_array($i,$saved)?"fixture$i":($reject ? file_get_contents($cover) : $image),file_get_contents($path));
+        }
+        Http::assertSentCount(2*(4-count($saved)));
+        self::assertSame(100,(int)$owner->fresh()->credit_balance);
+        self::assertCount(4,$job->refresh()->request_metadata['scene_files']);
+        self::assertArrayNotHasKey('scene_error',$job->request_metadata);
     }
 
     public function test_scene_worker_renders_once_reuses_and_releases_on_unclear_response(): void
@@ -665,7 +948,7 @@ final class ReelWatermarkTest extends TestCase
                 Storage::disk($file->storage_disk)->assertExists($file->storage_key);
             }
             Http::assertSentCount($index === 2 ? 8 : 7);
-            Http::assertSent(fn ($request)=>str_contains($request['contents'][0]['parts'][1]['text'] ?? '', '20–35')
+            Http::assertSent(fn ($request)=>str_contains($request['contents'][0]['parts'][1]['text'] ?? '', 'Keep the reference identity')
                 && str_contains($request['contents'][0]['parts'][1]['text'] ?? '', 'Moment:'));
         }
     }
@@ -743,7 +1026,7 @@ final class ReelWatermarkTest extends TestCase
         self::assertSame(['legs'], $job->request_metadata['picture_checks']['start']['faults']);
         self::assertSame($initial, $disk->get($cover->storage_key));
         self::assertSame($replacement, file_get_contents(dirname($path).'/start'));
-        Http::assertSent(fn ($request)=>str_contains($request['input'][2]['text'] ?? '', 'Preserve the existing people'));
+        Http::assertSent(fn ($request)=>str_contains($request['input'][2]['text'] ?? '', 'Seamless forward loop'));
         self::assertSame('clouds', $job->request_metadata['loop_motion']);
         Http::assertSent(fn ($request) => isset($request['input']) && $request['input'][0] === $request['input'][1]
             && $request['response_format'] === ['type' => 'video', 'duration' => '5s', 'aspect_ratio' => '9:16', 'resolution' => '720p']
@@ -905,6 +1188,55 @@ final class ReelWatermarkTest extends TestCase
         $this->get('/dashboard?tab=reels')->assertOk()->assertSee(__('workspace.empty'))->assertDontSee($file->delivery_url);
         $this->get(route('studio.show',$other))->assertOk()->assertSee('data-compact',false)->assertDontSee('data-tier=',false);
         $this->get(route('studio.sample',[$other,'living_cover']))->assertNotFound();
+        Http::assertNothingSent();
+    }
+
+    public function test_late_cover_keeps_reel_pending_until_selection_failure_or_timeout(): void
+    {
+        foreach (['user', 'admin'] as $role) {
+            $owner = $this->owner();
+            $owner->forceFill(['role' => $role])->save();
+            $clip = $this->ready($owner);
+            $clip->update(['lyrics_input' => "1\n2\n3\n4"]);
+            $art = $clip->mediaAssets()->where('type', 'cover_image')->sole();
+            $art->update(['is_primary' => false]);
+            $audio = $clip->generationJobs()->create(['user_id' => $owner->id, 'status' => 'done',
+                'job_class' => \App\Jobs\GenerateSongJob::class, 'completed_at' => now(), 'ai_provider' => 'gemini',
+                'request_metadata' => ['auto_cover_included' => true]]);
+            $clip->mediaAssets()->where('type', 'song_audio')->update(['generation_job_id' => $audio->id]);
+            $cover = $clip->generationJobs()->create(['user_id' => $owner->id, 'status' => 'running',
+                'job_class' => \App\Jobs\GenerateCoverImageJob::class, 'ai_provider' => 'gemini',
+                'parent_generation_job_id' => $audio->id, 'request_metadata' => ['cover_mode' => 'automatic']]);
+            $page = $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()
+                ->assertSee('Your cover is being painted')->assertDontSee('No daily reel limit');
+            if ($role === 'admin') {
+                $page->assertSee('data-await-cover hidden', false);
+                foreach (['story_reel', 'living_cover', 'music_video'] as $style) {
+                    $page->assertSee('data-reel-template="'.$style.'"', false);
+                }
+            } else {
+                $page->assertDontSee('data-tier="premium"', false);
+            }
+
+            $record = $this->submit($owner, $clip, ['template' => 'photo_card']);
+            $job = Bus::dispatched(GenerateReelJob::class)->last()->withFakeQueueInteractions();
+            $job->handle(app(\App\Services\GenerationBillingService::class));
+            $job->assertReleased(5);
+            $this->assertSame('pending', $record->fresh()->status);
+            $resolve = fn () => (new \ReflectionMethod($job, 'resolveCover'))->invoke($job);
+            $this->travel(61)->seconds();
+            $this->assertTrue($resolve());
+            $this->travelBack();
+            $cover->update(['status' => 'failed']);
+            $this->assertTrue($resolve());
+            $path = new \ReflectionProperty($job, 'arrivedCover');
+            $this->assertNull($path->getValue($job));
+            $cover->update(['status' => 'done', 'completed_at' => now()]);
+            $this->assertFalse($resolve());
+            $art->update(['is_primary' => true]);
+            $this->assertTrue($resolve());
+            $this->assertSame(Storage::disk($art->storage_disk)->path($art->storage_key), $path->getValue($job));
+        }
         Http::assertNothingSent();
     }
 

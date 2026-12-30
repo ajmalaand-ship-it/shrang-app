@@ -1,0 +1,24 @@
+[Unit]
+Description=Shrang landscape reel worker
+After=network.target redis.service
+
+[Service]
+Type=simple
+User=shrang
+Group=shrang
+WorkingDirectory=/home/shrang/laravel-app
+ExecStart=/opt/cpanel/ea-php83/root/usr/bin/php artisan queue:work wide --queue=wide-reels --tries=1 --timeout=1200 --sleep=3 --max-jobs=20 --max-time=3600
+Restart=always
+RestartSec=3
+Nice=12
+CPUWeight=10
+CPUQuota=450%
+IOWeight=10
+MemoryMax=2G
+Environment=MAGICK_THREAD_LIMIT=2
+TimeoutStopSec=1250
+KillMode=mixed
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

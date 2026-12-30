@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'youtube_video' => 'YouTube-Video',
+    'wide_description' => 'Dein ganzer Song im Querformat, bereit für YouTube.',
+    'new_youtube_video' => '5 neue Bilder erstellen',
     'story_reel' => 'Story-Reel',
     'living_cover' => 'Animiertes Cover',
     'new_story_reel' => '3 neue Bilder erstellen',

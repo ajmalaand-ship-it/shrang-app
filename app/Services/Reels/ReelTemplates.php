@@ -27,7 +27,7 @@ final class ReelTemplates
 
     public static function hasLyrics(Clip $clip, MediaAsset $audio): bool
     {
-        return $audio->type === 'song_audio' && LyricTiming::lines(ClipLyricTiming::lyrics($clip)) !== [];
+        return $audio->type === 'song_audio' && ClipLyricTiming::reelLines($clip) !== [];
     }
 
     public static function supportsWithoutLyrics(string $template): bool

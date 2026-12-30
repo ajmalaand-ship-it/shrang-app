@@ -136,14 +136,15 @@ def caption(r, art, design, words, current):
     offset = 0
     for line, h in zip(lines, heights):
         active = current - offset if current is not None and offset <= current < offset + len(line) else None
-        shape(r, art, line, size, family, rtl, active, draw=(540, top + h / 2, WHITE))
+        shape(r, art, line, size, family, rtl, active, draw=(960 if design.get("wide") else 540, top + h / 2, WHITE))
         if not single:
             offset += len(line)
         top += h + 22
 
 
 def opening(r, directory, design):
-    art = r.Art(1080, 400)
+    center = 960 if design.get("wide") else 540
+    art = r.Art(center*2, 400)
     family = design.get("site", {}).get("font") or font(design["language"])
     family = family.replace("Vazirmatn, sans-serif", "Vazirmatn, Scheherazade New, sans-serif")
     title = design.get("title", "")
@@ -159,10 +160,10 @@ def opening(r, directory, design):
     if runs:
         band(r, art, 200, height, max(design.get("contrast", 0), .22 if design["template"] == "full_picture" else .6))
     for text, size, h, rtl, main in runs:
-        shape(r, art, [text], size, family, rtl, weight=900 if main else 500, draw=(540, top + h / 2, WHITE if main else rgba("F3E7DA")))
+        shape(r, art, [text], size, family, rtl, weight=900 if main else 500, draw=(center, top + h / 2, WHITE if main else rgba("F3E7DA")))
         top += h + 12
         if main:
-            art.box(470, top + 5, 140, 4, 2, ORANGE)
+            art.box(center-70, top + 5, 140, 4, 2, ORANGE)
             top += 32
     art.png(directory / "intro.png")
 
@@ -362,9 +363,12 @@ def scene_background(r, directory, cover, visuals, duration):
         move = moving_filter(0, int(duration*30)+3, focus_video, True)
         return ["-i", files[0]], (loop_source(8, anchored) +
             f",{move},scale=1080:1920,setsar=1,format=yuv420p[moving];")
-    music = len(files) == 4
+    wide = visuals.get("wide")
+    if wide:
+        cover, *files = files
+    music = not wide and len(files) == 4
     shots = (music_shots(starts, duration, visuals.get("choruses", [])) if music
-             else story_shots(starts, duration))
+             else list(zip(starts, range(len(starts)))) if wide else story_shots(starts, duration))
     # Remove consecutive duplicates even when stored under separate asset paths.
     from hashlib import sha256
     fingerprints = [sha256(Path(f).read_bytes()).digest() for f in [cover, *files]]
@@ -374,15 +378,21 @@ def scene_background(r, directory, cover, visuals, duration):
     fades = [0] + [min(.75, (b-a)*.5, (c-b)*.5)
                    for a, b, c in zip(cuts, cuts[1:], cuts[2:])] + [0]
     inputs, graph, centers = [], [], []
-    for j, path in enumerate([cover, *files[:3]]):
+    for j, path in enumerate([cover, *(files if wide else files[:3])]):
         focus = (visuals.get("focus") if not j else None) or [50, 50]
-        art, center = illustration(r, directory, path, j, focus)
+        if wide:
+            art, center = path, (.5, .5)
+        else:
+            art, center = illustration(r, directory, path, j, focus)
         centers.append(center)
         inputs += ["-i", art]
         labels = [f"[s{i}]" for i, (_, src) in enumerate(shots) if src == j]
         if not labels:
             continue
-        graph.append(f"[{8+j}:v]scale=810:1440,format=yuv444p,split={len(labels)}" + "".join(labels))
+        if wide:
+            graph.append(f"[{4+j}:v]scale=1920:1080:force_original_aspect_ratio=increase:out_range=tv,crop=1920:1080,format=yuv444p" + labels[0])
+        else:
+            graph.append(f"[{8+j}:v]scale=810:1440,format=yuv444p,split={len(labels)}" + "".join(labels))
     if music:
         inputs += ["-i", files[3]]
         labels = [f"[s{i}]" for i, (_, src) in enumerate(shots) if src == 4]
@@ -391,19 +401,22 @@ def scene_background(r, directory, cover, visuals, duration):
                      + f"split={len(labels)}" + "".join(labels))
     for i, (start, src) in enumerate(shots):
         length = cuts[i+1]-start + (fades[i]+fades[i+1])/2
-        move = (moving_filter(i, int(length*30)+3, focus_video, True) if src == 4
+        move = (moving_filter(i, int(length*30)+3, focus_video, True) if music and src == 4
                 else camera_move(i, int(length*30)+3, centers[src]))
         graph.append(f"[s{i}]{move}[p{i}]")
     graph.append("[p0]null[m0]")
     for i in range(1, len(shots)):
         graph.append(f"[m{i-1}][p{i}]xfade=transition=fade:duration={fades[i]:.5f}:"
                      f"offset={cuts[i]-fades[i]/2:.5f}[m{i}]")
-    graph.append(f"[m{len(shots)-1}]scale=1080:1920,setsar=1,format=yuv420p[moving]")
+    size = "1920:1080" if wide else "1080:1920"
+    graph.append(f"[m{len(shots)-1}]scale={size},setsar=1,format=yuv420p[moving]")
     return inputs, ";".join(graph) + ";"
 
 
 def render_picture(r, directory, cover, audio, output, design):
     duration = float(design["duration"])
+    if design.get("wide"):
+        return render_wide(r, directory, cover, audio, output, design)
     square = design["template"] == "full_picture"
     plates(r, directory, cover, square)
     # Sample the text strip once across the whole pan, never vary it frame by frame.
@@ -465,3 +478,34 @@ def render_picture(r, directory, cover, audio, output, design):
               "-map", "[v]", "-map", "1:a:0", *audio_filter, "-t", str(duration),
               "-c:v", "libx264", "-threads", "4", *encode,
               "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", output)
+
+
+def render_wide(r, directory, cover, audio, output, design):
+    duration = design["duration"]
+    visuals = design["visuals"]
+    design["contrast"] = .68
+    badge(r, directory, design["watermark"], design.get("site"))
+    opening(r, directory, design)
+    words, _ = lyric_layer(r, directory, design, design["template"])
+    # If no painting survived, frame the entire cover on a landscape canvas.
+    if not visuals["files"]:
+        canvas = directory / "cover-frame.jpg"
+        r.command("/usr/bin/magick", "-size", "1920x1080", "radial-gradient:#85432a-#120d14",
+                  "(", cover, "-auto-orient", "-resize", "1520x840", "-bordercolor", "#eaa968",
+                  "-border", "3", ")", "-gravity", "center", "-composite", str(canvas))
+        visuals.update(files=[str(canvas)], starts=[0])
+    inputs, graph = scene_background(r, directory, cover, visuals, duration)
+    graph += ("[1:v]scale=648:-2[logo];[moving][logo]overlay=15:26[branded];"
+              "[2:v]loop=-1:1:0,settb=1/30,setpts=N,format=rgba,fade=in:st=0:d=0.4:alpha=1,"
+              "fade=out:st=3.4:d=0.6:alpha=1,trim=duration=4[intro];"
+              "[branded][intro]overlay=0:204:eof_action=pass[base];"
+              "[base][3:v]overlay=0:586:eof_action=pass,format=yuv420p[reel-main]")
+    ending = design["ending"]
+    graph += ending["video"].replace("movie=end-card.png,", "movie=end-card.png,scale=608:1080,pad=1920:1080:(ow-iw)/2:0:color=0x130D0B,")
+    r.command(r.FFMPEG, "-hide_banner", "-v", "error", "-nostdin", "-y", "-filter_complex_threads", "3",
+              "-i", audio, "-i", str(directory / "badge.png"), "-i", str(directory / "intro.png"),
+              "-f", "concat", "-safe", "0", "-i", str(words), *inputs, "-filter_complex", graph,
+              "-map", "[v]", "-map", "0:a:0", "-af", ending["audio"], "-t", str(duration),
+              "-c:v", "libx264", "-threads", "4", "-preset", "veryfast", "-profile:v", "high",
+              "-color_range", "tv", "-crf", "18", "-maxrate", "10M", "-bufsize", "20M", "-r", "30", "-pix_fmt", "yuv420p",
+              "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k", "-movflags", "+faststart", output)

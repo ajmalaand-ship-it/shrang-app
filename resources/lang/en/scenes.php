@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'youtube_video' => 'YouTube video',
+    'wide_description' => 'A wide video of your whole song, ready for YouTube.',
+    'new_youtube_video' => 'Make 5 new pictures',
     'story_reel' => 'Story reel',
     'living_cover' => 'Living cover',
     'new_story_reel' => 'Make 3 new pictures',

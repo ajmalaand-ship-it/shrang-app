@@ -25,6 +25,80 @@ use Tests\TestCase;
 final class LyricWaveTest extends TestCase
 {
     use BuildsIsolatedMediaSchema;
+
+    public function test_reel_occurrences_preserve_each_written_variant(): void
+    {
+        config(['app.key'=>'base64:'.base64_encode(str_repeat('x',32))]);
+        foreach (["دَ ګل، رنګ\nد ګل رنګ!", "Mi canción!\nMi canción?", "星。\n星！", "किताब।\nकिताब!"] as $pair) {
+            [$first, $last] = explode("\n", $pair);
+            $cues = LyricTiming::merge(LyricTiming::lines($pair), [
+                ['line_id'=>1,'start'=>1,'end'=>2], ['line_id'=>2,'start'=>3,'end'=>4],
+            ], [], 30);
+            self::assertSame($cues, LyricWaveRenderer::displayText(compact('cues'))['cues']);
+            $source = "$first\nMoon\n$last";
+            $plan = "$last\nMoon\n$first".str_repeat("\n$first", 80);
+            $expected = $source.str_repeat("\n$last", 80);
+            self::assertSame($expected, \App\Services\Pashto\OpenMusic::captions($source, $source, encrypt(['plan'=>$plan])));
+            self::assertNull(\App\Services\Pashto\OpenMusic::captions($source, $source, encrypt(['plan'=>$pair])));
+        }
+        self::assertNull(\App\Services\Pashto\OpenMusic::captions("one\ntwo", "same\nsame", encrypt(['plan'=>"same\nsame"])));
+    }
+
+    public function test_reel_listens_once_for_unknown_order_and_keeps_only_heard_occurrences(): void
+    {
+        $this->rebuildIsolatedMediaSchema();
+        foreach (['2026_05_24_134033_create_ai_usage_logs_table','2026_11_29_210000_add_lyrics_usage_capability_and_model','2026_11_30_020000_add_lyrics_attempt_metadata'] as $name) {
+            (require database_path("migrations/$name.php"))->up();
+        }
+        Http::preventStrayRequests();
+        config(['ai.gemini.api_key'=>'synthetic', 'ai.gemini.base_url'=>'https://gemini.test']);
+        $segments = array_map(fn ($i) => ['line_id'=>$i%2 ? 3 : 1, 'start'=>$i*.5, 'end'=>$i*.5+.4], range(0, 49));
+        Http::fake(['gemini.test/*'=>Http::response(['candidates'=>[['finishReason'=>'STOP',
+            'content'=>['parts'=>[['text'=>json_encode(compact('segments'))]]]]]])]);
+        $owner = User::factory()->create();
+        $clip = Clip::create(['user_id'=>$owner->id,'title'=>'Test','lyrics_input'=>"First!\nSkip\nLast?".str_repeat("\nSkip", 200),
+            'ai_metadata'=>['open_order_known'=>false], 'language'=>'en','script_direction'=>'ltr','status'=>'ready','visibility'=>'private','slug'=>(string) Str::uuid()]);
+        $job = GenerationJob::create(['clip_id'=>$clip->id,'user_id'=>$owner->id,'job_class'=>GenerateReelJob::class,'status'=>'running']);
+        $dir = sys_get_temp_dir().'/listen-'.bin2hex(random_bytes(8));
+        mkdir($dir,0700);
+        try {
+            $audio = "$dir/test.wav";
+            (new Process(['/usr/bin/ffmpeg','-v','error','-f','lavfi','-i','anullsrc','-t','1',$audio]))->mustRun();
+            $passes = [];
+            LocalProcess::fake(function () use ($dir,$segments,&$passes) {
+                $passes[] = json_decode(file_get_contents("$dir/mms-input.json"),true);
+                file_put_contents("$dir/mms-output.json",json_encode($segments));
+                return LocalProcess::result();
+            });
+            $timing = app(ClipLyricTiming::class);
+            $first = $timing->resolve($clip,'audio',$job->id,$audio,$dir,300,false);
+            self::assertSame(array_column($segments,'line_id'),array_column($first,'line_id'));
+            self::assertSame(['First!','Last?'],array_values(array_unique(array_map(fn ($cue) => $cue['words'][0]['text'],$first))));
+            foreach (ReelTemplates::PICTURE + ReelTemplates::LYRICS + ReelTemplates::PHOTO + \App\Services\Reels\ReelScenes::PRICES as $name=>$label) {
+                self::assertSame($first,$timing->resolve($clip->fresh(),'audio',$job->id,$audio,$dir,300,isset(ReelTemplates::LYRICS[$name])));
+            }
+            Http::assertSentCount(1);
+            self::assertCount(1,$passes);
+            self::assertSame(array_column($segments,'line_id'),$passes[0]['occurrences']);
+            // An edit listener previously cached two impossible forty-second holes.
+            $legacy = $clip->fresh()->ai_metadata['reel_lyric_timing_v1'];
+            unset($legacy['reel_checked_v2']);
+            $legacy['heard'] = $legacy['edit_confirmed'] = true;
+            $legacy['gemini'] = [
+                ['line_id'=>1,'start'=>18.06,'end'=>85.98], ['line_id'=>3,'start'=>126.13,'end'=>183],
+                ['line_id'=>1,'start'=>223.16,'end'=>295.69],
+            ];
+            $clip->update(['ai_metadata'=>['open_order_known'=>false,'reel_lyric_timing_v1'=>$legacy]]);
+            self::assertSame($first,$timing->resolve($clip,'audio',$job->id,$audio,$dir,300,false));
+            self::assertSame([],$passes[1]['onsets']);
+            self::assertSame([1,3,1],$passes[1]['occurrences']);
+            self::assertSame($first,$timing->resolve($clip->fresh(),'audio',$job->id,$audio,$dir,300));
+            self::assertCount(2,$passes);
+            Http::assertSentCount(1);
+        } finally {
+            File::deleteDirectory($dir);
+        }
+    }
     public function test_primary_pashto_chorus_uses_source_words_in_recorded_order(): void
     {
         $this->rebuildIsolatedMediaSchema();

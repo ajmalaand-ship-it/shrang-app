@@ -8,12 +8,25 @@ final class LyricWaveRenderer
 {
     public static function displayText(array $design): array
     {
+        $originals = $design['cues'] ?? [];
         array_walk_recursive($design, static function (&$value): void {
             if (is_string($value)) {
                 $value = self::stripHarakat($value);
             }
         });
 
+        // Preserve the author's distinctions between otherwise equivalent lines.
+        $keys = $first = $variants = [];
+        foreach ($originals as $i => $cue) {
+            $text = implode(' ', array_column($cue['words'], 'text'));
+            $key = LyricTiming::lineKey($text);
+            $first[$key] ??= $text;
+            if ($first[$key] !== $text) $variants[$key] = true;
+            $keys[$i] = $key;
+        }
+        foreach ($keys as $i => $key) {
+            if (isset($variants[$key])) $design['cues'][$i]['words'] = $originals[$i]['words'];
+        }
         return $design;
     }
 

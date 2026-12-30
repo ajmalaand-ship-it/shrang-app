@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'youtube_video' => 'یوٹیوب ویڈیو',
+    'wide_description' => 'آپ کے پورے گانے کی افقی ویڈیو، یوٹیوب کے لیے تیار۔',
+    'new_youtube_video' => '۵ نئی تصویریں بنائیں',
     'story_reel' => 'کہانی کی ریل',
     'living_cover' => 'متحرک سرورق',
     'new_story_reel' => '۳ نئی تصویریں بنائیں',

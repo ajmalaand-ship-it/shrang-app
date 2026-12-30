@@ -180,19 +180,26 @@ class AutomaticCoverTest extends TestCase
         }
         (new Process(['/usr/bin/convert', '-size', '512x512', 'xc:orange', $path]))->mustRun();
         $mock = $this->mock(GeminiProvider::class);
-        $mock->shouldReceive('describePoemTheme')->once()->andReturn('Synthetic scene');
+        $prompts = [];
         config(['ai.gemini.api_key' => 'fake']);
         $sequence = Http::sequence();
         foreach (['legs', 'good'] as $result) {
             $sequence->push(['candidates' => [['finishReason' => 'STOP', 'content' => ['parts' => [['text' => json_encode(compact('result'))]]]]]]);
         }
         Http::fake(['*' => $sequence]);
-        $mock->shouldReceive('generateCover')->twice()->andReturn(['status' => 'done', 'image_data' => base64_encode(file_get_contents($path)), 'mime_type' => 'image/png']);
+        $mock->shouldReceive('describePoemTheme')->once()->andReturn('Synthetic scene');
+        $mock->shouldReceive('generateCover')->twice()->andReturnUsing(function ($params) use (&$prompts, $path) {
+            $prompts[] = $params['prompt'];
+            return ['status' => 'done', 'image_data' => base64_encode(file_get_contents($path)), 'mime_type' => 'image/png'];
+        });
         app()->call([Bus::dispatched(GenerateCoverImageJob::class)->first(), 'handle']);
         $this->assertSame('done', $cover->fresh()->status);
         $this->assertSame(0, $cover->fresh()->credits_charged);
         $asset = MediaAsset::where('generation_job_id', $cover->id)->firstOrFail();
         Http::assertSentCount(2);
+        self::assertSame($prompts[0], $prompts[1]);
+        self::assertStringContainsString('Synthetic scene', $prompts[0]);
+        self::assertArrayNotHasKey('art_tags', $asset->metadata);
         $this->assertSame(['legs'], $cover->fresh()->request_metadata['picture_checks']['cover']['faults']);
         $this->assertSame('good', $asset->metadata['picture_check']);
         $this->assertSame(1, MediaAsset::where('generation_job_id', $cover->id)->count());
@@ -201,21 +208,6 @@ class AutomaticCoverTest extends TestCase
         $this->assertSame('ready', $asset->fresh()->lifecycle_status);
         $this->assertDatabaseCount('credit_transactions', 0);
         $this->assertDatabaseCount('credit_reservations', 1);
-    }
-
-    public function test_artwork_plan_is_owner_scoped_and_stable_for_retries(): void
-    {
-        $this->enable();
-        [$user,$url,$input] = $this->fixture('song');
-        $this->actingAs($user)->post($url,$input);
-        $audio = GenerationJob::where('job_class',GenerateSongJob::class)->firstOrFail();
-        $cover = $this->completeAudio($audio,$input);
-        self::assertNull(\App\Services\ArtworkDirection::prepare($cover,$user));
-        $user->forceFill(['role'=>'admin'])->save();
-        $look = \App\Services\ArtworkDirection::prepare($cover,$user);
-        self::assertIsInt($look);
-        self::assertSame($look,\App\Services\ArtworkDirection::prepare($cover->fresh(),$user));
-        self::assertSame('automatic',$cover->fresh()->request_metadata['cover_mode']);
     }
 
     public function test_temporary_cover_error_releases_for_retry_without_failing_song(): void
@@ -231,7 +223,7 @@ class AutomaticCoverTest extends TestCase
         $transport->shouldReceive('release')->once()->with(15);
         $worker->setJob($transport);
         $mock = $this->mock(GeminiProvider::class);
-        $mock->shouldReceive('describePoemTheme')->andReturn('');
+        $mock->shouldReceive('describePoemTheme')->once()->andReturn('Synthetic scene');
         $mock->shouldReceive('generateCover')->andReturn(['status' => 'error', 'http_status' => 429]);
         app()->call([$worker, 'handle']);
         $audio = GenerationJob::where('job_class', GenerateSongJob::class)->firstOrFail();
@@ -253,7 +245,7 @@ class AutomaticCoverTest extends TestCase
         $transport->shouldNotReceive('release');
         $worker->setJob($transport);
         $mock = $this->mock(GeminiProvider::class);
-        $mock->shouldReceive('describePoemTheme')->andReturn('');
+        $mock->shouldReceive('describePoemTheme')->once()->andReturn('Synthetic scene');
         $mock->shouldReceive('generateCover')->andReturn(['status' => 'error', 'http_status' => 503]);
         app()->call([$worker, 'handle']);
         $audio = GenerationJob::where('job_class', GenerateSongJob::class)->firstOrFail();

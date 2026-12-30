@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'youtube_video' => 'YouTube वीडियो',
+    'wide_description' => 'आपके पूरे गाने का चौड़ा वीडियो, YouTube के लिए तैयार।',
+    'new_youtube_video' => '5 नई तस्वीरें बनाएँ',
     'story_reel' => 'कहानी वाली रील',
     'living_cover' => 'चलती कवर तस्वीर',
     'new_story_reel' => '3 नई तस्वीरें बनाएँ',

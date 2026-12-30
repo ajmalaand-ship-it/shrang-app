@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'youtube_video' => 'YouTube 動画',
+    'wide_description' => '曲全体を収めた横長の動画。そのまま YouTube に投稿できます。',
+    'new_youtube_video' => '画像を新しく5枚作成',
     'story_reel' => '物語のリール',
     'living_cover' => '動くジャケット画像',
     'new_story_reel' => '新しい画像を3枚作成',

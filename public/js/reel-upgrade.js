@@ -3,7 +3,7 @@
     const form = document.querySelector('[data-reel-flow]');
     if (!root || !form) return;
 
-    const {key, paid, audio, video, cover} = root.dataset;
+    const {key, paid, audio, video} = root.dataset;
     const panel = form.closest('[data-change-panel]');
     const find = selector => form.querySelector(selector);
     const offer = root.querySelector('[data-upgrade-dialog]');
@@ -182,7 +182,8 @@
         });
         upload.hidden = step !== 1 || !uploading;
         videoCard?.setAttribute('aria-expanded', String(!upload.hidden));
-        panel.querySelector('[data-reel-price]').hidden = step !== 1;
+        const limit = panel.querySelector('[data-reel-price]');
+        if (limit) limit.hidden = step !== 1;
         find('[data-prev]').hidden = step === 1;
         find('[data-next]').hidden = step === 4 || !current();
         find('button[data-original-price]').hidden = step !== 4;
@@ -223,7 +224,7 @@
         const template = fields.template.value;
         draft = {
             path: location.pathname, template, mode, audio,
-            media: template === 'uploaded_video_basic' ? video : cover,
+            media: template === 'uploaded_video_basic' ? video : root.dataset.cover,
             first: lines[0].value, second: lines[1].value, expires: Date.now() + 86400000
         };
         offer.showModal();
@@ -277,7 +278,7 @@
     } catch { return; }
     history.replaceState(history.state, '', location.pathname);
     panel.hidden = false;
-    if (draft.audio !== audio || draft.media !== (draft.template === 'uploaded_video_basic' ? video : cover) || !restore(draft)) {
+    if (draft.audio !== audio || draft.media !== (draft.template === 'uploaded_video_basic' ? video : root.dataset.cover) || !restore(draft)) {
         show(1);
         return;
     }

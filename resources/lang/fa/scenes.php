@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'youtube_video' => 'ویدیوی یوتیوب',
+    'wide_description' => 'ویدیوی افقی از تمام آهنگ شما، آمادهٔ نشر در یوتیوب.',
+    'new_youtube_video' => '۵ تصویر تازه بسازید',
     'story_reel' => 'ریل داستانی',
     'living_cover' => 'کاور زنده',
     'new_story_reel' => '۳ تصویر تازه بسازید',

@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'youtube_video' => 'YouTube 동영상',
+    'wide_description' => '노래 전체를 담은 가로형 동영상으로 바로 YouTube에 올릴 수 있습니다.',
+    'new_youtube_video' => '새 이미지 5장 만들기',
     'story_reel' => '스토리 릴스',
     'living_cover' => '움직이는 커버 이미지',
     'new_story_reel' => '새 이미지 3장 만들기',

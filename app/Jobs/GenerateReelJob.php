@@ -6,6 +6,7 @@ use App\Models\Clip;
 use App\Services\Reels\ReelScenes;
 use App\Models\MediaAsset;
 use App\Services\AccountWriteGuard;
+use App\Services\CoverSelectionService;
 use App\Services\GenerationBillingService;
 use App\Services\GenerationFailureDiagnostics;
 use App\Services\GenerationTerminalService;
@@ -35,6 +36,10 @@ class GenerateReelJob implements ShouldQueue
 
     public int $tries = 3;
 
+    public int $maxExceptions = 3;
+
+    private ?string $arrivedCover = null;
+
     public bool $failOnTimeout = false;
 
     public const LEGACY_TEMPLATES = ['cover_glow', 'minimal_dark', 'poetry_poster', 'uploaded_video_basic'];
@@ -44,10 +49,14 @@ class GenerateReelJob implements ShouldQueue
         private readonly string $generationJobId,
         private readonly array $params
     ) {
+        if (!empty($params['cover_deadline'])) {
+            // Twelve five-second releases leave the normal three execution attempts.
+            $this->tries += 12;
+        }
         if (isset(ReelScenes::PRICES[$params['template'] ?? ''])) {
             $this->tries = 1;
             $this->failOnTimeout = true;
-            $this->timeout = 540;
+            $this->timeout = $params['template'] === ReelScenes::WIDE ? ReelScenes::WIDE_TIMEOUT : 540;
         }
         if (($params['template'] ?? null) === 'uploaded_video_basic') {
             $this->timeout = 540;
@@ -56,7 +65,34 @@ class GenerateReelJob implements ShouldQueue
 
     public function handle(GenerationBillingService $billing, ?MediaStorageService $mediaStorage = null): void
     {
+        if (!empty($this->params['cover_deadline']) && !$this->resolveCover()) {
+            // Yield the worker before claiming the reel, including on the shared cover queue.
+            $this->release(5);
+            return;
+        }
         $this->withTemporaryStorage($this->generationJobId, fn () => $this->generateWithTemporaryStorage($billing, $mediaStorage));
+    }
+
+    private function resolveCover(): bool
+    {
+        $clip = Clip::find($this->clipId);
+        if (!$clip || !$clip->mediaAssets()->whereKey($this->params['audio_asset_id'])
+            ->where('is_primary', true)->where('lifecycle_status', 'ready')->exists()) {
+            return true;
+        }
+
+        $state = app(CoverSelectionService::class)->state($clip);
+        if ($state['current']) {
+            $asset = $clip->mediaAssets()->whereKey($state['current']['id'])
+                ->where('is_primary', true)->where('lifecycle_status', 'ready')->first();
+            if ($asset) {
+                $this->arrivedCover = app(MediaStorageService::class)->path($asset);
+            }
+            return true;
+        }
+
+        return !$state['automatic_pending'] || now()->timestamp >= $this->params['cover_deadline']
+            || $this->attempts() > 12;
     }
 
     private function generateWithTemporaryStorage(GenerationBillingService $billing, ?MediaStorageService $mediaStorage = null): void
@@ -68,6 +104,7 @@ class GenerateReelJob implements ShouldQueue
         }
 
         $template = $this->params['template'] ?? 'cover_glow';
+        $wide = $template === ReelScenes::WIDE;
         $scene = isset(ReelScenes::PRICES[$template]);
         $picture = $scene || isset(ReelTemplates::PICTURE[$template]);
         if (! $picture && ! in_array($template, self::LEGACY_TEMPLATES, true) && ! isset(ReelTemplates::LYRICS[$template]) && ! isset(ReelTemplates::PHOTO[$template])) {
@@ -83,7 +120,7 @@ class GenerateReelJob implements ShouldQueue
             $clip = Clip::findOrFail($this->clipId);
             $mediaStorage ??= app(MediaStorageService::class);
             $audioPath = $this->params['audio_path'] ?? null;
-            $coverPath = $this->params['cover_path'] ?? null;
+            $coverPath = $this->params['cover_path'] ?? $this->arrivedCover;
             $videoPath = $this->params['video_path'] ?? null;
             $defaultBg = base_path('public/images/default-reel-bg.png');
             // Audio is required
@@ -193,32 +230,35 @@ class GenerateReelJob implements ShouldQueue
                 }
                 $hasLyrics = $audioAsset ? ReelTemplates::hasLyrics($clip, $audioAsset)
                     : LyricTiming::lines(ClipLyricTiming::lyrics($clip)) !== [];
-                if ($lyricTemplate && ! $photoTemplate && ! $uploaded && ! $hasLyrics && $template !== 'living_cover' && ! ReelTemplates::supportsWithoutLyrics($template)) {
-                    throw new \RuntimeException('This template needs lyrics.');
+                if ($lyricTemplate && !$photoTemplate && !$uploaded && !$hasLyrics && !$wide && $template !== 'living_cover' && !ReelTemplates::supportsWithoutLyrics($template)) {
+                    app(GenerationTerminalService::class)->failOrDefer($genJob->id, 'alignment_failed');
+                    return;
                 }
                 if ($hasLyrics && $audioAsset) {
                     try {
                         $cues = app(ClipLyricTiming::class)->resolve($clip, (string) $audioAsset->getKey(),
                             $genJob->id, $audioPath, $overlayDir, $sourceDuration, allowProvider: ! $picture && ! $replacementOf && $lyricTemplate && ! $photoTemplate);
-                    } catch (\RuntimeException $exception) {
-                        if ($lyricTemplate) {
-                            throw $exception;
+                    } catch (\Throwable) {
+                        if ($lyricTemplate && !$wide) {
+                            app(GenerationTerminalService::class)->failOrDefer($genJob->id, 'alignment_failed');
+                            return;
                         }
                     }
                 }
             }
 
-            $ending = ReelEnding::plan($audibleEnd, $cues, (bool) $endCard, $hasLyrics && ! $cues);
+            $ending = ReelEnding::plan($wide ? $sourceDuration : $audibleEnd, $cues, (bool) $endCard, $hasLyrics && ! $cues);
             $dur = $ending['duration'];
             if ($endCard) {
                 $renderer->endCard($overlayDir, $endCard);
             }
 
-            $visuals = $scene ? ReelScenes::prepare($genJob, $clip, $template, $coverPath, $input, $cues, $overlayDir) : null;
+            $visuals = $scene ? ReelScenes::prepare($genJob, $clip, $template, $coverPath, $input, $cues, $overlayDir, $dur) : null;
             if ($lyricTemplate) {
                 $renderer->render($overlayDir, $uploaded ? $videoPath : ($visuals['cover'] ?? $imagePath), $audioPath, $outputPath, [
                     ...ReelHeader::intro($clip, $hasLyrics, $input),
                     'template' => $scene ? 'moving_camera' : $template,
+                    ...($wide ? ['wide'=>true] : []),
                     'visuals' => $visuals,
                     'direction' => LyricTiming::direction((string) $clip->language),
                     'duration' => $dur,
@@ -330,12 +370,23 @@ class GenerateReelJob implements ShouldQueue
                 unlink($outputPath);
                 throw new \RuntimeException("Reel output file too small ({$fileSize} bytes). FFmpeg may have failed.");
             }
-            $probe = new Process(['/usr/bin/ffprobe', '-v', 'error', '-show_entries', 'format=duration:stream=codec_type,width,height,r_frame_rate,sample_aspect_ratio', '-of', 'json', $outputPath]);
+            $probe = new Process(['/usr/bin/ffprobe', '-v', 'error', '-show_entries', 'format=duration:stream=codec_type,duration,width,height,r_frame_rate,sample_aspect_ratio,codec_name,profile,pix_fmt,sample_rate,channels', '-of', 'json', $outputPath]);
             $probe->setTimeout(15);
             $probe->run();
             $probeResult = $probe->isSuccessful() ? json_decode($probe->getOutput(), true) : null;
             $video = collect($probeResult['streams'] ?? [])->firstWhere('codec_type', 'video');
-            if (($video['width'] ?? null) !== 1080 || ($video['height'] ?? null) !== 1920
+            if ($wide) {
+                $sound = collect($probeResult['streams'] ?? [])->firstWhere('codec_type','audio');
+                if (($video['codec_name'] ?? '') !== 'h264' || ($video['profile'] ?? '') !== 'High'
+                    || ($video['pix_fmt'] ?? '') !== 'yuv420p' || ($sound['codec_name'] ?? '') !== 'aac'
+                    || (int)($sound['sample_rate'] ?? 0) !== 48000 || ($sound['channels'] ?? 0) !== 2
+                    || abs((float)($video['duration'] ?? 0)-$dur) > .15
+                    || abs((float)($sound['duration'] ?? 0)-$dur) > .15
+                    || abs((float)($probeResult['format']['duration'] ?? 0)-$dur) > .15) {
+                    throw new \RuntimeException('invalid_video');
+                }
+            }
+            if (($video['width'] ?? null) !== ($wide ? 1920 : 1080) || ($video['height'] ?? null) !== ($wide ? 1080 : 1920)
                 || $video['r_frame_rate'] !== '30/1' || $video['sample_aspect_ratio'] !== '1:1') {
                 throw new \RuntimeException('Invalid reel canvas.');
             }
@@ -413,8 +464,18 @@ class GenerateReelJob implements ShouldQueue
             if ($scene) {
                 $reason = preg_match('/^(?:http_\d{3}|[a-z_]{3,40})$/D', $e->getMessage()) ? $e->getMessage() : class_basename($e);
                 $genJob->refresh()->update(['request_metadata' => [...$genJob->request_metadata, 'scene_failure' => $reason]]);
-                if (isset($clip, $visuals) && ! $input['scene_saved']) {
+                if ($template === 'living_cover' && isset($clip, $visuals) && ! $input['scene_saved']) {
                     Storage::disk(config('media.private_disk'))->deleteDirectory(ReelScenes::directory($clip).'/'.$genJob->id);
+                }
+                if ($template !== 'living_cover') {
+                    $code = match (true) {
+                        $reason === 'storage_failed' => 'storage_error',
+                        $reason === 'invalid_image' => 'no_image',
+                        $reason === 'unknown_response', $reason === 'no_output', str_starts_with($reason,'http_') => 'provider_unavailable',
+                        default => 'media_processing_failure',
+                    };
+                    app(GenerationTerminalService::class)->failOrDefer($genJob->id, $code);
+                    return;
                 }
                 throw new \RuntimeException('Reel generation failed.');
             }

@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'youtube_video' => 'فيديو يوتيوب',
+    'wide_description' => 'فيديو أفقي لأغنيتك كاملة، جاهز للنشر على يوتيوب.',
+    'new_youtube_video' => 'أنشئ 5 صور جديدة',
     'story_reel' => 'ريل قصصي',
     'living_cover' => 'غلاف متحرك',
     'new_story_reel' => 'إنشاء ٣ صور جديدة',
