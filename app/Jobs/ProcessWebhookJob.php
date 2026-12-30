@@ -61,7 +61,9 @@ class ProcessWebhookJob implements ShouldQueue
                     } elseif ($event->source === 'stripe') {
                         $receipt = $object['receipt_url'] ?? $object['latest_charge']['receipt_url']
                             ?? $object['charges']['data'][0]['receipt_url'] ?? null;
-                        $topUp->execute($intentId, $sessionId, fromStripeWebhook: true, receipt: is_string($receipt) ? $receipt : null);
+                        $topUp->execute($intentId, $sessionId, fromStripeWebhook: true,
+                            receipt: is_string($receipt) ? $receipt : null,
+                            received: ['amount' => $object['amount_received'] ?? null, 'currency' => $object['currency'] ?? null]);
                     } else {
                         $topUp->execute($intentId, $sessionId);
                     }

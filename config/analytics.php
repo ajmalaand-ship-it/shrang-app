@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'openai_pixel_id' => env('OPENAI_ADS_PIXEL_ID', '5xivfeorqCed3V17TUHhLH'),
+    'openai_debug' => env('OPENAI_ADS_DEBUG', true),
     'meta_pixel_id' => env('META_PIXEL_ID', ''),
     'ga4_property_id' => env('GA4_PROPERTY_ID', '569036333'),
     'gtm_id' => env('GOOGLE_TAG_MANAGER_ID', 'GTM-MR3CRWQ5'),

@@ -15,9 +15,15 @@ with sync_playwright() as playwright:
     context = browser.new_context(viewport={'width': 390, 'height': 900})
     context.add_cookies([{'name': 'shrang_measurement_consent', 'value': 'granted', 'url': origin}])
 
+    pixel = 'https://bzrcdn.openai.com/sdk/oaiq.min.js'
     def route(request):
         if request.request.url.startswith(origin + '/'):
             request.continue_()
+        elif request.request.url == pixel:
+            request.fulfill(status=200, content_type='application/javascript', body='''
+                window.adsCalls = Array.from(window.oaiq.q, args => Array.from(args));
+                window.oaiq = (...args) => window.adsCalls.push(args);
+            ''')
         elif request.request.resource_type == 'script':
             request.fulfill(status=200, content_type='application/javascript', body='')
         elif request.request.resource_type == 'stylesheet':
@@ -27,8 +33,12 @@ with sync_playwright() as playwright:
 
     context.route('**/*', route)
     page = context.new_page()
-    assert page.goto(origin + '/ar?utm_source=first-ad').ok
+    landing = origin + '/ar?utm_source=first-ad&oppref=abc&oppcref=def&oaiq_test_session_id=test123&oaiq_test_pixel_id=5xivfeorqCed3V17TUHhLH'
+    assert page.goto(landing).ok and page.url == landing
     assert page.locator('html').get_attribute('lang') == 'ar'
+    assert page.evaluate('window.adsCalls') == [
+        ['consent', True], ['init', {'pixelId': '5xivfeorqCed3V17TUHhLH', 'debug': True}]]
+    assert page.locator(f'script[src="{pixel}"]').count() == 1
     assert page.goto(origin + '/ar/register?utm_source=later-ad').ok
     for name, value in {
         'name': 'Measurement Listener', 'email': 'measurement-browser@example.test',
@@ -43,6 +53,7 @@ with sync_playwright() as playwright:
     assert page.evaluate("typeof window.gtag === 'function'")
     assert events('sign_up') == [{}]
     assert events('conversion') == [{'send_to': 'AW-18626482689/VOPCCIyT3skdEIGk5rFF'}]
+    assert not page.evaluate("window.adsCalls.some(c => c[0] === 'measure')")
     page.locator('#song_language').select_option('en')
     page.locator('form[action$="/song-language"] button[type=submit]').click()
     page.wait_for_url('**/create')
@@ -60,9 +71,10 @@ with sync_playwright() as playwright:
     assert events('purchase') == []
     assert events('conversion') == []
 
+    assert not page.evaluate("window.adsCalls.some(c => c[0] === 'measure')")
     payload = json.dumps({'id': 'evt_test_measurement_browser', 'type': 'payment_intent.succeeded',
                           'livemode': False, 'data': {'object': {'id': 'pi_test_measurement_browser',
-                          'payment_details': {'order_reference': order['reference']}}}})
+                          'amount_received': 525, 'currency': 'usd', 'payment_details': {'order_reference': order['reference']}}}})
     timestamp = int(time.time())
     signature = hmac.new(b'whsec_measurement_fixture', f'{timestamp}.{payload}'.encode(), hashlib.sha256).hexdigest()
     for _ in range(2):
@@ -79,6 +91,7 @@ with sync_playwright() as playwright:
     assert events('purchase') == []
     assert events('conversion') == []
     assert not page.locator('script[src*="googletagmanager.com"]').count()
+    assert not page.locator(f'script[src="{pixel}"]').count()
     context.add_cookies([{'name': 'shrang_measurement_consent', 'value': 'granted', 'url': origin}])
     # A cancelled navigation response and a blocked pixel cannot consume Meta.
     assert context.request.get(page.url).ok
@@ -98,6 +111,8 @@ with sync_playwright() as playwright:
     assert events('purchase') == [purchase]
     assert events('conversion') == [{**purchase, 'send_to': 'AW-18626482689/Ya47CI-T3skdEIGk5rFF'}]
     page.wait_for_load_state('networkidle')
+    assert page.evaluate("window.adsCalls.filter(c => c[0] === 'measure')") == [
+        ['measure', 'order_created', {'type': 'contents', 'amount': 525, 'currency': 'USD'}, {'event_id': order['id']}]]
     page.unroute('**/fbevents.js')
     assert page.goto(origin + '/dashboard').ok
     page.wait_for_function("window.fbq.queue.some(c => c[1] === 'Purchase')")
@@ -106,8 +121,10 @@ with sync_playwright() as playwright:
     assert events('purchase') == []
     assert events('conversion') == []
     page.wait_for_load_state('networkidle')
+    assert not page.evaluate("window.adsCalls.some(c => c[0] === 'measure')")
     page.reload()
     page.wait_for_load_state('networkidle')
+    assert not page.evaluate("window.adsCalls.some(c => c[0] === 'measure')")
     assert events('purchase') == []
     assert events('conversion') == []
     assert not page.evaluate("window.fbq.queue.some(c => c[1] === 'Purchase')")
@@ -123,5 +140,6 @@ with sync_playwright() as playwright:
     admin.wait_for_url('**/create')
     assert admin.goto(origin + '/admin').ok
     assert 'GTM-MR3CRWQ5' not in admin.content()
+    assert pixel not in admin.content()
     browser.close()
-print('PASS Arabic visitor → signup and Ads conversion once → signed Stripe test webhook → purchase and Ads conversion once → Admin tag absent', flush=True)
+print('PASS Arabic visitor → signup and Ads conversion once → signed Stripe test webhook → purchase and Google, Meta and OpenAI Ads conversions once → Admin tag absent', flush=True)

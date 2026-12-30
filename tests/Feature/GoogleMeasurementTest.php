@@ -100,7 +100,7 @@ final class GoogleMeasurementTest extends TestCase
             'currency' => 'USD', 'purchased_credits' => 10]);
         $this->get('/create')->assertOk()->assertDontSee('\u0022event\u0022:\u0022purchase\u0022', false);
         $payload = json_encode(['id' => 'evt_measurement_test', 'type' => 'payment_intent.succeeded', 'livemode' => false,
-            'data' => ['object' => ['id' => $order->stripe_payment_intent_id]]], JSON_THROW_ON_ERROR);
+            'data' => ['object' => ['id' => $order->stripe_payment_intent_id, 'amount_received' => 501, 'currency' => 'usd']]], JSON_THROW_ON_ERROR);
         $timestamp = time();
         $signature = 't='.$timestamp.',v1='.hash_hmac('sha256', "$timestamp.$payload", config('services.stripe.webhook_secret'));
         for ($attempt = 0; $attempt < 2; $attempt++) {
@@ -110,6 +110,16 @@ final class GoogleMeasurementTest extends TestCase
         $this->assertSame('paid', $order->fresh()->status);
         $this->get('/create')->assertOk()->assertSee('purchase_pending')->assertDontSee($order->id, false);
         $this->get('/create')->assertOk()->assertDontSee($order->id, false);
+        // A verified received total can differ from the catalog price.
+        $openai = ['channel' => 'openai'];
+        $expected = [['amount' => 501, 'currency' => 'USD', 'transaction_id' => $order->id]];
+        $this->postJson('/account/order-events', $openai)->assertOk()->assertJsonPath('events', $expected);
+        $this->postJson('/account/order-events', $openai)->assertOk()->assertJsonPath('events', []);
+        $this->travel(31)->seconds();
+        $retry = $this->postJson('/account/order-events', $openai)->assertJsonPath('events', $expected);
+        $this->postJson('/account/order-events', $openai + ['ack' => $retry->json('batch')])->assertOk();
+        $this->travel(31)->seconds();
+        $this->postJson('/account/order-events', $openai)->assertJsonPath('events', []);
         $claim = $this->postJson('/account/order-events', ['channel' => 'google'])->assertOk();
         $claim->assertJsonPath('events', [['value' => 5.25, 'currency' => 'USD', 'transaction_id' => $order->id]]);
         $this->postJson('/account/order-events', ['channel' => 'google', 'ack' => $claim->json('batch')])->assertOk();
@@ -178,6 +188,38 @@ final class GoogleMeasurementTest extends TestCase
         $this->assertTrue((bool) $good->fresh()->google_purchase_pending);
         $this->postJson('/account/order-events', $payload + ['ack' => $second->json('batch')]);
         $this->assertFalse((bool) $good->fresh()->google_purchase_pending);
+        Http::assertNothingSent();
+    }
+
+    public function test_openai_requires_consent_and_positive_verified_payment_for_this_buyer(): void
+    {
+        config(['analytics.meta_pixel_id' => '']);
+        $buyer = User::factory()->create(['is_active' => true, 'credit_balance' => 100]);
+        $this->actingAs($buyer)->withCredentials()->withUnencryptedCookie(GoogleMeasurement::CONSENT_COOKIE, 'granted');
+        $channel = ['channel' => 'openai'];
+        $this->pendingOrder($buyer)->update(['status' => 'failed']);
+        $this->pendingOrder($buyer);
+        $action = app(\App\Actions\TopUpCreditsAction::class);
+        foreach ([[], ['amount' => 0, 'currency' => 'usd'], ['amount' => 525, 'currency' => 'eur']] as $received) {
+            $action->execute($this->pendingOrder($buyer)->stripe_payment_intent_id, fromStripeWebhook: true, received: $received);
+        }
+        $paid = ['amount' => 525, 'currency' => 'usd'];
+        $refunded = $this->pendingOrder($buyer);
+        $action->execute($refunded->stripe_payment_intent_id, fromStripeWebhook: true, received: $paid);
+        $refunded->refresh()->update(['refund_amount_cents' => 1]);
+        $this->postJson('/account/order-events', $channel)->assertOk()->assertJsonPath('events', []);
+        $order = $this->pendingOrder($buyer);
+        $action->execute($order->stripe_payment_intent_id, fromStripeWebhook: true, received: $paid);
+        $this->withUnencryptedCookie(GoogleMeasurement::CONSENT_COOKIE, 'denied')
+            ->postJson('/account/order-events', $channel)->assertForbidden();
+        $this->withUnencryptedCookie(GoogleMeasurement::CONSENT_COOKIE, 'granted');
+        $this->actingAs(User::factory()->create(['is_active' => true]))->postJson('/account/order-events', $channel)
+            ->assertOk()->assertJsonPath('events', []);
+        $this->actingAs($buyer);
+        $claim = $this->postJson('/account/order-events', $channel)->assertOk()->assertJsonCount(1, 'events');
+        $this->postJson('/account/order-events', $channel + ['ack' => $claim->json('batch')])->assertOk();
+        $action->execute($order->stripe_payment_intent_id, fromStripeWebhook: true, received: $paid);
+        $this->postJson('/account/order-events', $channel)->assertJsonPath('events', []);
         Http::assertNothingSent();
     }
 

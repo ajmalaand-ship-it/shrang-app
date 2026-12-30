@@ -12,9 +12,9 @@ use Illuminate\Support\Facades\Log;
 
 class TopUpCreditsAction
 {
-    public function execute(string $paymentIntentId, ?string $sessionId = null, bool $fromStripeWebhook = false, ?array $giftPayment = null, ?string $receipt = null): void
+    public function execute(string $paymentIntentId, ?string $sessionId = null, bool $fromStripeWebhook = false, ?array $giftPayment = null, ?string $receipt = null, array $received = []): void
     {
-        $giftOrderId = DB::transaction(function () use ($paymentIntentId, $sessionId, $fromStripeWebhook, $giftPayment, $receipt): ?string {
+        $giftOrderId = DB::transaction(function () use ($paymentIntentId, $sessionId, $fromStripeWebhook, $giftPayment, $receipt, $received): ?string {
             $order = PaymentOrder::where('stripe_payment_intent_id', $paymentIntentId)
                 ->lockForUpdate()
                 ->first();
@@ -102,7 +102,7 @@ class TopUpCreditsAction
             }
 
             if ($fromStripeWebhook && $user && \App\Services\GoogleMeasurement::enabled()) {
-                \App\Services\PurchaseMeasurement::prepare($order, $user);
+                \App\Services\PurchaseMeasurement::prepare($order, $user, $giftPayment ?? $received);
             }
             $order->update([
                 'status' => 'paid',

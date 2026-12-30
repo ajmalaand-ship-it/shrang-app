@@ -14,7 +14,7 @@ final class PurchaseMeasurement
 
     // Called only inside the first successful Stripe payment transaction. Legacy
     // pending flags have no delivery record and can never trigger a backfill.
-    public static function prepare(PaymentOrder $order, User $buyer): void
+    public static function prepare(PaymentOrder $order, User $buyer, array $received): void
     {
         if (ReportAccounts::internal($buyer) || $order->refund_status || $order->refunded_at || $order->refund_amount_cents) {
             return;
@@ -23,6 +23,12 @@ final class PurchaseMeasurement
         $channels = ['google' => []];
         if (filled(config('analytics.meta_pixel_id'))) {
             $channels['meta'] = [];
+        }
+        // Keep the received minor units from Stripe, independent of package pricing.
+        if (filled(config('analytics.openai_pixel_id')) && is_int($received['amount'] ?? null)
+            && $received['amount'] > 0 && is_string($received['currency'] ?? null)
+            && strtoupper($received['currency']) === $order->currency) {
+            $channels['openai'] = ['amount' => $received['amount']];
         }
         $order->forceFill([
             'google_purchase_pending' => true,
@@ -68,10 +74,10 @@ final class PurchaseMeasurement
                         $retry = min($retry ?? $wait, $wait);
                         continue;
                     }
-                    $metadata[self::KEY][$channel] = ['batch' => $batch, 'until' => now()->timestamp + 30];
+                    $metadata[self::KEY][$channel] = [...$lease, 'batch' => $batch, 'until' => now()->timestamp + 30];
                     $events[] = [
-                        'value' => (int) $order->amount_cents / 100,
-                        'currency' => 'USD',
+                        ...($channel === 'openai' ? ['amount' => $lease['amount']] : ['value' => (int) $order->amount_cents / 100]),
+                        'currency' => $order->currency,
                         'transaction_id' => (string) $order->id,
                     ];
                 }

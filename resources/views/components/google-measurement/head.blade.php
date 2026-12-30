@@ -19,6 +19,7 @@
         @if($pixelId !== '')
         if (w.fbq && !config.internal) w.fbq('consent', allowed ? 'grant' : 'revoke');
         @endif
+        if (config.openai && w.oaiq && !config.internal) w.oaiq('consent', allowed);
         if (!allowed) clearSignals();
         else observeInvites();
     }
@@ -132,7 +133,7 @@
             retry = result.retry;
             syncConsent();
             if (!allowed || !visiblePage || d.visibilityState === 'hidden') return;
-            for (const {value, currency, transaction_id} of result.events) {
+            for (const {value, amount, currency, transaction_id} of result.events) {
                 const key = 'purchase.' + channel + '.' + transaction_id;
                 let queued = dispatched.has(key);
                 try { queued ||= sessionStorage.getItem(key) === '1'; } catch {}
@@ -145,6 +146,9 @@
                 @if($pixelId !== '')
                 if (channel === 'meta') w.fbq('track', 'Purchase', {value, currency}, {eventID: transaction_id});
                 @endif
+                if (channel === 'openai') {
+                    w.oaiq('measure', 'order_created', {type: 'contents', amount, currency}, {event_id: transaction_id});
+                }
                 dispatched.add(key);
                 try { sessionStorage.setItem(key, '1'); } catch {}
             }
@@ -183,6 +187,18 @@
     function loadTag() {
         if (loaded || config.internal) return;
         loaded = true;
+        if (config.openai && !w.oaiq) {
+            const queue = w.oaiq = function () { queue.q.push(arguments); };
+            queue.q = [];
+            queue('consent', true);
+            queue('init', {pixelId: config.openai, debug: config.openaiDebug});
+            const sdk = d.createElement('script');
+            sdk.async = true;
+            sdk.referrerPolicy = 'no-referrer';
+            sdk.onload = () => tagReady('openai');
+            sdk.src = 'https://bzrcdn.openai.com/sdk/oaiq.min.js';
+            d.head.appendChild(sdk);
+        }
         dataLayer.push({'gtm.start': Date.now(), event: 'gtm.js'});
         const tag = d.createElement('script');
         tag.onload = () => tagReady('google');
@@ -240,6 +256,7 @@
         @if($pixelId !== '')
         if (!allowed && w.fbq && !config.internal) w.fbq('consent', 'revoke');
         @endif
+        if (!allowed && config.openai && w.oaiq && !config.internal) w.oaiq('consent', false);
         try { localStorage.setItem('shrang.measurement.changed', String(Date.now())); } catch {}
         if (allowed) observeInvites();
         else clearSignals();
@@ -253,6 +270,8 @@
     });
 })(window, document, {{ \Illuminate\Support\Js::from($measurementConsent) }}, {!! \App\Services\GoogleMeasurement::EVENTS_PLACEHOLDER !!},
     {{ \Illuminate\Support\Js::from([
+        'openai' => trim((string) config('analytics.openai_pixel_id')),
+        'openaiDebug' => (bool) config('analytics.openai_debug'),
         'container' => config('analytics.gtm_id'),
         'signup' => config('analytics.signup_conversion'),
         'purchase' => config('analytics.purchase_conversion'),
