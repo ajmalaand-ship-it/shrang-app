@@ -1,4 +1,7 @@
 # AGENTS.md — Shrang Laravel Development Rules
+## December 30, 2026 · Protected Studio styles
+
+Ajmal requires explicit approval before changing Qawwali, Sitar and Mangay, New music or Classical Ghazal. Preserve their music text, instruments, recordings and selection, structures, generation methods and singing instructions for every supported length. Owner dictionary corrections must still reach each style. Studio preview work grants no permission to change these recipes. Keep the existing public experience unchanged.
 
 ## SEO LOCKED · December 19, 2026
 

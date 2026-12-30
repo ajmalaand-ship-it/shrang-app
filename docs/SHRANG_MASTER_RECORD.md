@@ -1,4 +1,13 @@
 # SHRANG MASTER RECORD
+## December 30, 2026 · Protected Studio styles
+
+Ajmal requires explicit approval before changing Qawwali, Sitar and Mangay, New music or Classical Ghazal. Preserve their music text, instruments, recordings and selection, structures, generation methods and singing instructions for every supported length. Owner dictionary corrections must still reach each style. Studio preview work grants no permission to change these recipes. Keep the existing public experience unchanged.
+
+## December 30, 2026 · Admin Studio preview
+
+Ajmal authorized Admin preview deployment and publication of main from 75f18646. The public switch stays off. The eleven actions are conditional on the selected recording, settings and available timing. Fix the words and Sing it yourself remain hidden with code retained. Local mixes cannot be edited as native recordings. Reference audio was already inline. Admin prices for Story and YouTube are separate from member settings.
+
+Gate 7 stays open. Core smoke, protected checks and focused reruns passed. The full run also found an existing Iranian Persian terminology mismatch. Public wording is unchanged. Provider preservation and musical quality require owner listening. No paid calls or real generations were authorized.
 
 ## December 30, 2026 · Repository preservation
 
