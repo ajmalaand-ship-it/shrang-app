@@ -2,6 +2,8 @@
 
 ## SEO LOCKED · December 19, 2026
 
+December 28 owner amendment for OpenAI Ads. Preserve oppref, oppcref, oaiq_test_session_id and oaiq_test_pixel_id during public query cleanup alongside the existing ad IDs. Keep canonical URLs and all other cleanup rules unchanged.
+
 December 23 owner amendment for Pashto style pages only. Keep /ps/styles/slow-ghazal for ورو غزل. Keep /ps/styles/ghazal and /ps/styles/tappa for the surviving styles and use /ps/styles/soft-pop. Redirect retired addresses directly to a surviving guide with HTTP 301. List only current pages in the sitemap. All other SEO locks stand.
 
 Stop and ask Ajmal before any change that breaks these rules. Do not update the lock fixtures to accommodate a regression. Run the isolated InterfaceLanguagesTest SEO checks for changes to public routing, metadata, indexing, languages, styles, navigation or visibility. Include Admin/UserSongsTest for visibility changes and the tests matching `seo_lock|crawl_directives|public_cleanup|legacy_returns|menu_switch|normalized_lyrics|oldest_showcase|same_lyrics_use|public_admin_and_test|public_recording_metadata|sitemap_lists|indexnow_only`.
@@ -140,6 +142,14 @@ These requirements apply to every development package, including Admin work. Aut
 9. After an authorized deployment, verify production, including mandatory live checks and the affected customer outcomes. Record results and failures before final closure. Do not label a candidate complete or close a package on isolated evidence.
 
 Existing safety, Gate, approval, rollback and live verification requirements remain in force. A review does not authorize fixes or release.
+
+## Owner-requested downloads · December 28, 2026
+
+At the start of every task, delete everything left inside `public/temp/` if it exists. Keep cleanup inside that folder and never follow symlinks. Never add `public/temp/` or its contents to Git.
+
+When the owner asks for a report or file to download, save the download only in `public/temp/`. Create the folder if needed. Use a hard-to-guess filename with at least 32 cryptographically random characters. Never include passwords, keys, tokens, other credentials or user data. Do not link the file from any page or the sitemap. Verify the download and reply with only the clickable HTTPS link on shrang.com. When the owner says “downloaded”, delete the file immediately.
+
+This rule takes precedence over the review delivery instructions below for explicitly requested downloads. Keep underlying review evidence private.
 
 ## Permanent owner requirement for review delivery · December 17, 2026
 
