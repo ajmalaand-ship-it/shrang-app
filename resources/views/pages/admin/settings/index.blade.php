@@ -41,7 +41,10 @@
     ];
     foreach (\App\Services\Reels\ReelScenes::PRICES as $style => $_) {
         $rows['reels'][$style.'_everyone'] = [__('scenes.'.$style), '', $service->get($style.'_everyone', false), 'buttons'];
-        $rows['reels'][$style.'_price'] = [__('scenes.'.$style), __('ui.studio_text_labels.cost'), \App\Services\Reels\ReelScenes::price($style), 'number', __('ui.studio_text_labels.credits'), 1];
+        $rows['reels'][$style.'_price'] = [__('scenes.'.$style), __('ui.studio_text_labels.cost'), \App\Services\Reels\ReelScenes::price($style,false), 'number', __('ui.studio_text_labels.credits'), 1];
+    }
+    foreach (\App\Services\Reels\ReelScenes::PREVIEW_PRICES as $style => $_) {
+        $rows['reels']['preview_'.$style.'_price'] = [__('scenes.'.$style).' · '.__('steps.admins'), __('ui.studio_text_labels.cost'), \App\Services\Reels\ReelScenes::price($style,true), 'number', __('ui.studio_text_labels.credits'), 1];
     }
     $rows['reels'][ReelTemplates::AUDIENCE] = [__('ui.reel_template_labels.switch'), __('steps.admins').' / '.__('steps.everyone'), $service->get(ReelTemplates::AUDIENCE, false), 'audience'];
     foreach (array_keys(ReelTemplates::LYRICS) as $i => $template) {

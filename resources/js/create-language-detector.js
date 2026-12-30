@@ -797,6 +797,10 @@ function initCreateV2(root) {
     function fitKey() {
         return JSON.stringify([lyrics.value, selectedLanguage(), style.value, selectedLength()]);
     }
+    function useFullDraft() {
+        return root.hasAttribute('data-admin-lengths') && !(selectedLanguage()==='ps' &&
+            ['modern_ghazal','modern_emotional','sitar_mangay','qawwali'].includes(style.value));
+    }
     function openMusic(seconds) {
         if (selectedLanguage() !== 'ps') return false;
         if (style.value === 'sitar_mangay') return JSON.parse(root.dataset.mangayLengths || '[]').includes(Number(seconds));
@@ -1158,7 +1162,7 @@ function initCreateV2(root) {
             const time = Math.floor(estimate / 60) + ':' + String(estimate % 60).padStart(2, '0');
             note.textContent = estimate ? root.dataset.expected.replace(':time', '\u2066' + time + '\u2069') : '';
         }
-        const omitted = openMusic(chosen) ? 0 : classical?.omitted ?? (chosen !== '300' && (literal || root.hasAttribute('data-owner-preview') && selectedLanguage() === 'fa_ir') ? 0 : omittedLines(lyrics.value, selectedLanguage(), style.value, chosen, wordLimits,
+        const omitted = useFullDraft() || openMusic(chosen) ? 0 : classical?.omitted ?? (chosen !== '300' && (literal || root.hasAttribute('data-owner-preview') && selectedLanguage() === 'fa_ir') ? 0 : omittedLines(lyrics.value, selectedLanguage(), style.value, chosen, wordLimits,
             lengthRules[selectedLanguage()], JSON.parse(root.dataset.ghazalLimits),
             JSON.parse(root.dataset.tappaLimits), JSON.parse(root.dataset.chaharparehLimits)));
         const invalid = chosen !== '300' && chaharparehFit(lyrics.value, selectedLanguage(), style.value, chosen,
@@ -1178,6 +1182,13 @@ function initCreateV2(root) {
         }
     }
     function suggestLength() {
+        if (root.hasAttribute('data-admin-lengths') && !chosenLength) {
+            updateLength();
+            const options=lengthInputs.filter(input=>!input.disabled && Number(input.value)>=60);
+            const best=options.find(input=>wordCount<=wordLimits[input.value]) || options.at(-1);
+            if (best) { restoreRadio('song_length',best.value); updateLength(); }
+            return;
+        }
         if (!chosenLength && (!lengths[selectedLanguage()] || unaffordable(selectedLength()))) {
             const available = lengthInputs.filter(input => !input.disabled && !unaffordable(input.value));
             const best = available.find(input => wordCount <= wordLimits[input.value]) || available.at(-1);
@@ -1195,12 +1206,18 @@ function initCreateV2(root) {
         const allowFive = allowed(300) && root.dataset.fiveLanguages?.split(',').includes(language);
         const five = lengthInputs.find(input => input.value === '300');
         if (five) {
+            if (root.hasAttribute('data-admin-lengths')) five.closest('label').hidden=!allowFive;
             five.disabled = !allowFive;
             if (five.disabled && five.checked) restoreRadio('song_length', defaultLength(language));
         }
         const writerFive = root.querySelector('[data-writer-length="300"]');
         if (writerFive) writerFive.disabled = !allowFive;
         const blocked = JSON.parse(root.dataset.unavailable || '{}')[language] || [];
+        if (root.hasAttribute('data-admin-lengths')) {
+            blocked.push(30);
+            const shortWriter=root.querySelector('[data-writer-length="30"]');
+            if (shortWriter) shortWriter.hidden=true;
+        }
         for (const seconds of [30,60,180]) {
             if (!allowed(seconds)) blocked.push(seconds);
         }
@@ -1213,6 +1230,7 @@ function initCreateV2(root) {
         const allowThreeMinutes = threeMinuteLanguages.includes(language) && !blocked.includes(180);
         const longest = lengthInputs.find(input => input.value === '180');
         if (longest) {
+            if (root.hasAttribute('data-admin-lengths')) longest.closest('label').hidden=!allowThreeMinutes;
             longest.disabled = !allowThreeMinutes;
             if (!allowThreeMinutes && longest.checked) restoreRadio('song_length', defaultLength(selectedLanguage()));
         }
@@ -1594,7 +1612,7 @@ function initCreateV2(root) {
         confirmLength();
         updateLength();
         if (written && originalDraft && !preview) {
-            const fitted = openMusic(input.value) || input.value === '300' ? originalDraft : fitWrittenLyrics(originalDraft, input.value, wordLimits[input.value], lengthRules[selectedLanguage()]);
+            const fitted = useFullDraft() || openMusic(input.value) || input.value === '300' ? originalDraft : fitWrittenLyrics(originalDraft, input.value, wordLimits[input.value], lengthRules[selectedLanguage()]);
             if (!fitted) {
                 go(2);
                 root.querySelector('#create-v2-writer-error').textContent = writerText.error;
@@ -1687,7 +1705,7 @@ function initCreateV2(root) {
         }
         if (writing || submitting) { event.preventDefault(); event.stopImmediatePropagation(); return; }
         if (!bedMode && currentStep !== 6) { event.preventDefault(); event.stopImmediatePropagation(); nextButton.click(); return; }
-        if (!bedMode && written && originalDraft && selectedLength() !== '300' && wordCount > wordLimits[selectedLength()]) {
+        if (!useFullDraft() && !bedMode && written && originalDraft && selectedLength() !== '300' && wordCount > wordLimits[selectedLength()]) {
             event.preventDefault(); event.stopImmediatePropagation();
             go(2);
             root.querySelector('#create-v2-write').focus();
@@ -1763,10 +1781,10 @@ function initCreateV2(root) {
             get busy() { return writing || submitting || quoteRefreshing; },
             get written() { return written; },
             get mismatch() { return isMismatch(detectLyricsScript(lyrics.value, config, selectedLanguage()), selectedLanguage(), config); },
-            get overLimit() { return written && originalDraft && selectedLength() !== '300' && wordCount > wordLimits[selectedLength()]; },
+            get overLimit() { return !useFullDraft() && written && originalDraft && selectedLength() !== '300' && wordCount > wordLimits[selectedLength()]; },
             fitWritten() {
                 if (!written || !originalDraft) return;
-                const fitted = openMusic(selectedLength()) || selectedLength() === '300' ? originalDraft : fitWrittenLyrics(originalDraft, selectedLength(), wordLimits[selectedLength()], lengthRules[selectedLanguage()]);
+                const fitted = useFullDraft() || openMusic(selectedLength()) || selectedLength() === '300' ? originalDraft : fitWrittenLyrics(originalDraft, selectedLength(), wordLimits[selectedLength()], lengthRules[selectedLanguage()]);
                 if (fitted) { lyrics.value = fitted; updateLyrics(); persist(); }
             },
             get fitted() {

@@ -76,6 +76,13 @@ class SettingsController extends Controller
     {
         foreach (\App\Services\Reels\ReelScenes::PRICES as $style => $_) {
             $key = $request->input('key');
+            if ($key==='preview_'.$style.'_price' && isset(\App\Services\Reels\ReelScenes::PREVIEW_PRICES[$style])) {
+                $value=$request->validate(['value'=>'required|integer|min:1|max:1000000'])['value'];
+                AdminSetting::updateOrCreate(['key'=>$key],['value'=>(string)$value,'cast'=>'int','group'=>'generation',
+                    'label'=>__('scenes.'.$style,[],'en'),'is_public'=>false,'updated_by'=>$request->user()->id]);
+                $this->settings->flush($key);
+                return back()->with('success',__('admin_settings.saved'));
+            }
             if (in_array($key, [$style.'_price', $style.'_everyone'], true)) {
                 $price = $key === $style.'_price';
                 $value = $request->validate(['value' => $price ? 'required|integer|min:1|max:1000000' : 'required|boolean'])['value'];

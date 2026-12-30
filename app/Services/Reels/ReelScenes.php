@@ -28,8 +28,13 @@ final class ReelScenes
         return $styles;
     }
 
-    public static function price(string $style): int
+    public const PREVIEW_PRICES = ['story_reel'=>10,self::WIDE=>18];
+
+    public static function price(string $style, ?bool $preview=null): int
     {
+        if (($preview ?? auth()->user()?->isAdmin()) && isset(self::PREVIEW_PRICES[$style])) {
+            return max(1,(int)app(AdminSettingsService::class)->get('preview_'.$style.'_price',self::PREVIEW_PRICES[$style]));
+        }
         return max(1, (int) app(AdminSettingsService::class)->get($style.'_price', self::PRICES[$style]));
     }
 

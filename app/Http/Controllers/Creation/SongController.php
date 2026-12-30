@@ -101,6 +101,9 @@ class SongController extends Controller
                 ? array_search($validated['pashto_mode'], LyriaModeResolver::SONG_LENGTH_MODES, true)
                 : ($validated['language'] === 'ps' ? 30 : 60)))
             : null;
+        if ($request->user()->isAdmin() && $request->boolean('studio_lengths') && !in_array($songLength,[60,180,240,300],true)) {
+            throw ValidationException::withMessages(['song_length'=>__('ui.create_v2.option_unavailable')]);
+        }
         if ($createV2 && isset($validated['song_length'])) {
             // Canonicalize new controls; retain historical receipt inputs for stale forms/replays.
             // Client cost/model fields are excluded by validation.
@@ -132,7 +135,7 @@ class SongController extends Controller
         if ($preview) {
             $validated['pronounce'] = $request->boolean('pronounce', true);
         }
-        if ($songLength >= 240 && trim(OwnerSongs::whole($validated['lyrics'])) === '') {
+        if ($songLength >= 240 && (!$request->user()->isAdmin() || ($validated['language']==='ps' && in_array($validated['style']??'',\App\Services\Pashto\OpenMusic::REFERENCE_STYLES,true))) && trim(OwnerSongs::whole($validated['lyrics'])) === '') {
             throw ValidationException::withMessages(['lyrics' => __('song_edit.long')]);
         }
         if ($request->has('quoted_cost') && (int)$request->input('quoted_cost') !== $settings->songCreditCost($songLength)) throw ValidationException::withMessages(['credits'=>__('ui.pricing_live.changed')]);

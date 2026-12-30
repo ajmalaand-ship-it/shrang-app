@@ -80,11 +80,12 @@
     $fourLanguages = $ownerSong ? $songControls->fiveLanguages(240, auth()->user()->isAdmin()) : [];
     if ($fourLanguages) $songLengthCosts[240] = app(\App\Services\AdminSettingsService::class)->songCreditCost(240);
     if ($ownerSong) $songLengthCosts[300] = app(\App\Services\AdminSettingsService::class)->songCreditCost(300);
-    $initialLength = (int) old('song_length', old('pashto_mode') ? array_search(old('pashto_mode'), \App\Services\AI\LyriaModeResolver::SONG_LENGTH_MODES, true) : ($lengthLanguage === 'ps' ? 30 : 60));
+    $initialLength = (int) old('song_length', old('pashto_mode') ? array_search(old('pashto_mode'), \App\Services\AI\LyriaModeResolver::SONG_LENGTH_MODES, true) : ($lengthLanguage === 'ps' && !auth()->user()->isAdmin() ? 30 : 60));
     if (! isset($songLengthCosts[$initialLength])) $initialLength = $lengthLanguage === 'ps' ? 30 : 60;
     if ($initialLength === 180 && ! in_array($lengthLanguage, $threeMinuteLanguages, true)) $initialLength = $lengthLanguage === 'ps' ? 30 : 60;
     $oldLength = old('song_length', old('pashto_mode') ? $initialLength : '');
     $oldLength = is_scalar($oldLength) && in_array((string) $oldLength, ['30', '60', '180'], true) ? (int) $oldLength : '';
+    if (auth()->user()?->isAdmin() && $initialLength===30) $initialLength=60;
     $initialSongCost = $songLengthCosts[$initialLength];
     $errorSteps = ['language'=>1, 'lyrics'=>2, 'style'=>3, 'creative_direction'=>3, 'voice'=>4, 'song_length'=>5, 'pashto_mode'=>5];
     $errorStep = $errors->any() ? min(array_map(fn ($key) => $errorSteps[$key] ?? 6, $errors->keys())) : 0;
@@ -124,6 +125,7 @@
      data-lyrics-url="{{ route('create.lyrics') }}" data-writer-enabled="{{ $lyricsWriterEnabled ? '1' : '0' }}"
      data-lyric-length-rules='@json(\App\Services\SongContentRetry::lengthRules())'
      @if(auth()->user()->isAdmin())
+     data-admin-lengths
      data-qawwali-lengths='@json($qawwaliLengths)'
      data-mangay-lengths='@json($mangayLengths)'
      data-classical-limits='{{ json_encode(array_filter(\App\Services\MusicGuide::limits(), fn($limit,$seconds) => app(\App\Services\SongControls::class)->useFour("ps",$seconds,true,$seconds>=60 && ($ownerSong || app(\App\Services\AdminSettingsService::class)->pashtoFourAudience()!=="off")), ARRAY_FILTER_USE_BOTH)) }}'
@@ -413,6 +415,7 @@
                 <details class="create-v2__more" id="create-v2-more-options" @if($errors->has('title')) open @endif><summary>{{ __('ui.create_v2.more_options') }}</summary><div class="create-v2__more-body">
                     <div class="sh-field"><label class="sh-label" for="create-v2-title">{{ __('ui.create.title_label') }} <span class="sh-label-opt">{{ __('ui.create.title_opt') }}</span></label><input id="create-v2-title" name="title" class="sh-input" maxlength="200" value="{{ $safeOld('title') }}"></div>
                 </div></details>
+                @if(auth()->user()->isAdmin())<input type="hidden" name="studio_lengths" value="1">@endif
                 <input type="hidden" name="quoted_cost" value="{{ $initialSongCost }}"><div class="create-v2__create-action"><p id="create-v2-uses-balance">{{ \App\Services\ArabicCount::label('ui.create_v2.uses_balance', ['credits'=>$initialSongCost, 'balance'=>max(0,$songSpendable-$initialSongCost)]) }}</p>
                     @include('components.song-choice')
                     <x-legal-acceptance :action="$newSteps ? __('ui.nav.create') : null" />
