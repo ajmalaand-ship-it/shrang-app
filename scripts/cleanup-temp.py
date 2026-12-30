@@ -43,8 +43,19 @@ def exclusions_from_tmpfiles():
 
 
 def busy_paths(root):
-    process = subprocess.run(['/usr/bin/lsof', '-nP', '-Fn', '+D', str(root)],
-                             capture_output=True, text=True, timeout=45)
+    args = ['/usr/bin/lsof', '-nP', '-Fn', '+D', str(root)]
+    # Unprivileged dry runs cannot stat the kernel's debug tracefs alias.
+    # Exempt only that verified, unrelated mount from stat, never a deletion scan.
+    trace = '/sys/kernel/debug/tracing'
+    if os.geteuid() != 0 and root.parts[1:2] == ('home',):
+        device = root.stat().st_dev
+        root_device = f'{os.major(device)}:{os.minor(device)}'
+        for line in Path('/proc/self/mountinfo').read_text().splitlines():
+            fields = line.split()
+            if fields[4] == trace and fields[2] != root_device and ' - tracefs ' in line:
+                args[1:1] = ['-e', trace]
+                break
+    process = subprocess.run(args, capture_output=True, text=True, timeout=45)
     if process.returncode not in (0, 1) or process.stderr.strip():
         raise RuntimeError('open_file_check_unavailable')
     return {line[1:].removesuffix(' (deleted)') for line in process.stdout.splitlines() if line.startswith('n/')}

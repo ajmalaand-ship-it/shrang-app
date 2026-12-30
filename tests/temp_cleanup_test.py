@@ -97,6 +97,14 @@ class CleanupSafetyTests(unittest.TestCase):
             self.assertEqual(0, cleanup.cleanup(self.root, 6, True)['deleted'])
             self.assertTrue(file.exists())
 
+    def test_incomplete_open_file_snapshot_aborts_even_on_success(self):
+        path = self.old('safe.bin')
+        with patch.object(cleanup.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, '', 'warning')) as run:
+            with self.assertRaisesRegex(RuntimeError, 'open_file_check_unavailable'):
+                cleanup.cleanup(self.root, 6, True)
+            self.assertNotIn('-e', run.call_args.args[0])
+        self.assertTrue(path.exists())
+
     def test_failed_open_file_snapshot_aborts_before_deletion(self):
         path = self.old('safe.bin')
         with patch.object(cleanup.subprocess, 'run', return_value=subprocess.CompletedProcess([], 2, '', 'unavailable')):
