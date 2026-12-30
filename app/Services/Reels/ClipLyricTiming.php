@@ -65,6 +65,17 @@ final class ClipLyricTiming
         if (! $lines) {
             throw new \RuntimeException('No known lyrics for Lyric Wave.');
         }
+        if ($editLines===null && $clip->user?->isAdmin()) {
+            $asset=$clip->mediaAssets()->whereKey($assetId)->where('is_primary',true)->first();
+            $job=$asset ? $clip->generationJobs()->find($asset->generation_job_id) : null;
+            if ($job && isset($job->request_metadata['studio_audit'])) {
+                $take=\App\Services\SongTakes::snapshot($clip,$asset,$job);
+                $cues=$take['timeline']??[];
+                $digest=$take['local_sha256']??$take['native_sha256']??null;
+                if ($digest && $cues && \App\Services\SingingTiming::complete($lines,$cues)
+                    && end($cues)['end']<=$duration && hash_equals($digest,hash_file('sha256',$audio))) return $cues;
+            }
+        }
         $signature = hash('sha256', json_encode([$assetId, $clip->language, $lines, round($duration, 3)], JSON_THROW_ON_ERROR));
         $lock = Cache::lock('reel-lyric-timing:'.$clip->getKey(), 310);
         if (! $lock->get()) {

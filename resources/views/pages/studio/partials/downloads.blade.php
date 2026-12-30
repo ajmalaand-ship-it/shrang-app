@@ -6,7 +6,9 @@
                     <a href="{{ $audioDownload }}" class="sh-btn sh-btn--ghost" download>{{ $clip->isNarration() || $audioAsset->mime_type === 'audio/wav' ? __('ui.common.download') : __('ui.song_studio.download_song') }}</a>
                 @endif
             </div>
-            @if($audioDownload && auth()->user()?->isAdmin() && $clip->user_id === auth()->id()
+            @if($audioDownload && ($previewStudio??false))
+                @include('pages.studio.partials.excerpt',['player'=>'studioAudio','excerptTools'=>$tools])
+            @elseif($audioDownload && auth()->user()?->isAdmin() && $clip->user_id === auth()->id()
                 && $audioAsset->type === 'song_audio' && $audioAsset->mime_type === 'audio/mpeg'
                 && $audioAsset->duration_seconds > 0 && $audioAsset->duration_seconds <= 305)
                 <details data-download-part>

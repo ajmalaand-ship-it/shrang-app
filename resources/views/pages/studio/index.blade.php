@@ -168,7 +168,9 @@ $coverDefaults = session('progress_cover', []);
     $creditLabel = fn ($cost) => $cost === null ? ''
         : ($cost === 0 ? __('ui.pricing_live.free') : \App\Services\ArabicCount::label('ui.pricing_live.credits', ['credits' => $cost]));
     $tools = \App\Services\SongChanges::options($clip,$audioAsset,auth()->user());
-    $editor = isset($tools['groups']) && $audioAsset && \App\Services\OwnerSongs::enabled(auth()->user(), \App\Services\OwnerSongs::FIX)
+    $previewStudio=($newStudio??false) && $audioAsset?->type==='song_audio' && \App\Services\StudioPreview::enabled($clip);
+    if ($previewStudio) $tools=\App\Services\StudioPreview::tools($clip,$audioAsset,$tools);
+    $editor = !auth()->user()->isAdmin() && isset($tools['groups']) && $audioAsset && \App\Services\OwnerSongs::enabled(auth()->user(), \App\Services\OwnerSongs::FIX)
         ? \App\Services\SongTakes::panel($clip,$audioAsset) : null;
     $reading = $canRegenerate && $audioAsset->type === 'song_audio'
         ? app(\App\Services\PoemLanguage::class)->forUser((string)$clip->lyrics_input, $clip->language, auth()->user()) : null;
@@ -179,6 +181,7 @@ $coverDefaults = session('progress_cover', []);
         $controls = app(\App\Services\SongControls::class);
         $songLength = $clip->ai_metadata['owner_seconds'] ?? $songLength;
         foreach ([30,60,180,240,300] as $length) {
+            if ($previewStudio && $length===30) continue;
             if (!$controls->available($versionLanguage,$length,auth()->user()->isAdmin())
                 || ($length===180 && !$settings->threeMinuteAllowed($versionLanguage))) continue;
             $lengthPrices[$length] = $settings->songCreditCost($length);
@@ -281,7 +284,10 @@ $coverDefaults = session('progress_cover', []);
     </div>
 @endif
     @if($editor) @include(auth()->user()->isAdmin() && !in_array($editor['state']['status'] ?? '', ['working','ready'],true) ? 'pages.studio.partials.batch-fix' : 'pages.studio.partials.line-fix') @endif
-    @if(!empty($tools['groups'])) @include('pages.studio.partials.song-changes') @endif
+    @if($previewStudio)
+        @include('pages.studio.partials.preview-panels')
+        <script src="{{ asset('js/studio-preview.js') }}?v={{ filemtime(public_path('js/studio-preview.js')) }}" defer></script>
+    @elseif(!empty($tools['groups'])) @include('pages.studio.partials.song-changes') @endif
     @include('pages.studio.partials.covers')
 @if($audioAsset)
     @php

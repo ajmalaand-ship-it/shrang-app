@@ -34,6 +34,7 @@ class AccountWriteGuard
             if (! $job || ! in_array($job->status, ['pending', 'running'], true)) {
                 return null;
             }
+            if ($job->status==='running' && !empty($job->request_metadata['studio_preview'])) return null;
             $job->update(['status' => 'running', 'progress_stage' => 'generating', 'started_at' => now(), 'attempts' => $job->attempts + 1]);
 
             return $job;

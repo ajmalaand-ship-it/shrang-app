@@ -51,6 +51,8 @@ final class SongTakes
             ...(isset($audio->metadata['line_mix'])
                 ? [...decrypt($audio->metadata['line_mix']),'joined'=>true,'joined_sha256'=>$audio->metadata['joined_sha256']]
                 : ['native_sha256'=>$audio->metadata['native_sha256']??null]),
+            ...(isset($job->request_metadata['studio_timeline'])?['timeline'=>$job->request_metadata['studio_timeline']]:[]),
+            ...(isset($job->request_metadata['studio_audit'])?['operations'=>[$job->request_metadata['studio_audit']]]:[]),
             'edit' => $job->request_metadata['lyria_edit'] ?? null,
             'date' => ($job->completed_at ?? $job->created_at)->timestamp,
             'poem' => (string) $clip->lyrics_input,

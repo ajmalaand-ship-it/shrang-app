@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'piano' => 'ピアノ',
+    'guitar' => 'ギター',
+    'violin' => 'バイオリン',
+    'flute' => 'フルート',
+    'drums' => 'ドラム',
+    'bass' => 'ベース',
+    'cello' => 'チェロ',
+    'saxophone' => 'サックス',
+    'trumpet' => 'トランペット',
+    'harp' => 'ハープ',
+    'accordion' => 'アコーディオン',
+    'synthesizer' => 'シンセサイザー',
+    'rubab' => 'ルバーブ',
+    'tabla' => 'タブラ',
+    'sitar' => 'シタール',
+    'mangay' => 'マンガイ',
+    'harmonium' => 'ハルモニウム',
+    'dhol' => 'ドール',
+    'oud' => 'ウード',
+    'ney' => 'ネイ',
+    'santoor' => 'サントゥール',
+];

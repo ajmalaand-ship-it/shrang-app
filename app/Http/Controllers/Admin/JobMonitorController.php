@@ -56,14 +56,15 @@ class JobMonitorController extends Controller
             $job->setAttribute('operational_reason', \App\Services\JobFailureDetails::summary($job, $failurePresenter));
         });
 
-        $attemptNotes = AiUsageLog::query()->whereIn('generation_job_id', $jobs->getCollection()->modelKeys())
-            ->whereIn('status', ['error', 'timeout'])->orderBy('created_at')
-            ->get(['generation_job_id', 'provider', 'model', 'finish_reason', 'capability', 'status', 'error_code', 'latency_ms', 'created_at'])
+        $usageByJob = AiUsageLog::query()->whereIn('generation_job_id', $jobs->getCollection()->modelKeys())
+            ->orderBy('created_at')
+            ->get(['generation_job_id', 'provider', 'model', 'finish_reason', 'capability', 'status', 'error_code', 'latency_ms', 'provider_cost_usd', 'created_at'])
             ->groupBy('generation_job_id');
 
         return response()->view('pages.admin.jobs.index', [
             'jobs' => $jobs,
-            'attemptNotes' => $attemptNotes,
+            'usageByJob' => $usageByJob,
+            'attemptNotes' => $usageByJob->map(fn ($entries) => $entries->whereIn('status',['error','timeout'])->values())->filter(fn ($entries) => $entries->isNotEmpty()),
             'filters' => $filters,
             'providers' => ['lyria', 'gemini', 'ffmpeg'],
             'jobTypes' => $this->jobTypes(),

@@ -172,8 +172,8 @@ final class ClipSharingPrivacyTest extends TestCase
         $job=$clip->generationJobs()->create(['user_id'=>$admin->id,'job_class'=>GenerateSongJob::class,
             'status'=>'done','request_metadata'=>$meta]);
         $audio->update(['generation_job_id'=>$job->id,'duration_seconds'=>60]);
-        $this->actingAs($admin)->get(route('studio.show',$clip))->assertOk()->assertSee('data-edits',false)
-            ->assertSee('data-index="2" data-original="One"',false)->assertSee('data-index="3" data-original="Two"',false)->assertSeeText('Sing again · Free');
+        $this->actingAs($admin)->get(route('studio.show',$clip))->assertOk()->assertSee('data-studio-preview',false)
+            ->assertDontSee('data-edits',false)->assertDontSee('data-change-card="fix-line"',false)->assertDontSeeText('Sing again · Free');
         $input=['audio'=>$audio->id,'token'=>(string) Str::uuid(),'index'=>2,'last'=>3,'words'=>"Two\nThree"];
         $url=route('studio.line.sing',$clip);
         $this->post($url,['last'=>2]+$input)->assertStatus(422);

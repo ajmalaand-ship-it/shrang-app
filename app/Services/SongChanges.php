@@ -92,6 +92,7 @@ final class SongChanges
     public static function validate(Request $request, Clip $clip, MediaAsset $audio): array
     {
         $options = self::options($clip, $audio, $request->user());
+        if ($request->boolean('studio_preview')) return StudioPreview::validate($request,$clip,$audio,$options);
         $action = $request->string('song_change')->toString();
         if (isset($options['reason'])) throw ValidationException::withMessages(['song_change'=>__('changes.'.$options['reason'])]);
         abort_unless(in_array($action,array_merge(...array_values($options['groups'] ?? [])),true),403);
@@ -113,12 +114,14 @@ final class SongChanges
         $audio = SongTakes::primary($source);
         $options = self::options($source,$audio,$job->user);
         $action = $input['song_change'];
+        $preview=!empty($input['studio_preview']) && $job->user->isAdmin();
+        if ($preview) $options=StudioPreview::tools($source,$audio,$options);
         if ($audio->id !== $input['audio'] || !in_array($action,array_merge(...array_values($options['groups'] ?? [])),true)
-            || $input['quoted_cost'] !== $options['price']) throw new \RuntimeException('Unavailable change');
+            || (!$preview && $input['quoted_cost'] !== $options['price'])) throw new \RuntimeException('Unavailable change');
         $take = SongTakes::snapshot($source,$audio,$source->generationJobs()->findOrFail($audio->generation_job_id));
         $seconds = (int)round($audio->duration_seconds);
         $detail = $input['detail'];
-        $extended = in_array($action,self::GROUPS['longer'],true);
+        $extended = $action==='prepend' || in_array($action,self::GROUPS['longer'],true);
         if ($extended && $seconds >= 300) throw new \RuntimeException('Duration limit');
         $poem = $take['poem'];
         $words = $take['words'];
@@ -129,6 +132,7 @@ final class SongChanges
         }
         $task = match ($action) {
             'lines','omitted'=>"Continue with the same singer. Sing exactly these additional lines once:\n".$detail,
+            'prepend'=>'Prepend an instrumental intro.',
             'extend_ending'=>'Append a new instrumental outro with a natural resolution.',
             'beginning'=>'Replace only the intro with a new musical opening.',
             'chorus'=>'Change only the chorus arrangement and melody.',
@@ -145,7 +149,26 @@ final class SongChanges
         $instruction = $extended
             ? 'Extend the song past its current end. Do not restart or repeat earlier sections. Preserve all existing audio. Return the full song, at most 300 seconds total. '
             : 'Return the full song. Preserve the exact duration, timing and all unaffected sounds and words. ';
-        $result = app(LyriaProvider::class)->editSong($job->id,SongTakes::interaction($take),$seconds,$instruction.$task,$job->user_id,$job->id);
+        if ($preview) {
+            $hash=hash_file('sha256',app(MediaStorageService::class)->path($audio));
+            if (!hash_equals($job->request_metadata['preview_parent_hash']??'',$hash)) throw new \RuntimeException('Stale recording');
+            $job->update(['request_metadata'=>[...$job->request_metadata,'source_cues'=>$options['cues'],
+                'studio_sent'=>now()->toIso8601String(),'studio_problem'=>'unknown']]);
+        }
+        $prompt=$preview?StudioPreview::instruction($input,$task,$seconds):$instruction.$task;
+        $result = app(LyriaProvider::class)->editSong($job->id,SongTakes::interaction($take),$seconds,$prompt,$job->user_id,$job->id);
+        if ($preview) {
+            $problem=match(true) {
+                ($result['status']??'')==='done'=>null,
+                !empty($result['interaction_rejected'])=>'incompatible',
+                in_array($result['error_category']??'',['provider_rejected','copyright'],true)=>'refused',
+                ($result['http_status']??0)>0 && $result['http_status']!==408=>'failed',
+                default=>'unknown',
+            };
+            if (!$problem && $input['range'] && !StudioPreview::checkPlan($words,decrypt($result['lyria_edit'])['plan']??'')) $problem='foreign';
+            $job->update(['request_metadata'=>[...$job->request_metadata,'studio_received'=>now()->toIso8601String(),'studio_problem'=>$problem]]);
+            if ($problem) throw new \RuntimeException('Cannot verify result');
+        }
         if (($result['status'] ?? '') !== 'done' || empty($result['audio_data'])) throw new \RuntimeException('Edit failed');
         if ($job->user->isAdmin() && !empty($take['joined'])) {
             $carry=!in_array($action,self::GROUPS['stems'],true) && LineJoin::carry($source,$take,$result,$words);

@@ -22,7 +22,7 @@
     },true)
     </script>
 @elseif($lastChange?->status === 'failed')
-    <p role="status" class="sh-card sh-card__body">{{ \App\Services\StudioChange::failure($lastChange) }}        <a class="sh-btn sh-btn--ghost" href="{{ route('progress.edit',$lastChange) }}">{{ __('ui.progress.retry') }}</a>
+    <p role="status" class="sh-card sh-card__body">{{ \App\Services\StudioChange::failure($lastChange) }} @if(($lastChange->request_metadata['studio_change']['action']??'')!=='fix')<a class="sh-btn sh-btn--ghost" href="{{ route('progress.edit',$lastChange) }}">{{ __('ui.progress.retry') }}</a>@endif
     </p>
 @endif
 @if($earlier->isNotEmpty())

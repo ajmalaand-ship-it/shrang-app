@@ -96,6 +96,14 @@ class AudioController extends Controller
         $language = (string) $clip->language;
         $decision = null;
         $change = $request->has('song_change') ? \App\Services\SongChanges::validate($request,$clip,$audioAsset) : null;
+        if ($request->boolean('studio_preview')) {
+            abort_unless(\App\Services\StudioPreview::enabled($clip),403);
+            if ($audioAsset->id!==$request->input('audio')) throw ValidationException::withMessages(['audio'=>__('studio_change.incompatible')]);
+            if ($change && $change['range'] && in_array($change['direction'],\App\Services\StudioPreview::CUTS,true)) {
+                return redirect(StudioChange::destination(\App\Services\StudioPreview::cut($clip,$audioAsset,$change)));
+            }
+            if (!$change) $request->validate(['song_length'=>'required|in:60,180,240,300','quoted_cost'=>'required|integer']);
+        }
         if ($change) {
             $validated = $change;
             $preview = false;
@@ -159,7 +167,7 @@ class AudioController extends Controller
             }
             return app(PaidSubmissionService::class)->claim(
                 $request, $validated, $jobClass, $clip, [GenerateSongJob::class, GenerateBedMusicJob::class],
-                $jobClass !== GenerateSongJob::class ? null : function (string $id) use ($clip, $language, $decision, $validated) {
+                $jobClass !== GenerateSongJob::class ? null : function (string $id) use ($clip, $language, $decision, $validated,$request) {
                     $root = $clip->ai_metadata['version_root'] ?? $clip->id;
                     $last = Clip::where('user_id',$clip->user_id)->where('ai_metadata->version_root',$root)
                         ->get(['ai_metadata'])->max(fn ($row) => $row->ai_metadata['version_number'] ?? 1);
@@ -174,6 +182,13 @@ class AudioController extends Controller
                     $result['job']->update(['request_metadata'=>['version_source'=>$clip->id,'poem_language'=>$decision]]);
                     if (StudioChange::enabled($clip)) {
                         $child->update(['ai_metadata'=>[...$child->ai_metadata,'studio_draft'=>$clip->id]]);
+                        if ($request->boolean('studio_preview')) {
+                            $asset=\App\Services\SongTakes::primary($clip);
+                            if ($asset->id!==$request->input('audio')) throw ValidationException::withMessages(['audio'=>__('studio_change.incompatible')]);
+                            $result['job']->update(['request_metadata'=>[...$result['job']->request_metadata,
+                                'studio_preview'=>true,'preview_parent_hash'=>hash_file('sha256',app(\App\Services\MediaStorageService::class)->path($asset)),
+                                'studio_fields'=>encrypt($request->only('detail','other','direction','target','style','voice','song_length','creative_direction'))]]);
+                        }
                         StudioChange::attach($result['job'],$clip,$validated['song_change'] ?? 'another',detail:$validated['detail'] ?? null);
                     }
                     return $result['job'];
@@ -189,7 +204,7 @@ class AudioController extends Controller
             $genJob->update(['request_metadata'=>[...$genJob->request_metadata,
                 'owner_pronounce'=>$clip->ai_metadata['owner_pronounce'] ?? true, 'requested_duration'=>$songLength]]);
         }
-        $billing = $this->billing->checkAndReserve($user, $billingType, $genJob->id, $songLength, $change['quoted_cost'] ?? null);
+        $billing = $this->billing->checkAndReserve($user, $billingType, $genJob->id, $songLength, $change['quoted_cost'] ?? ($request->boolean('studio_preview') ? $request->integer('quoted_cost') : null));
 
         if (! $billing['ok']) {
             \Illuminate\Support\Facades\DB::transaction(function () use ($genJob,$clip) {
@@ -202,7 +217,7 @@ class AudioController extends Controller
             return redirect()
                 ->route('studio.show', $clip)
                 ->with('generation_error_help', \App\Services\GenerationErrorCatalog::helpUrl($billing['error_code'] ?? 'billing_reservation_error'))
-                ->withErrors(['credits' => $billing['message']]);
+                ->withInput($request->except('_token','submission_token'))->withErrors(['credits' => $billing['message']]);
         }
 
         // Keep the current audio playable while regeneration runs.

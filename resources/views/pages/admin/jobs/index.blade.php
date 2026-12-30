@@ -153,7 +153,16 @@
                             @endif
                         </td>
                         <td style="font-size:0.75rem;white-space:nowrap;"><div>Queued: {{ $job->created_at?->format('Y-m-d H:i:s') ?? '—' }}</div><div>Started: {{ $job->started_at?->format('Y-m-d H:i:s') ?? '—' }}</div><div>Finished: {{ $job->completed_at?->format('Y-m-d H:i:s') ?? '—' }}</div></td>
-                        <td>{{ $duration === null ? '—' : $duration.'s' }}</td>
+                        <td>{{ $duration === null ? '—' : $duration.'s' }}
+                            @foreach($usageByJob->get($job->id,[]) as $usage)
+                                <div>{{ $usage->latency_ms ?? '—' }} ms · {{ is_null($usage->provider_cost_usd)?'—':'$'.number_format($usage->provider_cost_usd,4) }}</div>
+                            @endforeach
+                            @if(isset($job->request_metadata['studio_sent']))
+                                <div title="{{ __('preview.time') }}">@foreach([$job->request_metadata['studio_sent'],$job->request_metadata['studio_received']??null,$job->request_metadata['studio_audit']['verified_at']??null] as $step)
+                                    {{ $step ? substr($step,11,8) : '—' }} @unless($loop->last)→@endunless
+                                @endforeach</div>
+                            @endif
+                        </td>
                     </tr>
                     <tr id="details-{{ $job->id }}" hidden>
                         <td colspan="10"><div class="job-detail-body">

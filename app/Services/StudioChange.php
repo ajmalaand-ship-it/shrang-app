@@ -45,6 +45,9 @@ final class StudioChange
     public static function failure(GenerationJob $job): string
     {
         $metadata = $job->request_metadata;
+        if ($problem=$metadata['studio_problem']??null) {
+            return __(in_array($problem,['refused','failed','incompatible'],true) ? 'studio_change.'.$problem : 'preview.'.$problem);
+        }
         if (($metadata['studio_change']['action'] ?? '') === 'fix') {
             if (!empty($metadata['studio_change']['skipped'])) {
                 $messages=[];
@@ -92,7 +95,10 @@ final class StudioChange
             [$old,$new] = self::pair($job,$clip);
             $action = $data['action'];
             abort_if($choice === 'both' && !self::both($action),422);
-            if ($action === 'cover') {
+            if (!empty($job->request_metadata['studio_preview']) && self::both($action)) $choice='both';
+            if (in_array($action,StudioPreview::CUTS,true)) {
+                if ($choice==='new') self::activate($clip,$old,$new);
+            } elseif ($action === 'cover') {
                 $service = app(CoverSelectionService::class);
                 $choice === 'new' ? $service->use($clip,$new) : $service->keep($clip,$new);
             } elseif ($choice === 'both') {

@@ -77,6 +77,16 @@ class GenerateSongJob implements ShouldQueue
                 [$result,$poem,$words] = SongChanges::perform($job,$this->params['change']);
                 $bytes = $audioValidation->decode($result['audio_data']);
                 if (!$bytes) throw new \RuntimeException('Invalid edit');
+                if (!empty($this->params['change']['studio_preview'])) {
+                    $workspace=app(\App\Services\GenerationTemporaryStorage::class)->begin($job->id);
+                    try {
+                        $path=$workspace->directory.'/studio.mp3';
+                        if (file_put_contents($path,$bytes)!==strlen($bytes)) throw new \RuntimeException('Write failure');
+                        $probe=$audioValidation->probeMp3($path);
+                        if (!$probe) throw new \RuntimeException('Invalid edit');
+                        \App\Services\StudioPreview::verify($job,$this->params['change'],$path,$probe['duration_seconds']);
+                    } finally { $workspace->close(); }
+                }
                 $this->saveAudio($job,$bytes,$poem,$result,$mediaStorage,$billing,$audioValidation,$creditService,null,['lyrics'=>$words]);
             } catch (\Throwable $error) {
                 $this->failed($error);
@@ -258,7 +268,7 @@ class GenerateSongJob implements ShouldQueue
             }
             if ($previewMusic) {
                 $source = ($open || $readWhole) ? $sourceLyrics : ($long && $classical ? MusicGuide::previewSource($original, $sourceLyrics)
-                    : ($long ? OwnerSongs::whole($original) : $original));
+                    : ($long && !$admin ? OwnerSongs::whole($original) : $original));
                 $selection = ['lyrics' => $source];
                 // The open builder supplies all music directions after voice selection.
                 $music = ($qawwali || $styleKey === OpenMusic::MANGAY) ? ['music'=>''] : app(\App\Services\AI\LabText::class)->prepare([
@@ -572,6 +582,14 @@ class GenerateSongJob implements ShouldQueue
                 $providerParams['song_retry_request']=['mode'=>$route,'prompt'=>$providerParams['prompt']];
                 $result=$send();
             }
+            $safePreview=$admin && $preview && !$open && !$classical && !$oldFallback && !in_array($styleKey,OpenMusic::REFERENCE_STYLES,true);
+            $confirmedTechnical=$safePreview && $duration<=180 && in_array($result['http_status']??0,[404,410,500,502,503],true)
+                && !in_array($result['error_category']??'',['copyright','provider_rejected'],true) && $this->technicalFailure($result);
+            if ($confirmedTechnical && $four && $controls->allowed($language,false,$duration)) {
+                $job->update(['request_metadata'=>[...$job->request_metadata,'studio_old_singer'=>true]]);
+                $this->performSong($job,$aiService,$promptService,$creditService,$audioValidation,$billing,$mediaStorage,true);
+                return;
+            }
             $fallback = !$qawwali && $styleKey !== OpenMusic::MANGAY && !$preview && $controls->allowed($language, false, $duration) && $providerParams['pashto_four'] && $this->technicalFailure($result);
             if ($fallback && (($retry && isset($job->request_metadata['performance'])) || $mix !== null || $controls->profile($language, false) !== null || $language !== 'ps')) {
                 // Prepare again from source without starting a second job or credit reservation.
@@ -625,7 +643,7 @@ class GenerateSongJob implements ShouldQueue
                         && $this->scheduleContentRetry($job, $outbound, $diagnostics)) {
                     return;
                 }
-                if ($qawwali || $fallback || $styleKey === OpenMusic::MANGAY) {
+                if (($admin && $preview) || $qawwali || $fallback || $styleKey === OpenMusic::MANGAY) {
                     app(GenerationTerminalService::class)->failOrDefer($job->id, 'terminal_provider_or_output_failure', null, (int) $job->attempts, $diagnostics);
                     return;
                 }
@@ -669,6 +687,10 @@ class GenerateSongJob implements ShouldQueue
                 'generation_job_id' => $this->generationJobId,
                 'exception' => class_basename($e),
             ]);
+            if ($preview && $admin && isset($send)) {
+                $this->failed($e);
+                return;
+            }
             AccountWriteGuard::progress($job->id, 'queued');
             throw $e;
         }
@@ -762,7 +784,7 @@ class GenerateSongJob implements ShouldQueue
                 return;
             }
             if (isset($this->params['change'])) {
-                $extended = in_array($this->params['change']['song_change'],SongChanges::GROUPS['longer'],true);
+                $extended = $this->params['change']['song_change']==='prepend' || in_array($this->params['change']['song_change'],SongChanges::GROUPS['longer'],true);
                 $length = $probe['duration_seconds'];
                 $stem = in_array($this->params['change']['song_change'],SongChanges::GROUPS['stems'],true);
                 if (($stem && abs($length-$job->request_metadata['source_seconds']) > 2)

@@ -7,7 +7,10 @@
 @section('content')
 @php
     $action = $data['action'];
+    $audit=$job->request_metadata['studio_audit']??[];
+    $separate=!empty($job->request_metadata['studio_preview']) && \App\Services\StudioChange::both($action);
     $label = match($action) {
+        'start_voice','fade','prepend','extend_ending','isolate'=>__('preview.'.$action),
         'another' => __('song_edit.another'),
         'cover' => __('ui.covers.new_cover'),
         default => __('changes.'.$action),
@@ -29,6 +32,10 @@
         @endforeach
     @endif
     @if(($job->request_metadata['carried_lines']??true)===false)<p role="alert">{{ __('changes.lose') }}</p>@endif
+    @if($audit['outside']??false)<p role="alert">{{ __('preview.outside') }}</p>@endif
+    @if($action!=='cover' && !$separate && $action!=='fix')
+        <button type="button" class="sh-btn sh-btn--ghost" data-listen-change="{{ max(0,($audit['at']??0)-1) }}" data-finish="{{ ($audit['end']??(($audit['at']??0)+10))+1 }}">{{ __('preview.hear') }}</button>
+    @endif
     <div class="versions @if($action === 'cover') pictures @endif">
     @foreach(['old'=>$old,'new'=>$new] as $key=>$asset)
         <section class="sh-card sh-card__body">
@@ -43,13 +50,27 @@
         </section>
     @endforeach
     </div>
-    @if(!empty($data['ranges']))
+    @if($action!=='cover')
         <script>
         document.querySelectorAll('[data-listen-change]').forEach(button=>button.addEventListener('click',()=>{
             const players=document.querySelectorAll('[data-version-audio]');
             for(const player of players){
                 player.pause();
                 player.currentTime=Number(button.dataset.listenChange);
+            }
+            if (button.dataset.finish) {
+                const old=players[0], next=players[1];
+                let switched=false;
+                const playNext=()=>{
+                    if(switched) return;
+                    switched=true;
+                    old.ontimeupdate=old.onended=null;
+                    old.pause();
+                    next.play().catch(()=>{});
+                };
+                old.onended=playNext;
+                old.ontimeupdate=()=>{if(old.currentTime>=Number(button.dataset.finish))playNext()};
+                next.ontimeupdate=()=>{if(next.currentTime>=Number(button.dataset.finish)){next.pause(); next.ontimeupdate=null}};
             }
             players[0].play().catch(()=>{});
         }));
@@ -63,10 +84,14 @@
         </details>
     @endif
     <form method="post" action="{{ route('studio.change',$job) }}">@csrf
-        <button class="sh-btn sh-btn--primary" name="choice" value="new">{{ __('song_edit.keep_new') }}</button>
+        @if($separate)
+            <button class="sh-btn sh-btn--primary" name="choice" value="both">{{ __('preview.keep') }}</button>
+        @else
+        <button class="sh-btn sh-btn--primary" name="choice"  value="new">{{ __('song_edit.keep_new') }}</button>
         <button class="sh-btn sh-btn--ghost" name="choice" value="old">{{ __('song_edit.keep_old') }}</button>
         @if(\App\Services\StudioChange::both($action))
             <button class="sh-btn sh-btn--ghost" name="choice" value="both">{{ __('studio_change.both') }}</button>
+        @endif
         @endif
     </form>
 </main>

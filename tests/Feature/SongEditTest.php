@@ -71,6 +71,144 @@ final class SongEditTest extends TestCase
         return $job;
     }
 
+    private function previewClip(): array
+    {
+        $song=$this->createSong('en',false,60,"blue morning sky\nred evening light");
+        $clip=$song->clip;
+        $asset=SongTakes::primary($clip);
+        $plan="[0:00 - 0:01] Intro\n[0:01 - 0:02] blue morning sky\n[0:02 - 0:03] Instrumental break\n[0:03 - 0:04] red evening light\n[0:04 - 0:06] Outro";
+        $song->update(['request_metadata'=>[...$song->request_metadata,'lyria_edit'=>encrypt(['id'=>'base','plan'=>$plan])]]);
+        $clip->update(['ai_metadata'=>[...$clip->ai_metadata,'kept_words'=>"blue morning sky\nred evening light"]]);
+        return [$clip,$asset,['studio_preview'=>1,'audio'=>$asset->id,'submission_token'=>(string)Str::uuid(),'quoted_cost'=>6]];
+    }
+
+    public function test_preview_admin_sections_identity_and_local_versions(): void
+    {
+        [$clip,$asset,$fields]=$this->previewClip();
+        $studio=route('studio.show',$clip);
+        $this->get($studio)->assertOk()->assertSeeInOrder(array_map(fn($item)=>'data-change-card="'.$item.'"',
+            ['change-longer','change-part','change-music','change-instruments','studio-audio-regenerate','change-instrumental',
+             'change-vocals','change-isolate','studio-cover','studio-reel-creation','change-download']),false)
+             ->assertSee('data-lyric-second',false)->assertDontSee('value="chorus"',false)->assertDontSee('join_lines',false);
+        $url=route('studio.audio.regenerate',$clip);
+        $this->post($url,['song_change'=>'chorus','direction'=>'strong']+$fields)->assertSessionHasErrors('song_change');
+        $this->post($url,['song_change'=>'add','detail'=>'drums and guitar']+$fields)->assertSessionHasErrors('song_change');
+        $this->post($url,['song_change'=>'prepend','target'=>301]+$fields)->assertSessionHasErrors('target');
+        $this->post($url,['song_change'=>'vocals','quoted_cost'=>0]+$fields)->assertSessionHasErrors('credits');
+        $before=$this->owner->refresh()->credit_balance;
+        $data=['song_change'=>'beginning','direction'=>'start_voice','quoted_cost'=>0]+$fields;
+        $response=$this->post($url,$data)->assertSessionHasNoErrors()->assertRedirect();
+        $job=GenerationJob::findOrFail(basename($response->headers->get('Location')));
+        $this->post($url,$data)->assertRedirect(route('studio.change',$job));
+        $this->get(route('studio.change',$job))->assertOk()->assertSee(__('preview.hear'));
+        $this->post(route('studio.change',$job),['choice'=>'new'])->assertRedirect();
+        $new=SongTakes::primary($clip);
+        self::assertTrue($new->metadata['local_mix']);
+        self::assertEqualsWithDelta(.18,decrypt($new->metadata['take'])['timeline'][0]['start'],.01);
+        $this->get($studio)->assertSee(__('changes.incompatible'))->assertDontSee('change-instruments');
+        $this->post(route('studio.earlier',[$clip,$asset]))->assertRedirect();
+        self::assertTrue($asset->is(SongTakes::primary($clip)));
+        self::assertSame($before,$this->owner->refresh()->credit_balance);
+        self::assertSame(0,$this->calls);
+    }
+
+    public function test_preview_stem_saved_separately_and_paid_only_once(): void
+    {
+        [$clip,$asset,$fields]=$this->previewClip();
+        $url=route('studio.audio.regenerate',$clip);
+        $before=$this->owner->refresh()->credit_balance;
+        $data=['song_change'=>'vocals']+$fields;
+        $r=$this->post($url,$data)->assertSessionHasNoErrors()->assertRedirect();
+        $job=GenerationJob::findOrFail(basename($r->headers->get('Location')));
+        $this->post($url,$data)->assertRedirect(route('progress.show',$job));
+        app()->call([Queue::pushed(GenerateSongJob::class)->last(),'handle']);
+        self::assertSame('done',$job->refresh()->status,$job->error_message??'');
+        $this->get(route('studio.change',$job))->assertOk()->assertSee(__('preview.keep'))->assertDontSee('value="new"',false);
+        $this->post(route('studio.change',$job),['choice'=>'new'])->assertRedirect();
+        self::assertTrue($asset->is(SongTakes::primary($clip)));
+        self::assertSame(1,$this->calls);
+        self::assertSame($before-6,$this->owner->refresh()->credit_balance);
+        $this->get(route('studio.show',$clip))->assertOk()->assertSee('data-saved-recording',false);
+    }
+
+    public static function previewOutcomes(): iterable
+    {
+        foreach (['prepend','extend_ending','lines','beginning','ending','break','outside','refused','stale','insufficient'] as $action) yield $action=>[$action];
+    }
+    #[\PHPUnit\Framework\Attributes\DataProvider('previewOutcomes')]
+    public function test_preview_verifies_result_before_charging_and_restores_source(string $action): void
+    {
+        [$clip,$asset,$fields]=$this->previewClip();
+        $url=route('studio.audio.regenerate',$clip);
+        $before=$this->owner->refresh()->credit_balance;
+        $source=app(\App\Services\MediaStorageService::class)->path($asset);
+        $original=hash_file('sha256',$source);
+        $ext=in_array($action,['prepend','extend_ending','lines']);
+        $duration=$ext?8:6;
+        [$from,$to]=match($action) {
+            'prepend','beginning'=>[.2,.7],
+            'break'=>[2.1,2.8],
+            'ending'=>[4.4,5.4],
+            'outside'=>[1.4,1.8],
+            default=>[6.25,7.75],
+        };
+        // A short, deterministic noise burst against the silent fixture tests the edit boundaries.
+        $bytes=(new \Symfony\Component\Process\Process(['/usr/bin/ffmpeg','-v','error','-f','lavfi','-i','anoisesrc=r=48000:a=0.2:d='.$duration.':s=52','-af',"volume=0:enable='not(between(t,$from,$to))'",'-ac','2','-f','mp3','pipe:1']))->mustRun()->getOutput();
+        $this->editResponse=['steps'=>[['type'=>'model_output','content'=>[
+            ['type'=>'text','text'=>"[0:00 - 0:01] Intro\n[0:01 - 0:02] blue morning sky\n[0:02 - 0:03] Instrumental break\n[0:03 - 0:04] red evening light\n[0:04 - 0:06] Outro"],
+            ['type'=>'audio','data'=>base64_encode($bytes)]]]]];
+        if ($action==='refused') $this->refusals=1;
+        if ($action==='insufficient') $this->owner->update(['credit_balance'=>0]);
+        $input=$ext?['target'=>8,'detail'=>'More words']:['direction'=>'soft'];
+        $input+=['song_change'=>in_array($action,['outside','refused','stale','insufficient'])?'ending':$action]+$fields;
+        $r=$this->post($url,$input);
+        if ($action==='insufficient') {
+            $r->assertSessionHasErrors('credits');
+            self::assertSame(0,$this->calls);
+            return;
+        }
+        $r->assertSessionHasNoErrors()->assertRedirect();
+        $job=GenerationJob::findOrFail(basename($r->headers->get('Location')));
+        if ($action==='stale') $job->update(['request_metadata'=>['preview_parent_hash'=>str_repeat('0',64)]+$job->request_metadata]);
+        $worker=Queue::pushed(GenerateSongJob::class)->last();
+        app()->call([$worker,'handle']);
+        app()->call([$worker,'handle']);
+        $job->refresh();
+        self::assertSame($action==='stale'?0:1,$this->calls);
+        if (in_array($action,['refused','stale'])) {
+            self::assertSame('failed',$job->status);
+            self::assertSame($before,$this->owner->refresh()->credit_balance);
+            self::assertSame($original,hash_file('sha256',$source));
+            return;
+        }
+        self::assertSame('done',$job->status,$job->request_metadata['studio_problem']??'job failed');
+        self::assertSame($before-6,$this->owner->refresh()->credit_balance);
+        $audit=$job->request_metadata['studio_audit'];
+        self::assertSame($action==='outside',$audit['outside']);
+        if ($action==='prepend') self::assertEqualsWithDelta(3,$job->request_metadata['studio_timeline'][0]['start'],.05);
+        $screen=$this->get(route('studio.change',$job))->assertOk();
+        if ($action==='outside') $screen->assertSee(__('preview.outside'));
+        $this->post(route('studio.change',$job),['choice'=>'new'])->assertRedirect();
+        self::assertFalse($asset->is(SongTakes::primary($clip)));
+        $this->get(route('studio.show',$clip))->assertOk();
+        $this->post(route('studio.earlier',[$clip,$asset]))->assertRedirect();
+        self::assertTrue($asset->is(SongTakes::primary($clip)));
+        self::assertSame($original,hash_file('sha256',$source));
+    }
+
+    public function test_preview_refuses_unrelated_words_before_billing(): void
+    {
+        [$clip,$asset,$fields]=$this->previewClip();
+        $before=$this->owner->refresh()->credit_balance;
+        $r=$this->post(route('studio.audio.regenerate',$clip),['song_change'=>'ending','direction'=>'soft']+$fields)->assertSessionHasNoErrors();
+        $job=GenerationJob::findOrFail(basename($r->headers->get('Location')));
+        app()->call([Queue::pushed(GenerateSongJob::class)->last(),'handle']);
+        self::assertSame('failed',$job->refresh()->status);
+        self::assertSame('foreign',$job->request_metadata['studio_problem']);
+        self::assertSame($before,$this->owner->refresh()->credit_balance);
+        self::assertSame(0,(int)$job->credits_charged);
+    }
+
     public function test_long_songs_use_the_same_recorded_readings_as_three_minutes(): void
     {
         foreach (['ps'=>'زما د زړه کتاب', 'fa_af'=>'به پیش امید کتاب'] as $language=>$line) {
@@ -153,8 +291,8 @@ final class SongEditTest extends TestCase
         $first = trim(str_repeat('word ',298))."\nend";
         $job = $this->createSong('ps',false,300,$first."\n\ntwo\nthree");
         self::assertSame(300,$job->request_metadata['requested_duration']);
-        self::assertSame($first,$job->request_metadata['song_outbound_attempts'][0]['lyrics']);
-        self::assertSame($first,ClipLyricTiming::lyrics($job->clip));
+        self::assertSame($first."\n\ntwo\nthree",$job->request_metadata['song_outbound_attempts'][0]['lyrics']);
+        self::assertSame($first."\n\ntwo\nthree",ClipLyricTiming::lyrics($job->clip));
         self::assertSame(1000 - 6 * 8 - 15, $this->owner->refresh()->credit_balance);
     }
 
@@ -216,7 +354,7 @@ final class SongEditTest extends TestCase
         }
         $this->post($url,$data)->assertForbidden();
         $this->post(route('admin.ai.update'),['key'=>OwnerSongs::FIX,'value'=>'admins'])->assertRedirect();
-        $this->get(route('studio.show',$clip))->assertOk()->assertSee('data-change-card="fix-line"',false)->assertSeeText(__('changes.fix'))->assertDontSee('private-plan');
+        $this->get(route('studio.show',$clip))->assertOk()->assertDontSee('data-change-card="fix-line"',false)->assertDontSeeText(__('changes.fix'))->assertDontSee('private-plan');
         $this->travel(55)->days();
         $this->get(route('studio.show',$clip))->assertOk()->assertDontSee('data-change-card="fix-line"',false)->assertDontSeeText(__('changes.fix'));
         $this->post($url,$data)->assertNotFound();
@@ -297,7 +435,7 @@ final class SongEditTest extends TestCase
         $song = $this->createSong();
         $clip = $song->clip;
         $audio = SongTakes::primary($clip);
-        $studio = $this->get(route('studio.show',$clip))->assertOk()->assertSee('change-longer')->assertSee('change-stems');
+        $studio = $this->get(route('studio.show',$clip))->assertOk()->assertSee('change-longer')->assertSee('change-instrumental')->assertSee('change-vocals');
         $storage = app(\App\Services\MediaStorageService::class);
         $key = 'covers/'.Str::uuid().'.jpg';
         \Illuminate\Support\Facades\Storage::disk($storage->writeDisk())->put($key,'sample');
@@ -529,13 +667,15 @@ final class SongEditTest extends TestCase
             self::assertSame('failed',$job->status);
             self::assertNotEmpty($job->error_message);
             $panel = match($action) {
-                'lines','extend_ending'=>'change-longer','beginning'=>'change-part','add'=>'change-music',
-                'instrumental','vocals','isolate'=>'change-stems','another'=>'studio-audio-regenerate','cover'=>'studio-cover',
+                'lines','extend_ending'=>'change-longer','beginning'=>'change-part','add'=>'change-instruments',
+                'instrumental','vocals','isolate'=>'change-'.$action,'another'=>'studio-audio-regenerate','cover'=>'studio-cover',
             };
             $this->get(route('progress.show',$job))->assertOk()->assertSee(route('progress.edit',$job))->assertDontSee('data-default-edit',false);
             $destination = route('studio.show',$clip).'#'.$panel;
             $this->get(route('progress.edit',$job))->assertRedirect($destination);
-            $return = $this->get(route('studio.show',$clip))->assertOk()->assertSee('id="'.$panel.'"',false);
+            $return = $this->get(route('studio.show',$clip))->assertOk();
+            if ($action==='beginning') $return->assertSee(__('preview.not_available'));
+            else $return->assertSee('id="'.$panel.'"',false);
             if ($action === 'lines') $return->assertSee('>flute</textarea>',false);
             $this->post(route('progress.retry',$job))->assertRedirect($destination);
             $this->getJson(route('studio.job.status',$job))->assertJsonPath('failure_presentation.message',__('studio_change.failed'));
@@ -738,7 +878,7 @@ final class SongEditTest extends TestCase
     {
         $clip=$this->createSong('ps',true,60,"زما کتاب\nبل کتاب")->clip;
         $audio=SongTakes::primary($clip);
-        $this->get(route('studio.show',$clip))->assertSee('name="join_lines"',false)->assertDontSee('name="native_lyrics"',false)->assertDontSee('name="passage"',false);
+        $this->get(route('studio.show',$clip))->assertDontSee('name="join_lines"',false)->assertDontSee('name="native_lyrics"',false)->assertDontSee('name="passage"',false);
         $source=GenerationJob::findOrFail($audio->generation_job_id);
         $snapshot=SongTakes::snapshot($clip,$audio,$source);
         foreach (['expired-source','mismatched','base'] as $parent) {
@@ -775,7 +915,7 @@ final class SongEditTest extends TestCase
     {
         $poem = "زما کتاب\nبل کتاب\nزما کتاب";
         $clip = $this->createSong('ps',true,60,$poem)->clip;
-        $this->get(route('studio.show',$clip))->assertSee('data-estimate',false);
+        $this->get(route('studio.show',$clip))->assertDontSee('data-estimate',false);
         $old = SongTakes::primary($clip);
         foreach (['base','child'] as $n=>$parent) {
             $audio = SongTakes::primary($clip);
@@ -986,7 +1126,7 @@ final class SongEditTest extends TestCase
         $source->update(["request_metadata"=>[...$source->request_metadata,"song_outbound_attempts"=>[]]]);
         $audio = SongTakes::primary($clip);
         $studio = route('studio.show',$clip);
-        $this->get($studio)->assertOk()->assertSee('data-edits',false)->assertSee(__('studio_change.tap'))->assertSee(__('studio_change.unchanged'));
+        $this->get($studio)->assertOk()->assertDontSee('data-edits',false)->assertDontSee(__('studio_change.tap'))->assertSee('data-studio-preview',false);
         $balance=$this->owner->refresh()->credit_balance;
         $this->heard = [
                 ['line_id'=>1,'start'=>0.5,'end'=>3],['line_id'=>2,'start'=>3.5,'end'=>5.5],
@@ -1003,11 +1143,11 @@ final class SongEditTest extends TestCase
             self::assertSame($balance,$this->owner->refresh()->credit_balance);
             self::assertArrayNotHasKey('word_edit_retry',$job->refresh()->request_metadata);
             if ($refusals) {
-                $this->get($studio)->assertSee('>ستر کتاب</textarea>',false);
-                $this->get(route('progress.edit',$job))->assertRedirect($studio.'#fix-line')
+                $this->get($studio)->assertDontSee('name="join_lines"',false);
+                $this->get(route('progress.edit',$job))->assertRedirect($studio)
                     ->assertSessionHas('studio_restore.changes',[0=>'ستر کتاب',1=>'بل کتاب']);
-                $this->get($studio)->assertSee('>ستر کتاب</textarea>',false)->assertSee('checked',false);
-                $this->post(route('progress.retry',$job))->assertRedirect($studio.'#fix-line');
+                $this->get($studio)->assertDontSee('name="join_lines"',false);
+                $this->post(route('progress.retry',$job))->assertRedirect($studio);
                 self::assertSame('failed',$job->status);
                 $this->getJson(route('studio.job.status',$job))->assertJsonPath('failure_presentation.message',__('studio_change.refused'));
                 $this->get($studio)->assertSee(__('studio_change.refused'));
@@ -1020,7 +1160,7 @@ final class SongEditTest extends TestCase
         $this->post($url,['choice'=>'new'])->assertRedirect();
         self::assertSame('',ClipLyricTiming::lyrics($clip->refresh()));
         self::assertStringContainsString('ستر کتاب',$clip->lyrics_input);
-        $this->get($studio)->assertSee('data-version-audio',false)->assertSee('data-edits',false);
+        $this->get($studio)->assertSee('data-version-audio',false)->assertDontSee('data-edits',false);
     }
     public function test_joined_groups_keep_base_and_replace_one_line_without_drift(): void
     {
@@ -1036,7 +1176,7 @@ final class SongEditTest extends TestCase
                 return $c;
             }
         });
-        $this->get(route('studio.show',$clip))->assertSee('name="join_lines"',false)->assertSee('data-estimate',false);
+        $this->get(route('studio.show',$clip))->assertDontSee('name="join_lines"',false)->assertDontSee('data-estimate',false);
         $signal=(new \Symfony\Component\Process\Process(['/usr/bin/ffmpeg','-v','error','-f','lavfi','-i',
             'anoisesrc=r=48000:seed=21:a=0.1','-t','6','-ac','2','-f','mp3','pipe:1']))->mustRun()->getOutput();
         $donor=(new \Symfony\Component\Process\Process(['/usr/bin/ffmpeg','-v','error','-f','lavfi','-i',
@@ -1088,7 +1228,7 @@ final class SongEditTest extends TestCase
         }
         self::assertSame(3,$this->calls);
         self::assertFileExists($media->path($original));
-        $this->get(route('studio.show',$clip))->assertSee(__('changes.lose'))->assertSee(__('changes.joined'));
+        $this->get(route('studio.show',$clip))->assertSee(__('changes.incompatible'))->assertDontSee('change-instruments');
         // A separate failed request cannot discard a usable edit or change the written poem.
         $this->refusals=1;
         $this->editResponse['steps'][0]['content'][0]['text']='[0:04.5] blue THREE';

@@ -43,7 +43,14 @@ class ProgressController extends Controller
         foreach (\App\Services\SongChanges::GROUPS as $group=>$actions) {
             if (in_array($action,$actions,true)) $panel = 'change-'.$group;
         }
-        $response = redirect(route('studio.show',$clip).'#'.$panel);
+        if (auth()->user()->isAdmin()) {
+            if (in_array($action,\App\Services\StudioPreview::STEMS,true)) $panel='change-'.$action;
+            if (in_array($action,\App\Services\StudioPreview::INSTRUMENTS,true)) $panel='change-instruments';
+            if ($action==='fix') $panel=null;
+            if ($action==='prepend') $panel='change-longer';
+        }
+        $response = redirect(route('studio.show',$clip).($panel?'#'.$panel:''));
+        if (!empty($job->request_metadata['studio_fields'])) $response->withInput(['song_change'=>$action,...decrypt($job->request_metadata['studio_fields'])]);
         $input = $job->retry_request['input'] ?? [];
         if ($action === 'cover') return $response->with('progress_cover',$input);
         if (\App\Services\SongTakes::primary($clip)->id !== $change['old']) {

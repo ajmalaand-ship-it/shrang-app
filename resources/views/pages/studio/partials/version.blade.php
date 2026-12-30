@@ -11,10 +11,14 @@
     <button type="button" class="song-back" data-panel-back>@include('pages.studio.partials.icon',['icon'=>'back']) {{ __('workspace.back') }}</button>
     <h2>{{ __('song_edit.another') }}</h2>
         @if(auth()->user()->isAdmin() && !empty($tools['joined']))<p role="note">{{ __('changes.lose') }}</p>@endif
-    <p>{{ auth()->user()->isAdmin() ? __('studio_change.compare') : __('song_edit.help') }}</p>
+    <p>{{ $previewStudio ? __('preview.another') : (auth()->user()->isAdmin() ? __('studio_change.compare') : __('song_edit.help')) }}</p>
     <form id="audio-regeneration-form" method="POST" action="{{ route('studio.audio.regenerate', $clip) }}"
           data-regeneration-cost="{{ $regenerationCost }}" data-spendable-balance="{{ $regenerationSpendable }}">
         @csrf
+        @if($previewStudio)
+            <input type="hidden" name="studio_preview" value="1">
+            <input type="hidden" name="audio" value="{{ $audioAsset->id }}">
+        @endif
         @include('pages.studio.partials.language-note')
         <input type="hidden" name="submission_token" value="{{ Str::uuid() }}">
         <input type="hidden" name="quoted_cost" value="{{ $regenerationCost }}">

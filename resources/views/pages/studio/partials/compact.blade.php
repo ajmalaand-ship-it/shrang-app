@@ -41,7 +41,10 @@
             @elseif(!$reel && $reelJob?->status === 'failed')
                 <p class="sh-text-muted">{{ __('ui.errors.error_render_failed') }}</p>
             @endif
-            <section aria-labelledby="studio-next-title" data-credit-owner="{{ hash('sha256', auth()->id().'|'.$clip->id) }}">
+            @if($previewStudio)
+                @include('pages.studio.partials.preview-list')
+            @else
+            <section aria-labelledby="studio-next-title"  data-credit-owner="{{ hash('sha256', auth()->id().'|'.$clip->id) }}">
                 <h2 id="studio-next-title">{{ __($reel && !$reelPending ? 'reel_photo.done' : 'reel_photo.next') }}</h2>
                     @if(!$reelPending && $audioAsset)
                         <a href="#studio-reel-creation" class="sh-btn sh-btn--primary ws-make" data-open-reel aria-label="{{ $makeReelLabel }}">
@@ -66,6 +69,7 @@
 
                 </details>
             </div>
+            @endif
                 @if(!$clip->isNarration() && $clip->status === 'ready' && $audioAsset?->type === 'song_audio')
                     @include('pages.studio.partials.another-song', ['song' => $clip, 'available' => $coverSpendable])
                 @endif

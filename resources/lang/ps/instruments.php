@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'piano' => 'پیانو',
+    'guitar' => 'ګیتار',
+    'violin' => 'ویلون',
+    'flute' => 'شپېلۍ',
+    'drums' => 'ډرمونه',
+    'bass' => 'بېس',
+    'cello' => 'چېلو',
+    'saxophone' => 'سکسوفون',
+    'trumpet' => 'ټرومپېټ',
+    'harp' => 'چنګ',
+    'accordion' => 'اکورډیون',
+    'synthesizer' => 'سینتېسایزر',
+    'rubab' => 'رباب',
+    'tabla' => 'طبله',
+    'sitar' => 'ستار',
+    'mangay' => 'منګی',
+    'harmonium' => 'هارمونیه',
+    'dhol' => 'ډول',
+    'oud' => 'عود',
+    'ney' => 'نی',
+    'santoor' => 'سنتور',
+];

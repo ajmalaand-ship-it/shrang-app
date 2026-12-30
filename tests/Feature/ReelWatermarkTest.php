@@ -570,7 +570,7 @@ final class ReelWatermarkTest extends TestCase
         $disk = Storage::disk('media_private');
         $key = $clip->mediaAssets()->whereType('cover_image')->value('storage_key');
         $disk->put($key,file_get_contents(public_path('images/nc-still.png')));
-        $job = $this->submit($owner,$clip,['template'=>$style,'scene_quote'=>12]);
+        $job = $this->submit($owner,$clip,['template'=>$style,'scene_quote'=>18]);
         $worker = Bus::dispatched(GenerateReelJob::class)->last();
         self::assertSame('wide-reels',$worker->queue);
         self::assertSame('wide',$worker->connection);
@@ -627,7 +627,7 @@ final class ReelWatermarkTest extends TestCase
         config(['ai.gemini.api_key'=>'synthetic','ai.gemini.base_url'=>'https://gemini.test']);
         Http::fake(fn($request)=>($request['contents'][0]['parts'][1]['inlineData']['mimeType'] ?? '')==='audio/wav'
             ? Http::response([],503) : $sequence($request));
-        $job=$this->submit($owner,$clip,['template'=>'youtube_video','scene_quote'=>12]);
+        $job=$this->submit($owner,$clip,['template'=>'youtube_video','scene_quote'=>18]);
         self::assertSame(100,(int)$owner->fresh()->credit_balance);
         $this->get(route('progress.show',$job))->assertOk()->assertSee('0:30');
         Bus::dispatched(GenerateReelJob::class)->last()->handle(app(\App\Services\GenerationBillingService::class));
@@ -648,7 +648,7 @@ final class ReelWatermarkTest extends TestCase
         foreach ($durations as $duration) {
             self::assertGreaterThanOrEqual(30,(float)$duration);
         }
-        self::assertSame(88,(int)$owner->fresh()->credit_balance);
+        self::assertSame(82,(int)$owner->fresh()->credit_balance);
         self::assertStringEndsWith('#watch-'.$video->id,app(\App\Services\GenerationProgressService::class)->payload($job)['result_url']);
         $this->get(route('studio.show',$clip))->assertSee('data-wide-watch',false);
     }
@@ -752,7 +752,7 @@ final class ReelWatermarkTest extends TestCase
         (new \Symfony\Component\Process\Process(['/usr/bin/ffmpeg','-v','error','-y','-f','lavfi','-i','sine=d=5',$disk->path($audio->storage_key)]))->mustRun();
         config(['ai.gemini.api_key'=>'synthetic','ai.gemini.base_url'=>'https://gemini.test']);
         Http::fake(['gemini.test/*'=>Http::response([],503)]);
-        $job = $this->submit($owner,$clip,['template'=>'story_reel','scene_quote'=>8]);
+        $job = $this->submit($owner,$clip,['template'=>'story_reel','scene_quote'=>10]);
         Bus::dispatched(GenerateReelJob::class)->last()->handle(app(\App\Services\GenerationBillingService::class));
         self::assertSame('failed',$job->refresh()->status);
         self::assertSame('alignment_failed',$job->error_message);
@@ -794,7 +794,7 @@ final class ReelWatermarkTest extends TestCase
         $key = $clip->mediaAssets()->where('type','cover_image')->value('storage_key');
         $disk->put($key,file_get_contents(public_path('images/nc-still.png')));
         $cover = $disk->path($key);
-        $job = $this->submit($owner,$clip,['template'=>'story_reel','scene_quote'=>8]);
+        $job = $this->submit($owner,$clip,['template'=>'story_reel','scene_quote'=>10]);
         $this->get(route('progress.show',$job))->assertOk()->assertSee('4:26')->assertDontSee('4.43333');
         $job = \App\Services\AccountWriteGuard::startGeneration($job->id);
         $image = (new \Symfony\Component\Process\Process(['/usr/bin/magick','-size','360x640','xc:blue','png:-']))->mustRun()->getOutput();
@@ -834,14 +834,14 @@ final class ReelWatermarkTest extends TestCase
             'file_size_bytes'=>9,'is_temp'=>false,'lifecycle_status'=>'ready']);
         $billing = app(\App\Services\GenerationBillingService::class);
         foreach ([1,2] as $_) $billing->completeAfterDurableOutput($job->id,'reel_video');
-        self::assertSame(92,(int)$owner->fresh()->credit_balance);
+        self::assertSame(90,(int)$owner->fresh()->credit_balance);
     }
 
     public static function retryParts(): iterable
     {
-        yield 'one picture missing'=>[[0,2,3],8];
-        yield 'pictures missing'=>[[3],8];
-        yield 'all pictures refused'=>[[3],8,true];
+        yield 'one picture missing'=>[[0,2,3],10];
+        yield 'pictures missing'=>[[3],10];
+        yield 'all pictures refused'=>[[3],10,true];
         yield 'only clip missing'=>[[0,1,2],15];
         yield 'everything saved'=>[[0,1,2,3],0];
     }
@@ -927,7 +927,7 @@ final class ReelWatermarkTest extends TestCase
             $sequence->push(['candidates' => [['finishReason' => 'STOP', 'content' => ['parts' => [['text' => '{"result":"good"}']]]]]]);
         }
         Http::fake(['*' => $sequence->push([], 503)]);
-        foreach ([8, 0, 8] as $index => $cost) {
+        foreach ([10, 0, 10] as $index => $cost) {
             $job = $this->submit($owner, $clip, ['template' => 'story_reel', 'scene_quote' => $cost, 'new_scenes' => $index === 2]);
             $worker = Bus::dispatched(GenerateReelJob::class)->last();
             self::assertSame(1, $worker->tries);
@@ -938,7 +938,7 @@ final class ReelWatermarkTest extends TestCase
                 $this->assertSame([42, 31], $index === 0 ? $job->request_metadata['scene_focus']
                     : GenerationJob::findOrFail(basename($job->retry_request['input']['scene_saved']))->request_metadata['scene_focus']);
             }
-            self::assertSame(92, app(\App\Services\CreditService::class)->spendableBalance($owner->fresh()));
+            self::assertSame(90, app(\App\Services\CreditService::class)->spendableBalance($owner->fresh()));
             if ($index < 2) {
                 $worker->handle(app(\App\Services\GenerationBillingService::class));
             }
@@ -1074,7 +1074,7 @@ final class ReelWatermarkTest extends TestCase
         $this->post(route('studio.reel', $clip), ['template' => 'music_video', 'scene_quote' => 20])->assertSessionHasErrors('reel');
         $billing = app(\App\Services\GenerationBillingService::class);
         $orders = $bundle ? [['music_video', 19, 6], ['music_video', 0, 6]]
-            : [['story_reel', 8, 4], ['music_video', 15, 6], ['music_video', 15, 8], ['music_video', 0, 8]];
+            : [['story_reel', 10, 4], ['music_video', 15, 6], ['music_video', 15, 8], ['music_video', 0, 8]];
         foreach ($orders as $i => [$style, $price, $calls]) {
             if ($i) {
                 $this->get(route('studio.show', $clip))->assertSee(__('scenes.'.($price ? 'only_clip' : 'reuse_both')));
@@ -1090,7 +1090,7 @@ final class ReelWatermarkTest extends TestCase
             } else {
                 $billing->completeAfterDurableOutput($job->id, 'reel_video');
             }
-            self::assertSame($bundle ? 81 : ($i < 2 ? 92 : 77), app(\App\Services\CreditService::class)->spendableBalance($admin->fresh()));
+            self::assertSame($bundle ? 81 : ($i < 2 ? 90 : 75), app(\App\Services\CreditService::class)->spendableBalance($admin->fresh()));
             Http::assertSentCount($calls + 3);
         }
         $quote = \App\Services\Reels\ReelScenes::quote($clip, 'living_cover', $cover->id, $audio->id);
@@ -1173,7 +1173,7 @@ final class ReelWatermarkTest extends TestCase
         Storage::disk('media_private')->put('synthetic/reel.mp4','synthetic');
         $this->actingAs($admin)->get('/dashboard')->assertOk()->assertSee('data-row-play',false);
         $this->get('/dashboard?tab=reels')->assertOk()->assertSee('data-watch',false)->assertSee('data-src="'.$file->delivery_url.'"',false);
-        $this->get(route('studio.show',$clip))->assertOk()->assertSee('data-compact',false)->assertSee('Improve the song')->assertSee('data-tier="premium"',false);
+        $this->get(route('studio.show',$clip))->assertOk()->assertSee('data-compact',false)->assertSee(__('preview.change'))->assertSee('data-tier="premium"',false);
         $this->get(route('studio.sample',[$clip,'music_video']))->assertOk();
         $this->get(route('studio.show',$other))->assertForbidden();
         $this->actingAs($member)->get('/dashboard?tab=reels')->assertOk()->assertDontSee('data-row-play',false)->assertDontSee('data-watch',false);

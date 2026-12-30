@@ -96,19 +96,20 @@ class MediaDeliveryController extends Controller
             abort_unless($download && $isOwner && $request->user()->isAdmin() && $request->user()->is_active
                 && $request->routeIs('media.delivery') && $clip->status === 'ready' && $clip->moderation_status === 'active'
                 && $asset->user_id === $clip->user_id && $asset->is_primary && $asset->type === 'song_audio'
-                && $asset->mime_type === 'audio/mpeg' && $asset->duration_seconds > 0 && $asset->duration_seconds <= 305,404);
+                && $asset->mime_type === 'audio/mpeg' && $asset->duration_seconds > 0 && $asset->duration_seconds <= 307,404);
             if ($restriction = $this->verificationAccess->restrictionResponse($request)) return $restriction;
             $range = $request->validate([
-                'part_start'=>['required','integer','min:0'],
-                'part_end'=>['required','integer','gt:part_start','max:'.$asset->duration_seconds],
+                'part_start'=>['required','numeric','decimal:0,2','min:0'],
+                'part_end'=>['required','numeric','decimal:0,2','gt:part_start','max:'.$asset->duration_seconds],
             ]);
-            $start = (int)$range['part_start'];
-            $end = (int)$range['part_end'];
-            // Copy compressed frames. No re-encoding, temporary file or saved derivative.
+            $start = (float)$range['part_start'];
+            $end = (float)$range['part_end'];
+            if ($end-$start<1) throw \Illuminate\Validation\ValidationException::withMessages(['part_end'=>__('ui.create_v2.option_unavailable')]);
+            $fade=$end-$start-.15;
             $process = new \Symfony\Component\Process\Process([
                 '/usr/bin/ffmpeg','-nostdin','-v','error','-protocol_whitelist','file','-f','mp3',
                 '-ss',(string)$start,'-i',$disk->path($storageKey),'-t',(string)($end-$start),
-                '-map','0:a:0','-c:a','copy','-map_metadata','-1','-f','mp3','pipe:1',
+                '-map','0:a:0','-af',"afade=t=in:d=0.15,afade=t=out:st=$fade:d=0.15",'-c:a','libmp3lame','-q:a','1','-map_metadata','-1','-f','mp3','pipe:1',
             ]);
             $process->setTimeout(15)->run();
             abort_unless($process->isSuccessful() && strlen($process->getOutput()) >= 1000,422);
