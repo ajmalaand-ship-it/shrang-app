@@ -543,7 +543,7 @@ final class SongEditTest extends TestCase
         $this->get(route('admin.settings.index'))->assertOk()->assertSee('confirm_open')->assertSee('credit_cost_song_240');
         $this->post(route('admin.settings.update'),['key'=>$key,'value'=>1])->assertSessionHasErrors('confirm_open');
         self::assertFalse(\App\Services\StudioAccess::open());
-        $this->get('/create')->assertOk()->assertSee('"240":12',false)->assertSee('Classical Ghazal');
+        $this->get('/create')->assertOk()->assertSee('"240":12',false)->assertSee('data-classical-name="Ghazal"', false);
         $job = $this->createSong('en',false,240,'The morning sun is on the river');
         self::assertSame(12,(int)$job->credits_charged);
         self::assertSame(240,$job->request_metadata['requested_duration']);

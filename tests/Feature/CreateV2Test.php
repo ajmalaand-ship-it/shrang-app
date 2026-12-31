@@ -389,12 +389,11 @@ final class CreateV2Test extends TestCase
         foreach ($styles as $code => $options) {
             self::assertArrayNotHasKey('recitation', $options);
         }
-        self::assertSame($prompts->pashtoOptions(forCreate: true, mangay: true) + ['qawwali'=>'Qawwali'], $styles['ps']);
+        self::assertSame(\App\Services\Pashto\Automatic::options(), $styles['ps']);
         self::assertSame([
-            '',
-            'modern_ghazal', 'modern_emotional', 'modern_chaharpareh',
-            'slow_ghazal', 'fast_ghazal', 'modern_tappa', 'attan_wedding', 'rubab_tabla', 'sitar_mangay',
-            'romantic', 'sad_migration', 'wedding_song', 'patriotic', 'qawwali',
+            '', 'free_music', 'modern_emotional', 'modern_ghazal', 'qawwali', 'sitar_mangay',
+            'rubab_tabla', 'modern_chaharpareh', 'modern_tappa', 'attan_wedding',
+            'wedding_song', 'patriotic', 'voice_only',
         ], array_keys($styles['ps']));
         self::assertArrayNotHasKey('lullaby', $prompts->pashtoOptions());
         self::assertSame('Lullaby', $prompts->getStylesForLanguage('ps')['lullaby']);
@@ -422,7 +421,7 @@ final class CreateV2Test extends TestCase
                 self::assertDoesNotMatchRegularExpression('/pop|پاپ|بوب|ポップ|팝|पॉप/iu', $name);
             }
             foreach (array_keys($styles['ps']) as $option) {
-                self::assertTrue(\Illuminate\Support\Facades\Lang::hasForLocale($option === 'qawwali' ? 'ui.music_style_labels.qawwali' : 'ui.music_style_labels.ps_'.($option ?: 'automatic'), $locale));
+                self::assertTrue(\Illuminate\Support\Facades\Lang::hasForLocale($option ? $prompts->styleTranslation('ps', $option) : 'ui.music_style_labels.ps_automatic', $locale));
             }
         }
         foreach (['de' => ['Deutsch', 'German'], 'es' => ['Español', 'Spanish'], 'fr' => ['Français', 'French'], 'pt' => ['Português', 'Portuguese'], 'ja' => ['日本語', 'Japanese'], 'ko' => ['한국어', 'Korean']] as $code => [$native, $english]) {

@@ -1,0 +1,206 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Jobs\GenerateSongJob;
+use App\Models\AdminSetting;
+use App\Models\Clip;
+use App\Models\GenerationJob;
+use App\Models\MediaAsset;
+use App\Models\User;
+use App\Services\AdminSettingsService;
+use App\Services\Pashto\Automatic;
+use App\Services\Pashto\OpenMusic;
+use App\Services\Pashto\SongPronunciation;
+use App\Services\PromptService;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class PashtoAutomaticTest extends TestCase
+{
+    private const READING = ['theme' => 'protest', 'world' => 'Afghan', 'energy' => 'high', 'speaker' => 'unknown', 'form' => 'free',
+        'poemForm' => 'free', 'subject' => 'protest', 'feeling' => 'hope', 'intensity' => 'strong', 'character' => 'modern',
+        'best' => 'modern_emotional', 'second' => 'modern_ghazal', 'equalFit' => false];
+
+    private const WORDS = "د سهار رڼا\nپه باغ کې ګلونه\n\nد سیند څپې\nد غرونو لارې";
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->assertIsolatedTestDatabase();
+        foreach (glob(database_path('migrations/*.php')) as $path) {
+            if (! str_ends_with($path, 'add_uploaded_video_to_media_assets_type.php')) {
+                (require $path)->up();
+            }
+        }
+        Http::preventStrayRequests();
+        Queue::fake();
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true, 'email_verified_at' => now(), 'credit_balance' => 500]);
+        $this->actingAs($admin);
+        $settings = app(AdminSettingsService::class);
+        $settings->setPashtoFour('admins', $admin->id);
+        AdminSetting::updateOrCreate(['key' => AdminSettingsService::NEW_VOICE_CHOICES], ['value' => 'preview', 'group' => 'ai', 'label' => 'Voices', 'cast' => 'string', 'updated_by' => $admin->id]);
+        $settings->savePashtoPronunciation(array_fill_keys([30, 60, 180], true), 'eastern', $admin->id);
+    }
+
+    public function test_scope_switches_and_ties(): void
+    {
+        $this->get(route('create'))->assertOk()->assertSee('free_music')->assertSee('voice_only');
+        $this->get('/admin/jobs')->assertOk()->assertSee('Automatic may choose this style');
+        $this->get('/admin/jobs/automatic')->assertNotFound();
+        $this->assertEqualsCanonicalizing(OpenMusic::REFERENCE_STYLES, Automatic::allowed());
+        $this->post('/admin/jobs/automatic', ['styles' => ['free_music']])->assertSessionHasErrors('styles.0');
+        $this->post('/admin/jobs/automatic', ['styles' => ['patriotic']])->assertSessionHasNoErrors();
+        self::assertSame(['patriotic'], Automatic::allowed());
+        self::assertSame('modern_ghazal', PromptService::styleForReuse('fast_ghazal', auth()->user(), 'ps'));
+        self::assertSame('', PromptService::styleForReuse('romantic', auth()->user(), 'ps'));
+        $pick = fn ($r) => Automatic::decide($r, self::WORDS, OpenMusic::REFERENCE_STYLES, ['modern_emotional']);
+        self::assertSame('modern_emotional', $pick(self::READING)['chosen']);
+        self::assertSame('modern_ghazal', $pick(['equalFit' => true] + self::READING)['chosen']);
+        self::assertSame('fallback', $pick([])['reason']);
+        self::assertSame('fallback', $pick(['best' => 'free_music'] + self::READING)['reason']);
+        $this->actingAs(User::factory()->create(['role' => 'user', 'is_active' => true]))->get(route('create'))->assertDontSee('free_music');
+        foreach (Automatic::SIMPLE as $key) {
+            self::assertTrue(PromptService::restrictedStyle($key, auth()->user(), 'ps'));
+        }
+    }
+
+    public function test_identical_manual_and_automatic_requests(): void
+    {
+        config(['ai.gemini.api_key' => 'synthetic', 'ai.pashto.openai_enabled' => true, 'ai.pashto.providers' => ['main' => 'openai', 'backup' => 'gemini'], 'ai.pashto.openai_key' => 'synthetic']);
+        $reading = self::READING;
+        Http::fake(['https://api.openai.com/*' => fn ($r) => Http::response(['output' => [['content' => [['text' => json_encode(['marked_lyrics' => $r['input']])]]]]]),
+            '*/v1beta/models/*' => function () use (&$reading) {
+                return Http::response(['candidates' => [['finishReason' => 'STOP', 'content' => ['parts' => [['text' => json_encode($reading)]]]]]]);
+            },
+            '*/v1beta/interactions' => Http::response(['error' => ['code' => 'INVALID_ARGUMENT']], 400)]);
+        foreach ([OpenMusic::STYLE => self::WORDS, 'modern_ghazal' => "د شنو ونو سیوری ښکلی دی\nزما د کلي نوم خوږ دی\nپه غره کې واوره ورېږي\nد سهار باد هم خوږ دی"] as $key => $words) {
+            $reading['best'] = $key;
+            $reading['second'] = $key === OpenMusic::STYLE ? 'modern_ghazal' : OpenMusic::STYLE;
+            $pair = [];
+            foreach (['', $key] as $style) {
+                $this->post(route('create.song'), ['visibility' => 'private', 'submission_token' => (string) Str::uuid(), 'language' => 'ps',
+                    'song_length' => 180, 'style' => $style, 'voice' => 'female', 'lyrics' => $words])->assertSessionHasNoErrors();
+                $job = GenerationJob::whereStatus('pending')->where('job_class', GenerateSongJob::class)->sole();
+                // Replay with identical instrument shuffling and history.
+                mt_srand(1);
+                app()->call([Queue::pushed(GenerateSongJob::class)->last(), 'handle']);
+                mt_srand();
+                $meta = $job->refresh()->request_metadata;
+                self::assertSame($key, $meta['style']);
+                self::assertSame($style === '', isset($meta['automatic']));
+                $pair[] = $meta['song_outbound_attempts'][0]['prompt'];
+            }
+            self::assertTrue($pair[0] === $pair[1], $key);
+        }
+    }
+
+    public function test_shared_pronunciation_and_minimal_requests(): void
+    {
+        config(['ai.gemini.api_key' => 'synthetic', 'ai.pashto.openai_enabled' => true, 'ai.pashto.providers' => ['main' => 'openai', 'backup' => 'gemini'], 'ai.pashto.openai_key' => 'synthetic']);
+        Http::fake(['https://api.openai.com/*' => fn ($r) => Http::response(['output' => [['content' => [['text' => json_encode(['marked_lyrics' => $r['input']])]]]]]),
+            '*/v1beta/models/*' => Http::response(['candidates' => [['finishReason' => 'STOP', 'content' => ['parts' => [['text' => json_encode(self::READING)]]]]]]),
+            '*/v1beta/interactions' => Http::response(['error' => ['code' => 'INVALID_ARGUMENT']], 400)]);
+        $styles = ['', ...Automatic::SIMPLE, ...array_diff(Automatic::STYLES, ['sitar_mangay', 'modern_tappa'])];
+        foreach ($styles as $style) {
+            $this->post(route('create.song'), ['visibility' => 'private', 'submission_token' => (string) Str::uuid(), 'language' => 'ps',
+                'song_length' => 180, 'style' => $style, 'voice' => 'female', 'lyrics' => self::WORDS])->assertSessionHasNoErrors();
+            $job = GenerationJob::whereStatus('pending')->where('job_class', GenerateSongJob::class)->sole();
+            $task = Queue::pushed(GenerateSongJob::class)->last();
+            app()->call([$task, 'handle']);
+            $job->refresh();
+            $meta = $job?->request_metadata;
+            self::assertTrue(isset($meta['pashto_singing'],$meta['pronunciation']), $style.' missing shared preparation');
+            if (in_array($style, Automatic::SIMPLE, true)) {
+                $sent = $meta['song_outbound_attempts'][0]['prompt'];
+                self::assertTrue($sent === Automatic::minimal($style, 180, 'female', '', $meta['pashto_singing']['sung_lines']));
+                self::assertStringContainsString("\n\n", $meta['pashto_singing']['sung_lines']);
+                self::assertArrayNotHasKey('music_library', $meta);
+            }
+        }
+    }
+
+    public function test_lengths_and_admin_switches(): void
+    {
+        config(['ai.gemini.api_key' => 'synthetic', 'ai.pashto.openai_enabled' => true, 'ai.pashto.providers' => ['main' => 'openai', 'backup' => 'gemini'], 'ai.pashto.openai_key' => 'synthetic']);
+        Http::fake(['https://api.openai.com/*' => fn ($r) => Http::response(['output' => [['content' => [['text' => json_encode(['marked_lyrics' => $r['input']])]]]]]),
+            '*/v1beta/models/*' => Http::response([], 400),
+            '*/v1beta/interactions' => Http::response(['error' => ['code' => 'INVALID_ARGUMENT']], 400)]);
+        foreach (['', ...Automatic::SIMPLE] as $style) {
+            foreach ([60, 180, 240, 300] as $index => $seconds) {
+                foreach ([1, 0] as $on) {
+                    $voice = ['male', 'female', 'duet', 'choir'][$index];
+                    $this->post(route('create.song'), ['visibility' => 'private', 'submission_token' => (string) Str::uuid(), 'language' => 'ps', 'language_choice' => 'ps',
+                        'song_length' => $seconds, 'style' => $style, 'voice' => $voice, 'lyrics' => self::WORDS, 'pronounce' => $on])->assertSessionHasNoErrors();
+                    $job = GenerationJob::whereStatus('pending')->where('job_class', GenerateSongJob::class)->sole();
+                    app()->call([Queue::pushed(GenerateSongJob::class)->last(), 'handle']);
+                    $meta = $job->refresh()->request_metadata;
+                    self::assertSame(! $on, $meta['pronunciation_off'] ?? false);
+                    self::assertSame((bool) $on, isset($meta['pashto_singing']));
+                    if (! $style) {
+                        self::assertSame('fallback', $meta['automatic']['reason']);
+                    } else {
+                        self::assertSame($style, $meta['style']);
+                        self::assertCount(1, $meta['song_outbound_attempts']);
+                        self::assertTrue(str_contains($meta['song_outbound_attempts'][0]['prompt'], "Length: $seconds seconds.\nVoice: $voice."));
+                    }
+                }
+            }
+        }
+        $this->get('/admin/jobs')->assertOk()->assertSee('Pronunciation off (Admin switch)');
+    }
+
+    public function test_pashto_provider_guard_requires_preparation_for_every_style(): void
+    {
+        foreach (['', ...Automatic::SIMPLE, ...Automatic::STYLES, ...PromptService::PASHTO_CHOICES] as $style) {
+            $decision = new SongPronunciation(self::WORDS, 'ps', 180, true, []);
+            self::assertTrue($decision->enabled);
+            try {
+                SongPronunciation::requirePreparation(['language' => 'ps', 'lyrics' => self::WORDS, 'style' => $style, 'pronunciation' => $decision]);
+                self::fail("Unprepared style passed: $style");
+            } catch (\LogicException $error) {
+                self::assertStringContainsString('without pronunciation preparation', $error->getMessage());
+            }
+        }
+    }
+
+    public function test_review_is_only_for_its_owner(): void
+    {
+        $dir = storage_path('app/private');
+        if (! is_dir($dir)) {
+            mkdir($dir, 0700, true);
+        }
+        $file = $dir.'/automatic-review.json';
+        self::assertFileDoesNotExist($file);
+        $proof = ['rows' => [['line' => 'sample'] + Automatic::decide(self::READING, self::WORDS, OpenMusic::REFERENCE_STYLES, [])],
+            'examples' => ['free_music' => ['demo']]];
+        try {
+            file_put_contents($file, json_encode($proof + ['owner' => 'another']));
+            $this->get('/admin/jobs/automatic')->assertNotFound();
+            file_put_contents($file, json_encode($proof + ['owner' => auth()->id()]));
+            $this->get('/admin/jobs/automatic')->assertOk()->assertSee('sample')->assertSee('demo')->assertSee('Shrang chose');
+            touch($file, time() - 8 * 86400);
+            clearstatcache();
+            $this->get('/admin/jobs/automatic')->assertNotFound();
+        } finally {
+            unlink($file);
+        }
+    }
+
+    public function test_voice_only_cards_stay_visible_in_both_directions(): void
+    {
+        $user = auth()->user();
+        $clip = Clip::create(['user_id' => $user->id, 'title' => 'سهار', 'lyrics_input' => self::WORDS, 'language' => 'ps', 'script_direction' => 'rtl', 'status' => 'ready', 'visibility' => 'private', 'slug' => 'sample']);
+        $job = GenerationJob::create(['user_id' => $user->id, 'clip_id' => $clip->id, 'job_class' => GenerateSongJob::class, 'status' => 'done',
+            'request_metadata' => ['style' => 'voice_only', 'voice' => 'female']]);
+        MediaAsset::create(['clip_id' => $clip->id, 'user_id' => $user->id, 'generation_job_id' => $job->id, 'type' => 'song_audio', 'storage_disk' => 'media_private',
+            'storage_key' => 'audio/sample.mp3', 'mime_type' => 'audio/mpeg', 'file_size_bytes' => 2048, 'duration_seconds' => 60, 'is_primary' => true, 'is_temp' => false, 'lifecycle_status' => 'ready']);
+        foreach (['en', 'ps'] as $locale) {
+            $this->withSession(['interface_preview' => $locale]);
+            $response = $this->get(route('studio.show', $clip))->assertOk();
+            self::assertSame(3, substr_count($response->getContent(), __('automatic.no_music')));
+        }
+    }
+}
