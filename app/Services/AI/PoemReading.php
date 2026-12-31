@@ -2,6 +2,7 @@
 
 namespace App\Services\AI;
 
+use App\Services\Pashto\Automatic;
 use App\Models\GenerationJob;
 use Illuminate\Support\Facades\Http;
 
@@ -19,6 +20,7 @@ final class PoemReading
 
     public function read(GenerationJob $job, string $poem, string $sound): array
     {
+        if (isset($job->request_metadata["automatic_reading"])) return $job->request_metadata["automatic_reading"];
         if (! config('ai.gemini.api_key')) {
             return [];
         }
@@ -29,7 +31,17 @@ final class PoemReading
         return [];
     }
 
-    private function attempt(GenerationJob $job, string $poem, string $sound, string $model, int $attempt): array
+    public function automatic(GenerationJob $job, string $poem, string $sound, array $allowed): array
+    {
+        if (!$allowed || !config('ai.gemini.api_key')) return [];
+        try {
+            return $this->attempt($job,$poem,$sound,self::MODEL,1,$allowed);
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    private function attempt(GenerationJob $job, string $poem, string $sound, string $model, int $attempt, array $allowed = []): array
     {
         $reason = 'reading_transport';
         $finish = null;
@@ -52,7 +64,7 @@ final class PoemReading
                 .'and boolean instruments, mood, vocalTone, rhythm, musicalKey, artist (a named performer or imitation request). Omit missing constraints.';
             // Only bounded descriptions may reach the two-instrument arrangement.
             $features = [];
-            if (($job->request_metadata['style'] ?? null) === \App\Services\Pashto\OpenMusic::MANGAY && trim($sound) !== '') {
+            if ((in_array('sitar_mangay',$allowed,true) || ($job->request_metadata['style'] ?? null) === \App\Services\Pashto\OpenMusic::MANGAY) && trim($sound) !== '') {
                 $features = [
                     'feel'=>['joyful','playful','warm','sad','gentle','calm','energetic','romantic','solemn','wistful','devotional','dramatic','lively'],
                     'singing'=>['soft','clear','powerful','deep','high','low','airy','rough','tender','bright','breathy','expressive','quiet','husky','natural','ornamented'],
@@ -61,11 +73,20 @@ final class PoemReading
                 $instruction .= ' Only for explicit sound requests, choose the nearest mood as feel and voice quality as singing. Ignore instrument changes.';
             }
             $forms = array_keys(\App\Services\Pashto\OpenMusic::HINTS);
-            $open = !empty($job->request_metadata['open_music']);
+            $open = $allowed || !empty($job->request_metadata['open_music']);
             if ($open) {
                 $properties['form'] = ['type'=>'STRING','enum'=>$forms];
                 $properties['stanzaLengths'] = ['type'=>'ARRAY','items'=>['type'=>'INTEGER']];
                 $instruction .= ' For stanzas give stanzaLengths in lines, excluding headings and blank lines. Identify the poem form even without blank lines: ghazal, stanza (charpara or nazm), tappa (including landai), or free if unclear.';
+            }
+            $extra = [];
+            if ($allowed) {
+                $instruction = str_replace('Set grief true for sadness, pain, wounds or mourning regardless of theme. ', '', $instruction);
+                $extra = Automatic::FIELDS + ['best'=>$allowed,'second'=>$allowed,'also'=>Automatic::FIELDS['feeling']];
+                foreach ($extra as $key=>$values) $properties[$key]=['type'=>'STRING','enum'=>$values];
+                $properties['equalFit']=['type'=>'BOOLEAN'];
+                $instruction .= ' Read this Pashto poem as literature. Classify poemForm, subject, feeling and optionally also a distinct second feeling, intensity and character. Rank best and second by poetic fit only, distinct unless only one allowed. equalFit only for a true tie. modern_ghazal means classical ghazal, modern_emotional means flexible new music, modern_chaharpareh means soft music, attan_wedding means Attan dance. Prefer devotional Qawwali for spiritual calls, Sitar and Mangay for folk poetry. Do not infer sadness from isolated words.';
+                unset($properties['grief']);
             }
             $response = Http::withHeaders(['x-goog-api-key' => config('ai.gemini.api_key')])
                 ->withoutRedirecting()->connectTimeout(2)->timeout(5)
@@ -73,7 +94,7 @@ final class PoemReading
                     'systemInstruction' => ['parts' => [['text' => $instruction]]],
                     'contents' => [['role' => 'user', 'parts' => [['text' => json_encode(['poem' => mb_substr($poem, 0, 5000), 'sound' => $sound], JSON_UNESCAPED_UNICODE)]]]],
                     'generationConfig' => ['temperature' => 0, 'maxOutputTokens' => 256, 'responseMimeType' => 'application/json',
-                        'responseSchema' => ['type'=>'OBJECT','properties'=>$properties,'required'=>[...array_keys(self::FIELDS),'grief', ...($open ? ['form'] : [])]],
+                        'responseSchema' => ['type'=>'OBJECT','properties'=>$properties,'required'=>[...array_keys(self::FIELDS),...($allowed ? [...array_keys(Automatic::FIELDS),'best','second','equalFit'] : ['grief']), ...($open ? ['form'] : [])]],
                         'thinkingConfig' => ['thinkingLevel'=>'MINIMAL']],
                 ]);
             $usage = $response->json('usageMetadata') ?? [];
@@ -137,6 +158,13 @@ final class PoemReading
                 }
             }
 
+            if ($allowed) {
+                unset($result['grief']);
+                foreach ($extra as $key=>$values) {
+                    if (in_array($data[$key]??null,$values,true)) $result[$key]=$data[$key];
+                }
+                $result['equalFit']=($data['equalFit']??false)===true;
+            }
             return $result;
         } catch (\Illuminate\Http\Client\ConnectionException $e) {
             $reason = str_contains($e->getMessage(), '28') ? 'timeout' : 'reading_transport';

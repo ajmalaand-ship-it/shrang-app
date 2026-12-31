@@ -19,6 +19,7 @@ class PromptService
 
     public static function restrictedStyle(mixed $style, ?User $user, mixed $language): bool
     {
+        if (in_array($style,Pashto\Automatic::SIMPLE,true)) return $language!=='ps' || !Pashto\Automatic::enabled($user);
         if ($language === 'ps' && is_string($style) && strcasecmp(trim($style), OpenMusic::QAWWALI) === 0) {
             return $style !== OpenMusic::QAWWALI || !Pashto\Qawwali::lengths($user);
         }
@@ -31,6 +32,11 @@ class PromptService
 
     public static function styleForReuse(?string $style, ?User $user, ?string $language): string
     {
+        if ($language==='ps' && Pashto\Automatic::enabled($user)) {
+            if (in_array($style,['slow_ghazal','fast_ghazal'],true)) return 'modern_ghazal';
+            if (in_array($style,['romantic','sad_migration','love','sad'],true)) return '';
+            if (in_array($style,Pashto\Automatic::SIMPLE,true)) return $style;
+        }
         if ($language === 'ps' && !in_array($style, [OpenMusic::MANGAY,OpenMusic::QAWWALI], true) && !in_array($style, self::PASHTO_CHOICES, true)) {
             return '';
         }
@@ -268,6 +274,7 @@ class PromptService
 
     public function styleTranslation(string $language, string $style): ?string
     {
+        if ($language==='ps' && in_array($style,Pashto\Automatic::SIMPLE,true)) return 'automatic.'.$style;
         if ($language === 'ps' && $style === OpenMusic::MANGAY) return 'ui.music_style_labels.ps_sitar_mangay';
         if ($language === 'ps' && $style === OpenMusic::QAWWALI) return 'ui.music_style_labels.qawwali';
         $styles = $this->getStylesForLanguage($language);

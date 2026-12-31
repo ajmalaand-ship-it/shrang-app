@@ -157,7 +157,7 @@ final class PoemLanguage
             $available = match ($style) {
                 'recitation' => PromptService::canRecite($user, $language),
                 Pashto\OpenMusic::QAWWALI => $language === 'ur' || ($language === 'ps' && !PromptService::restrictedStyle($style, $user, $language)),
-                Pashto\OpenMusic::MANGAY => !PromptService::restrictedStyle($style, $user, $language),
+                'free_music', 'voice_only', Pashto\OpenMusic::MANGAY => !PromptService::restrictedStyle($style, $user, $language),
                 default => isset(app(PromptService::class)->createChoices($language)[$style]),
             };
             if (! $available) {

@@ -185,6 +185,11 @@ final class StudioPreview
             $groups['stems']=array_values(array_diff($groups['stems']??[],['isolate']));
         }
         if (!$available) $groups['instruments']=array_values(array_diff($groups['instruments'],['add','swap']));
+        if ($clip->language==='ps' && $style==='voice_only') {
+            $groups['instruments']=[];
+            $groups['stems']=array_values(array_diff($groups['stems']??[],['instrumental','isolate']));
+            $options['voice_only']=true;
+        }
         $styles=app(PromptService::class)->createChoices($clip->language);
         if ($clip->language==='ps' && isset($styles['modern_chaharpareh'])) $styles['soft_pop']=$styles['modern_chaharpareh'];
         $simple=array_intersect_key($styles,array_flip(['soft_pop','pop','folk','acoustic','cinematic','traditional','modern_pop','dance','rock','jazz','ballad','rnb','rubab_tabla','attan_wedding','afghan_folk','afghan_classical','classical','wedding_song','patriotic']));
