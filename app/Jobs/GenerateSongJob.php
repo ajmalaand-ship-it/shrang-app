@@ -80,7 +80,9 @@ class GenerateSongJob implements ShouldQueue
 
     private function generateWithTemporaryStorage(AIService $aiService, PromptService $promptService, CreditService $creditService, AudioValidationService $audioValidation, ?GenerationBillingService $billing = null, ?MediaStorageService $mediaStorage = null): void
     {
-        $job = AccountWriteGuard::startGeneration($this->generationJobId);
+        $action = $this->params['change']['song_change'] ?? null;
+        $job = AccountWriteGuard::startGeneration($this->generationJobId,
+            prepareWords: $action === null || in_array($action, ['lines', 'omitted'], true));
         if (! $job) {
             return;
         }
@@ -759,6 +761,7 @@ class GenerateSongJob implements ShouldQueue
 
     private function sendSong(AIService $aiService, GenerationJob $job, array $providerParams): array
     {
+        AccountWriteGuard::progress($job->id, 'generating');
         $result = $aiService->generateMusic($providerParams);
         $this->recordMusicTrace($job, $result['generation_trace'] ?? null, $providerParams['lyrics']);
         if (isset($result['generation_trace']) && !empty($job->request_metadata['song_outbound_attempts'])) {

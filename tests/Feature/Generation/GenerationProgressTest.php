@@ -96,6 +96,32 @@ class GenerationProgressTest extends TestCase
         self::assertSame('recitation', $old->fresh()->retry_request['input']['style']);
     }
 
+    public function test_music_steps_follow_claim_and_word_preparation_without_elapsed_time_guesses(): void
+    {
+        [$user,$url,$input]=$this->fixture('song');
+        $this->actingAs($user)->post($url,$input)->assertSessionHasNoErrors();
+        $job=GenerationJob::sole();
+        $service=app(GenerationProgressService::class);
+        $job->created_at=now()->subMinutes(10);
+        foreach (['queued'=>'waiting','preparing'=>'preparing','generating'=>'making','saving'=>'saving','done'=>'ready'] as $stage=>$key) {
+            $job->status=match($stage){'queued'=>'pending','done'=>'done',default=>'running'};
+            $job->progress_stage=$stage;
+            $data=$service->payload($job);
+            self::assertSame(__('preview.'.$key),$data['status_text']);
+            $steps=array_column($data['steps'],'state','id');
+            self::assertSame($stage==='queued',isset($steps['queued']));
+            self::assertSame($stage==='done'?'done':'current',$steps[$stage]);
+        }
+        $job->status='running';
+        $job->progress_stage='generating';
+        $job->request_metadata=['studio_change'=>['action'=>'passage']];
+        self::assertSame(['generating','saving','done'],array_column($service->payload($job)['steps'],'id'));
+        $job->request_metadata=['studio_change'=>['action'=>'lines']];
+        self::assertContains('preparing',array_column($service->payload($job)['steps'],'id'));
+        $job->job_class=GenerateBedMusicJob::class;
+        self::assertNotContains('preparing',array_column($service->payload($job)['steps'],'id'));
+    }
+
     public function test_policy_owner_admin_stranger_and_guest_and_retry_denial(): void
     {
         [$owner,$url,$input] = $this->fixture('song');
@@ -119,6 +145,8 @@ class GenerationProgressTest extends TestCase
 
     public function test_timing_cohort_window_minimum_cache_and_elapsed_created_at(): void
     {
+        // SQLite persists whole seconds. Keep the clock still across the cohort queries.
+        $this->freezeSecond();
         [$user,$url,$input] = $this->fixture('song');
         $this->actingAs($user)->post($url, $input);
         $job = GenerationJob::firstOrFail();
@@ -323,7 +351,8 @@ class GenerationProgressTest extends TestCase
         $worker = Bus::dispatched($class)->first();
         $this->assertNotNull($worker);
         app()->call([$worker, 'handle']);
-        $this->assertSame(['queued', 'generating', 'saving', 'done'], array_values(array_unique($observed)));
+        $expected = $class === GenerateSongJob::class ? ['queued','preparing','generating','saving','done'] : ['queued','generating','saving','done'];
+        $this->assertSame($expected, array_values(array_unique($observed)));
         $this->assertSame('done', $job->fresh()->status);
         $this->assertSame('committed', DB::table('credit_reservations')->where('generation_job_id', $job->id)->value('status'));
         $this->assertDatabaseCount('credit_transactions', 1);

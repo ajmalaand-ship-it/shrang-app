@@ -119,17 +119,34 @@ final class GenerationProgressService
                 default=>in_array($fields['direction']??'',['soft','lively'],true)?$fields['direction']:'music',
             };
         }
+        $steps = null;
+        if (!$spoken && in_array($kind, ['song','bed'], true)) {
+            $names = ['queued'=>'waiting'];
+            if ($kind === 'song' && in_array($action, ['', 'another','lines','omitted'], true)) {
+                $names['preparing'] = 'preparing';
+            }
+            $names += ['generating'=>'making', 'saving'=>'saving', 'done'=>'ready'];
+            $current = $job->status === 'failed' ? ($job->request_metadata['failed_progress_stage'] ?? 'generating') : $stage;
+            $steps = [];
+            $past = true;
+            foreach ($names as $id=>$key) {
+                if ($id === 'queued' && $current !== 'queued') continue;
+                if ($current === $id) $past = false;
+                $steps[] = ['id'=>$id, 'label'=>__('preview.'.$key),
+                    'state'=>$past || $stage === 'done' ? 'done' : ($current !== $id ? 'waiting' : ($stage === 'failed' ? 'failed' : 'current'))];
+            }
+        }
         $released=$failure && $this->released($job);
         $studioTask=$task ? __('preview.working_'.$task) : null;
         $balance=$failure && auth()->id()===$job->user_id
             ? InterfaceFormat::number(app(CreditService::class)->spendableBalance($job->user->fresh())) : null;
         return [
             'balance_after_failure'=>$balance,'studio_task'=>$studioTask,
-            'id' => $job->id, 'status' => $job->status, 'display_status'=>$displayStatus, 'audio_status'=>$job->status, 'cover_status'=>$cover?->status, 'steps'=>null, 'included_cover'=>app(SongCoverService::class)->isIncluded($job), 'progress_stage' => $stage,
+            'id' => $job->id, 'status' => $job->status, 'display_status'=>$displayStatus, 'audio_status'=>$job->status, 'cover_status'=>$cover?->status, 'steps'=>$steps, 'included_cover'=>app(SongCoverService::class)->isIncluded($job), 'progress_stage' => $stage,
             'failed_stage' => $job->request_metadata['failed_progress_stage'] ?? 'generating',
             'kind' => $kind, 'elapsed_seconds' => $elapsed, 'created_at' => $job->created_at->toIso8601String(),
             'typical_range' => $typical, 'delayed_after_seconds' => $delayedAfter, 'delayed' => $delayed,
-            'status_text' => ($spoken && $busy ? __('narration.working') : ($delayed ? $labels['still_working'] : ($labels['stages'][$stage] ?? $labels['composing'][$kind]))),
+            'status_text' => isset($names[$stage]) ? __('preview.'.$names[$stage]) : ($spoken && $busy ? __('narration.working') : ($delayed ? $labels['still_working'] : ($labels['stages'][$stage] ?? $labels['composing'][$kind]))),
             'title' => $task && $displayStatus!=='done' ? __('preview.'.($failure?'failed':'working_'.$task)) : ($spoken ? __('narration.'.($displayStatus === 'done' ? 'ready' : ($displayStatus === 'failed' ? 'failed' : 'working'))) : $labels[$displayStatus === 'done' ? 'ready' : ($displayStatus === 'failed' ? 'failed' : 'creating')][$kind]),
             'failure_presentation' => $failure ? ['recovery' => $failure['recovery'] ?? null, 'known_work' => isset($failure['known_work_job']), 'message' => $failureMessage, 'help_url' => $preview?null:$failure['help_url'], 'credits_released' => $released, 'credits_message' => $preview && (!$released || in_array($job->request_metadata['studio_problem']??'',['failed','incompatible','refused','foreign','preserve'],true)) ? null : __($failure['billing_key'])] : null,
             'result_url' => $job->status === 'done' ? $result : null,

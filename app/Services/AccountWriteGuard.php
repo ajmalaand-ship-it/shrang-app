@@ -19,9 +19,9 @@ class AccountWriteGuard
         return $user;
     }
 
-    public static function startGeneration(string $id): ?GenerationJob
+    public static function startGeneration(string $id, bool $prepareWords = false): ?GenerationJob
     {
-        return DB::transaction(function () use ($id) {
+        return DB::transaction(function () use ($id, $prepareWords) {
             $job = GenerationJob::find($id);
             if (! $job) {
                 return null;
@@ -42,7 +42,7 @@ class AccountWriteGuard
                     || ($job->request_metadata['cover_mode'] ?? null) === 'automatic')) {
                 return null;
             }
-            $job->update(['status' => 'running', 'progress_stage' => 'generating', 'started_at' => now(), 'attempts' => $job->attempts + 1]);
+            $job->update(['status' => 'running', 'progress_stage' => $prepareWords ? 'preparing' : 'generating', 'started_at' => now(), 'attempts' => $job->attempts + 1]);
 
             return $job;
         });
@@ -50,7 +50,7 @@ class AccountWriteGuard
 
     public static function progress(string $id, string $stage): void
     {
-        if (! in_array($stage, ['saving', 'queued'], true)) {
+        if (! in_array($stage, ['generating', 'saving', 'queued'], true)) {
             throw new \InvalidArgumentException('Unsupported worker progress stage.');
         }
         self::generationOutput($id, function () use ($id, $stage) {
@@ -59,7 +59,7 @@ class AccountWriteGuard
                 return;
             }
             $values = ['progress_stage' => $stage];
-            if ($stage === 'queued' && in_array($job->progress_stage, ['generating', 'saving'], true)) {
+            if ($stage === 'queued' && in_array($job->progress_stage, ['preparing', 'generating', 'saving'], true)) {
                 $values['request_metadata'] = [...($job->request_metadata ?? []), 'last_work_stage' => $job->progress_stage];
             }
             $job->update($values);

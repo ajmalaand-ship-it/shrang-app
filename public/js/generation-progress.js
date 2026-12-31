@@ -17,7 +17,7 @@
         find('[data-timer]').textContent = format(seconds);
         const delayed = busy() && seconds > state.delayed_after_seconds;
         find('[data-delayed]').hidden = !delayed;
-        find('[data-status]').textContent = delayed ? labels.still_working : state.status_text;
+        find('[data-status]').textContent = delayed && !state.steps ? labels.still_working : state.status_text;
     }
     function render() {
         const active = busy();
@@ -70,12 +70,25 @@
         }
         const retry = find('[data-retry]');
         if (retry) retry.hidden = !state.can_retry;
+        if (state.steps && stagesList) {
+            const ids = Array.from(stagesList.children, row => row.dataset.stage);
+            if (ids.join() !== state.steps.map(step => step.id).join()) {
+                stagesList.replaceChildren(...state.steps.map(step => {
+                    const row = document.createElement('li'), dot = document.createElement('span');
+                    row.dataset.stage = step.id;
+                    dot.className = 'shrang-progress__dot';
+                    row.append(dot, step.label);
+                    return row;
+                }));
+            }
+        }
         const stages = ['queued', 'generating', 'saving', 'done'];
         let current = stages.indexOf(state.status === 'failed' ? state.failed_stage : state.progress_stage);
         if (current < 0) current = 0;
         root.querySelectorAll('[data-stage]').forEach((row, index) => {
             if (state.steps) {
                 const step = state.steps.find(step => step.id === row.dataset.stage);
+                if (step?.state === 'current') row.setAttribute('aria-current','step'); else row.removeAttribute('aria-current');
                 row.dataset.state = step?.state || 'waiting';
                 row.querySelector('span').textContent = step?.state === 'done' ? '✓' : step?.state === 'failed' ? '!' : '';
                 return;

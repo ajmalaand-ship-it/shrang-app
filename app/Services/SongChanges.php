@@ -159,6 +159,7 @@ final class SongChanges
                 'studio_sent'=>now()->toIso8601String(),'studio_problem'=>'unknown']]);
         }
         $prompt=$preview?StudioPreview::instruction($input,$task,$seconds):$instruction.$task;
+        if ($job->progress_stage === 'preparing') AccountWriteGuard::progress($job->id, 'generating');
         $result = app(LyriaProvider::class)->editSong($job->id,SongTakes::interaction($take),$seconds,$prompt,$job->user_id,$job->id);
         if ($preview) {
             $problem=match(true) {

@@ -1,4 +1,8 @@
 # SHRANG MASTER RECORD
+## December 31, 2026 · Owner listening acceptance and Studio controls
+
+The owner listened and accepted the existing functions. Keep music requests, protected recipes, credits, prices and worker capacity unchanged. Admin Change a part and Download a part share the song player, start/end marks, movable handles and one-second adjustments. Joined versions explain the earlier recording once. Song progress distinguishes the existing queue, word preparation, music generation, saving and completion. Background music and changes without word preparation skip that step. The two December 30 Studio ZIP reviews were removed. The private listening page keeps its original seven-day expiry.
+
 ## December 31, 2026 · Song capacity, automatic covers and Studio quality
 
 Owner amendment B6–B8. Admin can mark any available native passage with the download player controls. Section buttons are shortcuts. Keep unavailable cards visible and offer a verified earlier native take for joined audio. Prefer the unchanged native return whenever the outside comparison passes. The owner authorizes 240 seconds at the existing 12-credit price for Pashto Classical Ghazal and New Music in Create and Another version for the same four-minute audience. Use the whole marked poem in order with no new section or couplet limits. The 60, 180 and 300 second recipes, reference selection, dictionary and protected source locks stay in place.
