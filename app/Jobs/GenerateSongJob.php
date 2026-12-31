@@ -56,7 +56,7 @@ class GenerateSongJob implements ShouldQueue
         private readonly string $generationJobId,
         private readonly array $params
     ) {
-        if (isset($params['change']) || isset($params['narration']) || isset($params['owner_pronounce'])) {
+        if (($params['style'] ?? '') === 'voice_only' || isset($params['change']) || isset($params['narration']) || isset($params['owner_pronounce'])) {
             $this->tries = 1;
             $this->failOnTimeout = true;
         }
@@ -741,6 +741,14 @@ class GenerateSongJob implements ShouldQueue
                 $display = $pronunciation->captions($original, $classicalDisplay);
                 $selection = ['lyrics' => $duration === 240 ? $display : MusicGuide::captions($display, $sourceLyrics, $duration)];
             }
+            if ($newPashto && $styleKey === 'voice_only' && $job->user->isAdmin()) {
+                try {
+                    FinishVoice::queueOriginal($job, $audioBytes, $this->params, $original, $selection);
+                } catch (\Throwable) {
+                    app(GenerationTerminalService::class)->failOrDefer($job->id, 'voice_failed');
+                }
+                return;
+            }
             $this->saveAudio($job, $audioBytes, $original, $result, $mediaStorage, $billing, $audioValidation, $creditService, $retry, $selection);
         } catch (\Exception $e) {
             if (! isset($providerParams['pronunciation']) && in_array($language, ['ps', 'fa_af'], true)) {
@@ -815,6 +823,12 @@ class GenerateSongJob implements ShouldQueue
         }
 
         return $result;
+    }
+
+    public function saveVoice(GenerationJob $job, string $bytes, string $original, ?array $selection): void
+    {
+        $this->saveAudio($job, $bytes, $original, ['status'=>'done'], null, null,
+            app(AudioValidationService::class), app(CreditService::class), null, $selection);
     }
 
     private function saveAudio(GenerationJob $job, string $audioBytes, string $original, array $result,
@@ -900,6 +914,9 @@ class GenerateSongJob implements ShouldQueue
             }
             $clipUpdate = ['status' => 'ready', ...$publication];
             $clipMetadata = $clip->ai_metadata ?? [];
+            if (isset($job->request_metadata['voice_finish'])) {
+                unset($clipMetadata['reel_lyric_timing_v1']);
+            }
             unset($clipMetadata['kept_words'], $clipMetadata['owner_seconds']);
             if (isset($this->params['owner_pronounce'])) {
                 $clipMetadata['owner_seconds'] = $this->params['owner_seconds'];

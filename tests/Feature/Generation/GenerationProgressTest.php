@@ -96,6 +96,55 @@ class GenerationProgressTest extends TestCase
         self::assertSame('recitation', $old->fresh()->retry_request['input']['style']);
     }
 
+    public function test_voice_worker_retries_only_local_audio_and_releases_once(): void
+    {
+        [$user,$url,$input] = $this->fixture('song');
+        $this->actingAs($user)->post($url,$input);
+        $job = GenerationJob::sole();
+        $job->update(['status'=>'running','request_metadata'=>['style'=>'voice_only','lyria_edit'=>'discard']]);
+        $path = storage_path("app/voice-originals/{$job->id}.mp3");
+        try {
+            foreach ([1,2] as $delivery) {
+                \App\Jobs\FinishVoice::queueOriginal($job,'fixture',[], 'sample',null);
+            }
+            Bus::assertDispatchedTimes(\App\Jobs\FinishVoice::class,1);
+            $worker = Bus::dispatched(\App\Jobs\FinishVoice::class)->sole();
+            self::assertSame('voice-only',$worker->queue);
+            self::assertSame(2,$worker->tries);
+            self::assertSame('fixture',file_get_contents($path));
+            self::assertArrayNotHasKey('lyria_edit',$job->refresh()->request_metadata);
+            $service = app(GenerationProgressService::class);
+            self::assertSame('Removing the music',$service->payload($job)['status_text']);
+            $worker->failed(null);
+            $worker->failed(null);
+            self::assertTrue($service->released($job->refresh()));
+            self::assertFalse($service->payload($job)['can_retry']);
+            self::assertSame(__('preview.voice_failed'),$service->payload($job)['failure_presentation']['message']);
+            Http::assertNothingSent();
+        } finally {
+            if (is_file($path)) unlink($path);
+        }
+    }
+
+    public function test_voice_save_publishes_only_finished_bytes_and_replaces_timing(): void
+    {
+        [$user,$url,$input] = $this->fixture('song');
+        $this->actingAs($user)->post($url,$input);
+        $job=GenerationJob::sole();
+        $job->update(['status'=>'running','request_metadata'=>['voice_finish'=>true,'style'=>'voice_only']]);
+        $job->clip->update(['ai_metadata'=>['reel_lyric_timing_v1'=>['signature'=>'old']]]);
+        $output=(new \Symfony\Component\Process\Process(['/usr/bin/ffmpeg','-v','error','-f','lavfi',
+            '-i','anullsrc','-t','7','-f','mp3','pipe:1']))->mustRun()->getOutput();
+        (new GenerateSongJob($job->id,['user_id'=>$user->id]))->saveVoice($job,$output,'sample',null);
+        self::assertSame('done',$job->refresh()->status);
+        $asset=MediaAsset::where('type','song_audio')->sole();
+        self::assertTrue((bool)$asset->is_primary);
+        self::assertSame(7,(int)$asset->duration_seconds);
+        self::assertSame($output,Storage::disk($asset->storage_disk)->get($asset->storage_key));
+        self::assertArrayNotHasKey('reel_lyric_timing_v1',$job->clip->ai_metadata ?? []);
+        Http::assertNothingSent();
+    }
+
     public function test_music_steps_follow_claim_and_word_preparation_without_elapsed_time_guesses(): void
     {
         [$user,$url,$input]=$this->fixture('song');

@@ -42,6 +42,20 @@ def separate(track, assess=False):
         return stems[3]*std, stems[0]*std, stems[2]*std
     return stems[-1] * std, stems[:-1].sum(0) * std + mono.mean()
 
+if mode == 'voice':
+    from voice_pause import encode, shorten
+    voice, backing = separate(audio)
+    if voice.square().mean() < 1e-8:
+        raise ValueError('No singing detected')
+    clean = backing.square().mean() < audio.square().mean()*0.0001
+    output, cuts = shorten((audio if clean else voice).numpy(), rate)
+    if clean and not cuts:
+        import shutil
+        shutil.copyfile(source, destination)
+    else:
+        encode(output, destination)
+    print(json.dumps({'skipped': bool(clean), 'cuts': cuts}))
+    sys.exit()
 if mode == 'separate':
     _, audio = separate(audio)
     del _

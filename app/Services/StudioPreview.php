@@ -186,6 +186,7 @@ final class StudioPreview
         }
         if (!$available) $groups['instruments']=array_values(array_diff($groups['instruments'],['add','swap']));
         if ($clip->language==='ps' && $style==='voice_only') {
+            $groups = !empty($options['voice_only']) ? [] : $groups;
             $groups['instruments']=[];
             $groups['stems']=array_values(array_diff($groups['stems']??[],['instrumental','isolate']));
             $options['voice_only']=true;

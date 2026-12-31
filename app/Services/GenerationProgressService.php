@@ -125,7 +125,9 @@ final class GenerationProgressService
             if ($kind === 'song' && in_array($action, ['', 'another','lines','omitted'], true)) {
                 $names['preparing'] = 'preparing';
             }
-            $names += ['generating'=>'making', 'saving'=>'saving', 'done'=>'ready'];
+            $names['generating']='making';
+            if (isset($job->request_metadata['voice_finish'])) $names['removing']='removing';
+            $names += [ 'saving'=>'saving', 'done'=>'ready'];
             $current = $job->status === 'failed' ? ($job->request_metadata['failed_progress_stage'] ?? 'generating') : $stage;
             $steps = [];
             $past = true;
@@ -141,6 +143,9 @@ final class GenerationProgressService
             $failureMessage.=' '.__($failure['billing_key']);
         }
         $studioTask=$task ? __('preview.working_'.$task) : null;
+        if ($failure && isset($job->request_metadata['voice_finish'])) {
+            $failureMessage = __('preview.voice_failed');
+        }
         $balance=$failure && auth()->id()===$job->user_id
             ? InterfaceFormat::number(app(CreditService::class)->spendableBalance($job->user->fresh())) : null;
         return [

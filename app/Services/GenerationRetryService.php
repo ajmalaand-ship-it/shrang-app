@@ -20,6 +20,7 @@ final class GenerationRetryService
 
     public static function hasReplay(GenerationJob $job): bool
     {
+        if (isset($job->request_metadata['voice_finish'])) return false;
         if ($job->status !== 'failed' || ! $job->clip || $job->clip->user_id !== $job->user_id) {
             return false;
         }

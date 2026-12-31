@@ -19,6 +19,10 @@ final class LineController extends Controller
     {
         abort_unless(OwnerSongs::enabled($request->user(), OwnerSongs::FIX), 403);
         $this->authorize('update', $clip);
+        if ($clip->language === 'ps' && $request->user()->isAdmin()) {
+            $source = $clip->generationJobs()->find(SongTakes::primary($clip)->generation_job_id);
+            abort_if(($source?->request_metadata['style'] ?? '') === 'voice_only',403);
+        }
         abort_unless($clip->user_id === $request->user()->id, 403);
     }
 

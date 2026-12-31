@@ -12,7 +12,7 @@
             @foreach($texts as $text)
                 <section style="min-width:0">
                     @if(count($texts)===2)<strong>{{ $loop->first?'Automatic':'Manual' }}</strong>@endif
-                    <div dir="auto" style="white-space:pre-wrap;overflow-wrap:anywhere">{{ $text }}</div>
+                    <div dir="auto" style="font-family:var(--sh-font-rtl);white-space:pre-wrap;overflow-wrap:anywhere">{{ $text }}</div>
                 </section>
             @endforeach
         </div>
@@ -20,7 +20,7 @@
 </details>
 @foreach($review['rows'] as $choice)
     <article class="sh-card sh-card__body">
-        <h3 dir="auto">{{ $loop->iteration }}. {{ $choice['line'] }}</h3>
+        <h3 dir="auto" style="font-family:var(--sh-font-rtl)">{{ $loop->iteration }}. {{ $choice['line'] }}</h3>
         @include('pages.studio.partials.automatic',['details'=>true])
     </article>
 @endforeach

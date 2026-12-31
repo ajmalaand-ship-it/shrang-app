@@ -12,7 +12,7 @@
             <h2>{{ $loop->iteration }} · {{ __($row['title']) }} @if(isset($row['mode'])) · {{ __($row['mode']) }} @endif</h2>
             @if(isset($row['note']))<p>{{ __($row['note']) }}</p>@endif
             <div class="versions">
-            @foreach(['old','new'] as $key)
+            @foreach($row['players'] ?? ['old','new'] as $key)
                 @php
                     $slot=$row[$key];
                     $recording=(object)['id'=>$loop->parent->iteration.'-'.$key,
@@ -20,7 +20,7 @@
                         'delivery_url'=>route('owner.listen',[$package,$slot])];
                 @endphp
                 <section class="sh-card sh-card__body">
-                    <h3>{{ __('song_edit.'.$key) }}</h3>
+                    <h3>{{ __($row['labels'][$key] ?? 'song_edit.'.$key) }}</h3>
                     @include('pages.studio.partials.version-player')
                 </section>
             @endforeach

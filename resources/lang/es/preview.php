@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'removing' => 'Quitando la música',
+    'voice_failed' => 'No pudimos quitar la música.',
     'invalid_earlier' => 'Según el plan, se sustituyó el rubab. Esta prueba no confirma el cambio.',
     'start_here' => 'Empezar aquí',
     'end_here' => 'Terminar aquí',

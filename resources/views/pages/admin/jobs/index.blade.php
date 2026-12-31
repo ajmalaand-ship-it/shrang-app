@@ -18,10 +18,10 @@
         @csrf
         @php $allowed=\App\Services\Pashto\Automatic::allowed(); @endphp
         @foreach(\App\Services\Pashto\Automatic::STYLES as $key)
-            <label style="display:block"><input type="checkbox" name="styles[]" value="{{ $key }}" @checked(in_array($key,$allowed,true))> {{ \App\Services\Pashto\Automatic::label($key) }}</label>
+            <label style="display:block;font-family:var(--sh-font-rtl)"><input type="checkbox" name="styles[]" value="{{ $key }}" @checked(in_array($key,$allowed,true))> {{ \App\Services\Pashto\Automatic::label($key) }}</label>
         @endforeach
         @error('styles')<p role="alert">{{ $message }}</p>@enderror
-        <button class="sh-btn" type="submit">{{ __('automatic.save') }}</button>
+        <button class="sh-btn sh-btn--primary" type="submit">{{ __('automatic.save') }}</button>
     </form>
 </details>
 @else

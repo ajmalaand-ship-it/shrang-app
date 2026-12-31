@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'removing' => 'Musik wird entfernt',
+    'voice_failed' => 'Wir konnten die Musik nicht entfernen.',
     'invalid_earlier' => 'Laut Plan wurde die Rubab ersetzt. Dieser Test kann die Änderung nicht bestätigen.',
     'start_here' => 'Hier starten',
     'end_here' => 'Hier enden',

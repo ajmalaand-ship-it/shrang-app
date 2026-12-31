@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'removing' => '음악을 제거하는 중',
+    'voice_failed' => '음악을 제거하지 못했습니다.',
     'invalid_earlier' => '계획에 따르면 루바브는 다른 악기로 바뀌었습니다. 이 테스트로는 변경을 확인할 수 없습니다.',
     'start_here' => '여기서 시작',
     'end_here' => '여기서 끝내기',

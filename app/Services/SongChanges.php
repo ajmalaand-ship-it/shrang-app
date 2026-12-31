@@ -41,6 +41,9 @@ final class SongChanges
         }
         if (!$groups && !$controls->permits('fix', $user->isAdmin())) return [];
         $job = $clip->generationJobs()->where('user_id',$user->id)->where('status','done')->find($audio->generation_job_id);
+        if ($user->isAdmin() && $clip->language === 'ps' && ($job?->request_metadata['style'] ?? '') === 'voice_only') {
+            return ['reason'=>'incompatible', 'voice_only'=>true];
+        }
         if (!$job || ($job->request_metadata['effective_model'] ?? '') !== 'lyria-4') return ['reason'=>'older'];
         $take = SongTakes::snapshot($clip,$audio,$job);
         if ($take['date'] <= now()->subDays(55)->timestamp) return ['reason'=>'expired'];
