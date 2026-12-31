@@ -4,6 +4,7 @@
     if (\App\Services\PromptService::canRecite(auth()->user(),$reading['language'])) $styles['recitation'] = __('ui.music_style_labels.ps_recitation'); else unset($styles['recitation']);
     if ($previewStudio) unset($styles['romantic'],$styles['sad'],$styles['love'],$styles['sad_migration']);
     if ($previewStudio && $reading['language']==='ps' && \App\Services\Pashto\OpenMusic::mangayLengths(auth()->user())) $styles['sitar_mangay']=__('ui.music_style_labels.ps_sitar_mangay');
+    if ($reading['language']==='ps' && \App\Services\Pashto\Automatic::enabled(auth()->user())) $styles=\App\Services\Pashto\Automatic::options();
     $newVoices = $settings->newVoicesEnabled(auth()->user());
     $savedVoice = \App\Services\SongVoices::savedFor($audioAsset);
     if ($previewStudio) $savedVoice=\App\Services\StudioPreview::identity($clip,$audioAsset)['voice']??$savedVoice;

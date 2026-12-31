@@ -11,6 +11,22 @@
     $currentSection = request('section') === 'failed_today' ? 'failed_today' : 'jobs';
 @endphp
 <x-admin.side-menu :links="$menuLinks" :section="$currentSection">
+@if(request()->boolean('automatic'))
+<details open class="sh-card sh-card__body">
+    <summary>{{ __('ui.music_style_labels.ps_automatic') }} · {{ __('automatic.switch') }}</summary>
+    <form method="post" action="{{ route('admin.jobs.automatic') }}">
+        @csrf
+        @php $allowed=\App\Services\Pashto\Automatic::allowed(); @endphp
+        @foreach(\App\Services\Pashto\Automatic::STYLES as $key)
+            <label style="display:block"><input type="checkbox" name="styles[]" value="{{ $key }}" @checked(in_array($key,$allowed,true))> {{ \App\Services\Pashto\Automatic::label($key) }}</label>
+        @endforeach
+        @error('styles')<p role="alert">{{ $message }}</p>@enderror
+        <button class="sh-btn" type="submit">{{ __('automatic.save') }}</button>
+    </form>
+</details>
+@else
+    <a class="sh-btn sh-btn--ghost" href="{{ route('admin.jobs.index',['automatic'=>1]) }}">{{ __('automatic.switch') }}</a>
+@endif
 <div class="sh-card" style="margin-bottom:1.5rem;"><div class="sh-card__body">
     <form method="GET" action="{{ route('admin.jobs.index') }}" style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:end;">
         @if($currentSection === 'failed_today')
@@ -72,6 +88,10 @@
                                     <bdi>+{{ !empty($check['partial']) ? '≥' : '' }}${{ number_format($check['usd'], 6) }}</bdi>
                                 </div>
                             @endforeach
+                            @if(!empty($job->request_metadata['pronunciation_off']))<p>{{ __('automatic.off') }}</p>@endif
+                            @if($choice=$job->request_metadata['automatic']??null)
+                                @include('pages.studio.partials.automatic',['choice'=>$choice,'details'=>true])
+                            @endif
                             @if(empty($job->request_metadata['music_library']['custom_music']) && isset($job->request_metadata['performance']))
                                 <div data-performance style="white-space:normal;overflow-wrap:anywhere;color:var(--sh-orange);font-weight:600">@if(($job->request_metadata['effective_model'] ?? 'lyria-4') !== 'lyria-4')Lyria 4 · @endif{{ \App\Services\Pashto\Performance::summary($job->request_metadata['performance']) }}</div>
                             @endif

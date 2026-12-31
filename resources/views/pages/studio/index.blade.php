@@ -226,6 +226,9 @@ $coverDefaults = session('progress_cover', []);
             @if($songVoice) <li>{{ $songVoice }}</li> @endif
             @if($clip->created_at) <li>{{ \App\Services\InterfaceFormat::date($clip->created_at, 'M j, Y') }}</li> @endif
         </ul>
+        @if(!empty($automaticChoice))
+            @include('pages.studio.partials.automatic',['choice'=>$automaticChoice])
+        @endif
         <div class="song-studio-actions">
             @if($reelPending)
                 <p role="status">{{ __('ui.studio.creating_reel') }} <a href="{{ route('progress.show', $reelJob) }}">{{ __('ui.progress.view') }}</a></p>
@@ -422,7 +425,8 @@ $coverDefaults = session('progress_cover', []);
                     'hi' => ['bollywood'=>__('ui.music_style_labels.bollywood'),'classical'=>__('ui.music_style_labels.hindustani_classical'),'folk'=>__('ui.music_style_labels.indian_folk'),'romantic'=>__('ui.music_style_labels.romantic'),'sad'=>__('ui.music_style_labels.sad_and_emotional'),'devotional'=>__('ui.music_style_labels.devotional')],
                     'en' => ['pop'=>__('ui.music_style_labels.pop'),'folk'=>__('ui.music_style_labels.folk'),'rnb'=>__('ui.music_style_labels.r_b_soul'),'cinematic'=>__('ui.create.mood_cinematic'),'acoustic'=>__('ui.music_style_labels.acoustic'),'sad'=>__('ui.music_style_labels.sad_and_emotional')],
                 ];
-                $currentStyleOptions = $styleOptions[$versionLanguage] ?? $styleOptions['en'];
+                $shortList=$versionLanguage==='ps' && $audioAsset->type==='song_audio' && \App\Services\Pashto\Automatic::enabled(auth()->user());
+                $currentStyleOptions = $shortList ? array_slice(\App\Services\Pashto\Automatic::options(),1,true) : $styleOptions[$versionLanguage] ?? $styleOptions['en'];
                 if ($versionLanguage === 'ps' && \App\Services\Pashto\Qawwali::lengths(auth()->user())) $currentStyleOptions['qawwali'] = __('ui.music_style_labels.qawwali');
                 if ($versionLanguage !== 'ps' && $audioAsset->type === 'song_audio' && \App\Services\PromptService::canRecite(auth()->user(), $versionLanguage)) {
                     $currentStyleOptions['recitation'] = __('ui.music_style_labels.ps_recitation');
@@ -467,12 +471,12 @@ $coverDefaults = session('progress_cover', []);
                         <label class="sh-label">{{ __('ui.studio.music_style_label') }}</label>
                         <div class="sh-radio-group sh-radio-group--pills">
                             <label class="sh-radio">
-                                <input type="radio" name="style" value="" checked>
+                                <input type="radio" name="style" value="" @checked(!$shortList || !$versionStyle)>
                                 <span>{{ $versionLanguage === 'ps' ? __('ui.music_style_labels.ps_automatic') : __('ui.studio.keep_flexible') }}</span>
                             </label>
                             @foreach($currentStyleOptions as $styleValue => $styleLabel)
                             <label class="sh-radio">
-                                <input type="radio" name="style" value="{{ $styleValue }}">
+                                <input type="radio" name="style" value="{{ $styleValue }}" @checked($shortList && $styleValue===$versionStyle)>
                                 <span>{{ $styleLabel }}</span>
                             </label>
                             @endforeach

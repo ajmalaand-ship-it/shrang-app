@@ -116,7 +116,7 @@ window.createSteps = function (root, api) {
             tag.hidden = !lyrics.value.trim() || radio.value !== api.fitted;
         }
         const auto = one('[data-style-choice=""] strong');
-        if (auto) auto.textContent = copy.automatic;
+        if (auto) auto.textContent = style.querySelector('[value=free_music]') ? style.options[0].text : copy.automatic;
     }
     const fitPanel = byId('couplets');
     const longer = button(copy.longer, () => {
@@ -192,7 +192,7 @@ window.createSteps = function (root, api) {
         }
         const values = {
             language:byId('selected-native').textContent, words:copy[words], idea:topic?.value, lyrics:lyrics.value,
-            style:style.value ? style.selectedOptions[0]?.text : copy.automatic,
+            style:style.value || style.querySelector('[value=free_music]') ? style.selectedOptions[0]?.text : copy.automatic,
             describe:byId('direction').value, voice:one('[name="voice"]:checked')?.closest('label').querySelector('strong')?.textContent,
             length:JSON.parse(fitPanel.dataset.lengths)[api.selectedLength()],
             visibility:one('[name="visibility"]:checked')?.closest('label').querySelector('strong')?.textContent

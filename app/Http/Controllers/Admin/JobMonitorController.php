@@ -7,6 +7,7 @@ use App\Jobs\GenerateBedMusicJob;
 use App\Jobs\GenerateCoverImageJob;
 use App\Jobs\GenerateReelJob;
 use App\Jobs\GenerateSongJob;
+use App\Services\Pashto\Automatic;
 use App\Models\GenerationJob;
 use App\Models\AiUsageLog;
 use App\Services\GenerationOutcome;
@@ -18,6 +19,27 @@ use Illuminate\Http\Response;
 
 class JobMonitorController extends Controller
 {
+    public function automatic(Request $request)
+    {
+        $data=$request->validate(['styles'=>'required|array|min:1','styles.*'=>['distinct',Rule::in(Automatic::STYLES)]]);
+        \App\Models\AdminSetting::updateOrCreate(['key'=>Automatic::KEY],[
+            'value'=>json_encode(array_values($data['styles'])), 'cast'=>'json','group'=>'ai',
+            'label'=>__('automatic.switch',[],'en'),'is_public'=>false,'updated_by'=>$request->user()->id,'updated_at'=>now(),
+        ]);
+        app(\App\Services\AdminSettingsService::class)->flush(Automatic::KEY);
+        return back();
+    }
+
+    public function review(Request $request)
+    {
+        $file=storage_path('app/private/automatic-review.json');
+        abort_unless(is_file($file) && filemtime($file)>now()->subDays(7)->timestamp,404);
+        $review=json_decode(file_get_contents($file),true);
+        abort_unless(($review['owner']??null)===$request->user()->id,404);
+        return response()->view('pages.admin.jobs.automatic',compact('review'))
+            ->header('Cache-Control','private, no-store')->header('X-Robots-Tag','noindex');
+    }
+
     public function index(Request $request, GenerationAttentionState $attentionState, FailurePresentationService $failurePresenter): Response
     {
         $filters = $request->validate([

@@ -110,6 +110,7 @@ class ClipController extends Controller
             $showGooglePasswordReminder = (string) $firstSongId === (string) $clip->id;
         }
         $songStyle = $songVoice = null;
+        $automaticChoice=null;
         $versionStyle = '';
         if ($audioAsset?->type === 'song_audio') {
             $jobs = $clip->generationJobs()->where('status','done');
@@ -126,6 +127,7 @@ class ClipController extends Controller
                     $source->request_metadata=[...$source->request_metadata,...\App\Services\StudioPreview::identity($clip,$audioAsset)];
                 }
                 $style = $source->request_metadata['style'] ?? $source->retry_request['input']['style'] ?? null;
+                $automaticChoice=$source->request_metadata['automatic']??null;
                 $versionStyle = PromptService::styleForReuse($style ?? '', $request->user(), $clip->language);
                 if ($style === 'recitation') {
                     $songStyle = PromptService::canRecite($request->user(), $clip->language) ? __('ui.music_style_labels.ps_recitation') : null;
@@ -147,7 +149,7 @@ class ClipController extends Controller
         $reelWatermarkPaid = $audioAsset && $request->user()->hasPaidAccess();
         $reelWatermarkDefaults = $watermark->defaults($request->user());
 
-        return view('pages.studio.index', compact('versionStyle','newStudio','finishedReels', 'songStyle', 'songVoice', 'playerLink', 'showGooglePasswordReminder','canSetAdminSongVisibility','reelDailyLimit','songCoverState','coverNewCost','coverSpendable','clip', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'audioJob', 'regenerationCost', 'regenerationSpendable', 'lyricTemplates', 'reelWatermarkPaid', 'reelWatermarkDefaults'));
+        return view('pages.studio.index', compact('automaticChoice','versionStyle','newStudio','finishedReels', 'songStyle', 'songVoice', 'playerLink', 'showGooglePasswordReminder','canSetAdminSongVisibility','reelDailyLimit','songCoverState','coverNewCost','coverSpendable','clip', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'audioJob', 'regenerationCost', 'regenerationSpendable', 'lyricTemplates', 'reelWatermarkPaid', 'reelWatermarkDefaults'));
     }
 
     public function reuseLyrics(Request $request, Clip $clip): RedirectResponse

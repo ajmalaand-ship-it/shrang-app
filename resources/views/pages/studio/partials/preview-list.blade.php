@@ -45,6 +45,7 @@
                 @else
                     @php
                         $why=match(true) {
+                            !empty($tools['voice_only']) && in_array($item,['instruments','instrumental','isolate'],true)=>__('automatic.no_music'),
                             $item==='reel'=>__('ui.create_v2.option_unavailable'),
                             $item==='another' && !filled($clip->lyrics_input)=>__('preview.no_words'),
                             in_array($item,['another','download'],true)=>__('ui.create_v2.option_unavailable'),

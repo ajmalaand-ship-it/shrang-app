@@ -12,6 +12,9 @@
             @if($songVoice) <li>{{ $songVoice }}</li> @endif
             @if($clip->created_at) <li>{{ \App\Services\InterfaceFormat::date($clip->created_at, 'M j, Y') }}</li> @endif
         </ul>
+        @if(!empty($automaticChoice))
+            @include('pages.studio.partials.automatic',['choice'=>$automaticChoice])
+        @endif
 
         </div>
         <details class="ws-menu">

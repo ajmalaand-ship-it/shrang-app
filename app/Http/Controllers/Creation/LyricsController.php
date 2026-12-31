@@ -19,6 +19,9 @@ final class LyricsController extends Controller
         if ($language === "ps" && in_array($request->integer("song_length"), \App\Services\Pashto\Qawwali::lengths($request->user()), true)) {
             $styles["qawwali"] = __("ui.music_style_labels.qawwali");
         }
+        if ($language === "ps" && \App\Services\Pashto\Automatic::enabled($request->user())) {
+            $styles = \App\Services\Pashto\Automatic::options();
+        }
         if ($prompts::canRecite($request->user(), $language)) {
             $styles['recitation'] = 'Recitation';
         }

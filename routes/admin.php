@@ -160,6 +160,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
     Route::post('/moderation/{report}/hide', [ModerationController::class, 'hide'])->withoutMiddleware('audit')->name('moderation.hide');
     Route::post('/moderation/{report}/restore', [ModerationController::class, 'restore'])->withoutMiddleware('audit')->name('moderation.restore');
 
+    Route::post('/jobs/automatic', [JobMonitorController::class,'automatic'])->name('jobs.automatic');
+    Route::get('/jobs/automatic', [JobMonitorController::class,'review'])->name('jobs.review');
     Route::get('/jobs', [JobMonitorController::class, 'index'])->name('jobs.index');
 
     Route::get('/ai/usage', [AiUsageController::class, 'index'])->name('ai-usage.index');

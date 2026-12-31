@@ -110,6 +110,10 @@ class SongController extends Controller
             $validated['song_length'] = $songLength;
         }
         if ($songLength === null) $songLength = LyriaModeResolver::song($settings->get('lyria_song_mode'), $validated['language'], $validated['pashto_mode'] ?? null)['duration_seconds'];
+        if (in_array($validated['style']??'',\App\Services\Pashto\Automatic::SIMPLE,true)
+            && ($validated['language']!=='ps' || !in_array($songLength,\App\Services\Pashto\OpenMusic::mangayLengths($request->user()),true))) {
+            throw ValidationException::withMessages(['song_length'=>__('ui.create_v2.option_unavailable')]);
+        }
         if ($validated['language'] === 'ps' && ($validated['style'] ?? '') === 'qawwali'
             && !in_array($songLength, \App\Services\Pashto\Qawwali::lengths($request->user()), true)) {
             throw ValidationException::withMessages(['song_length'=>__('ui.create_v2.option_unavailable')]);

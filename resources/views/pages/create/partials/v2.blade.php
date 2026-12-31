@@ -37,6 +37,11 @@
             ? app(\App\Services\PromptService::class)->pashtoOptions(forCreate: true, mangay: true)
             : app(\App\Services\PromptService::class)->createChoices($code);
         if ($code === 'ps' && $qawwaliLengths) $v2Styles[$code]['qawwali'] = __('ui.music_style_labels.qawwali');
+        if ($code==='ps' && \App\Services\Pashto\Automatic::enabled(auth()->user())) {
+            $v2Styles[$code]=\App\Services\Pashto\Automatic::options();
+            $sentences['pashto_groups']=[];
+            foreach (\App\Services\Pashto\Automatic::SIMPLE as $id) $sentences['ps'][$id]=__('automatic.'.$id.'_help');
+        }
         foreach (array_keys($v2Styles[$code]) as $styleKey) {
             if ($styleKey === '') continue;
             $cardKey = $cardKeys[$code][$styleKey] ?? ($styleKey === 'rnb' ? 'r_b' : $styleKey);
@@ -130,7 +135,7 @@
      data-mangay-lengths='@json($mangayLengths)'
      data-classical-limits='{{ json_encode(array_filter(\App\Services\MusicGuide::limits(), fn($limit,$seconds) => app(\App\Services\SongControls::class)->useFour("ps",$seconds,true,$seconds>=60 && ($ownerSong || app(\App\Services\AdminSettingsService::class)->pashtoFourAudience()!=="off")), ARRAY_FILTER_USE_BOTH)) }}'
      data-classical-times='@json(\App\Services\MusicGuide::estimates())' data-expected="{{ __('library.expected') }}"
-     data-classical-name="{{ __('changes.classical') }}"
+     data-classical-name="{{ isset($v2Styles['ps']['free_music']) ? $v2Styles['ps']['modern_ghazal'] : __('changes.classical') }}"
      data-classical-description="{{ __('library.classical') }}"
      @endif
      data-ghazal-limits='@json(app(\App\Services\AdminSettingsService::class)->ghazalLimits())'
