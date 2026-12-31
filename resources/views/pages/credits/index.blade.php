@@ -149,15 +149,16 @@
                 </thead>
                 <tbody>
                     @forelse($transactions as $tx)
+                    @php($positive=$tx->type==='manual_adjust'?$tx->amount>0:$tx->type==='credit')
                     <tr>
                         <td data-label="{{ __('ui.credits.table_date') }}">{{ \App\Services\InterfaceFormat::date($tx->created_at, 'd M Y') }}</td>
                         <td data-label="{{ __('ui.credits.table_type') }}">
-                            <span class="sh-badge {{ $tx->type === 'credit' ? 'sh-badge--status-ready' : 'sh-badge--status-failed' }}">
+                            <span class="sh-badge {{ $positive ? 'sh-badge--status-ready' : 'sh-badge--status-failed' }}">
                                 {{ $transactionTypes[$tx->type] ?? __('ui.credit_transaction.other_type') }}
                             </span>
                         </td>
-                        <td data-label="{{ __('ui.credits.table_amount') }}" style="font-weight:600;color:{{ $tx->type === 'credit' ? 'var(--sh-success)' : 'var(--sh-danger)' }};">
-                            {{ $tx->type === 'credit' ? '+' : '-' }}{{ \App\Services\InterfaceFormat::number($tx->amount) }}
+                        <td data-label="{{ __('ui.credits.table_amount') }}" style="font-weight:600;color:{{ $positive ? 'var(--sh-success)' : 'var(--sh-danger)' }};">
+                            {{ $positive ? '+' : '-' }}{{ \App\Services\InterfaceFormat::number(abs($tx->amount)) }}
                         </td>
                         <td data-label="{{ __('ui.credits.table_reason') }}" class="sh-text-muted">{{ $historyGifts->has($tx->reference_id) && $tx->reason === 'credit_gift' ? __('gifts.ledger', ['name' => $historyGifts[$tx->reference_id]->displaySender()]) : ($transactionReasons[$tx->reason] ?? ($tx->type === 'manual_adjust' ? $transactionTypes['manual_adjust'] : __('ui.credit_transaction.other_reason'))) }}</td>
                     </tr>
