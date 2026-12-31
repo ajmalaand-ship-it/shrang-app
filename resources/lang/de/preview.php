@@ -1,6 +1,19 @@
 <?php
 
 return [
+    'invalid_earlier' => 'Laut Plan wurde die Rubab ersetzt. Dieser Test kann die Änderung nicht bestätigen.',
+    'no_words' => 'Für diese Aufnahme ist kein Liedtext gespeichert.',
+    'previous_audio' => 'Nutze für diese Änderungen die vorherige Aufnahme.',
+    'unknown_instrument' => 'Wir haben in dieser Aufnahme kein Instrument erkannt.',
+    'hear_part' => 'Diesen Teil anhören',
+    'resing' => 'Shrang singt dein Lied erneut. Stimme und Melodie können sich ändern.',
+    'gentle' => 'Weniger Instrumente, sanft gespielt',
+    'fuller' => 'Vollerer Klang mit stärkeren Akzenten',
+    'whole_change' => 'Die ganze Aufnahme hat sich geändert. Dein Lied bleibt unverändert.',
+    'unsafe_part' => 'Der Rest deines Liedes ließ sich nicht unverändert übernehmen.',
+    'small' => 'Zu geringe Änderung',
+    'listen' => 'Ergebnisse anhören',
+
     'go' => 'Weiter',
     'discard' => 'Nicht behalten',
     'changed' => 'Auch die Originalaufnahme hat sich teilweise geändert. Hör dir beide an.',

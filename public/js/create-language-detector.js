@@ -1216,7 +1216,7 @@ function initCreateV2(root) {
         const ps = language === 'ps';
         const experimental = languageSupport[language] === 'experimental';
         const allowed = seconds => !ps || !['sitar_mangay','qawwali'].includes(style.value) || openMusic(seconds);
-        const allowFour = allowed(240) && !(ps && ['modern_emotional','modern_ghazal'].includes(style.value)) && root.dataset.fourLanguages?.split(',').includes(language);
+        const allowFour = allowed(240) && root.dataset.fourLanguages?.split(',').includes(language);
         const four = lengthInputs.find(input => input.value === '240');
         if (four) { four.disabled = !allowFour; four.closest('label').hidden = !allowFour; }
         const writerFour = root.querySelector('[data-writer-length="240"]');

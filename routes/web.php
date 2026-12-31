@@ -256,3 +256,6 @@ Route::get('/owner-reviews/{package}', static function (\Illuminate\Http\Request
         'Cache-Control' => 'private, no-store, max-age=0',
     ])->setPrivate();
 })->where('package', '[a-z0-9][a-z0-9-]{0,79}')->middleware(['auth', 'admin'])->name('owner.review');
+Route::get('/owner-reviews/{package}/listen/{slot?}', \App\Http\Controllers\Studio\ListeningController::class)
+    ->where(['package'=>'[a-z0-9-]{20,80}','slot'=>'[0-9]{1,3}'])
+    ->middleware(['auth','admin'])->name('owner.listen');

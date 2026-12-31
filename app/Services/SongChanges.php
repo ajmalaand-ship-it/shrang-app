@@ -128,12 +128,15 @@ final class SongChanges
         if (in_array($action,['lines','omitted'],true)) {
             $words = trim($words."\n".$detail);
             if ($action === 'lines') $poem = trim($poem."\n".$detail);
-            $detail = OwnerSongs::readings($detail,$source->language,$source->ai_metadata['owner_pronounce'] ?? true,$job->user_id,180,admin: $source->language === 'ps' && $job->user?->isAdmin());
+            $detail = OwnerSongs::readings($detail,$source->language,$preview || ($source->ai_metadata['owner_pronounce'] ?? true),
+                $job->user_id,180,admin: $source->language === 'ps' && $job->user?->isAdmin(),
+                completeReading: $preview && $source->language==='ps');
         }
         $task = match ($action) {
             'lines','omitted'=>"Continue with the same singer. Sing exactly these additional lines once:\n".$detail,
             'prepend'=>'Prepend an instrumental intro.',
             'extend_ending'=>'Append a new instrumental outro with a natural resolution.',
+            'passage'=>'Change only the selected passage.',
             'beginning'=>'Replace only the intro with a new musical opening.',
             'chorus'=>'Change only the chorus arrangement and melody.',
             'break'=>'Change only the instrumental break.',

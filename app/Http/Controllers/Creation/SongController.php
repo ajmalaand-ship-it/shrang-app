@@ -121,7 +121,7 @@ class SongController extends Controller
         if (($validated['style'] ?? '') === \App\Services\Pashto\OpenMusic::MANGAY) {
             app(\App\Services\MusicLibrary::class)->requireMangay();
         }
-        if (!$controls->available($validated['language'], $songLength, $request->user()->isAdmin()) || \App\Services\SongControls::protectedLength($validated['language'],$validated['style'] ?? null,$songLength)) {
+        if (!$controls->available($validated['language'], $songLength, $request->user()->isAdmin())) {
             throw ValidationException::withMessages(['song_length'=>__('ui.create_v2.option_unavailable')]);
         }
         if ($songLength < 180 && ($validated['style'] ?? '') === 'fast_ghazal') {

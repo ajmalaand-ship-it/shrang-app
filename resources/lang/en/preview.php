@@ -1,6 +1,19 @@
 <?php
 
 return [
+    'invalid_earlier' => 'The plan says rubab was replaced. This trial cannot verify the change.',
+    'no_words' => 'This recording has no saved lyrics.',
+    'previous_audio' => 'Use the earlier recording for these changes.',
+    'unknown_instrument' => 'We couldn’t identify an instrument in this recording.',
+    'hear_part' => 'Listen to this part',
+    'resing' => 'Shrang sings your song again. The voice and melody can change.',
+    'gentle' => 'Fewer instruments, played gently',
+    'fuller' => 'Fuller sound with stronger accents',
+    'whole_change' => 'The whole recording changed. Your song is untouched.',
+    'unsafe_part' => 'We couldn’t keep the rest of your song unchanged.',
+    'small' => 'Too small a change',
+    'listen' => 'Listen to the results',
+
     'go' => 'Continue',
     'discard' => 'Do not keep',
     'changed' => 'Part of your original recording also changed. Listen to both versions.',

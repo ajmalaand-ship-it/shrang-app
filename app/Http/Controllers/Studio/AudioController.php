@@ -136,7 +136,7 @@ class AudioController extends Controller
                 }
                 app(\App\Services\MusicLibrary::class)->requireMangay();
             }
-            if (!$isBedMusic && (!app(\App\Services\SongControls::class)->available($language, $songLength, $user->isAdmin()) || \App\Services\SongControls::protectedLength($language,$validated['style'] ?? null,$songLength))) {
+            if (!$isBedMusic && (!app(\App\Services\SongControls::class)->available($language, $songLength, $user->isAdmin()))) {
                 throw ValidationException::withMessages(['lyrics'=>__('ui.create_v2.option_unavailable')]);
             }
             if ($songLength === 180 && ! app(AdminSettingsService::class)->threeMinuteAllowed($language)) {
@@ -188,7 +188,7 @@ class AudioController extends Controller
                             $result['job']->update(['request_metadata'=>[...$result['job']->request_metadata,
                                 ...(!empty($validated['song_change'])?\App\Services\StudioPreview::identity($clip,$asset):[]),
                                 'studio_preview'=>true,'preview_parent_hash'=>hash_file('sha256',app(\App\Services\MediaStorageService::class)->path($asset)),
-                                'studio_fields'=>encrypt($request->only('detail','other','direction','target','style','voice','song_length','creative_direction'))]]);
+                                'studio_fields'=>encrypt($request->only('detail','other','direction','part_start','part_end','target','style','voice','song_length','creative_direction'))]]);
                         }
                         StudioChange::attach($result['job'],$clip,$validated['song_change'] ?? 'another',detail:$validated['detail'] ?? null);
                     }

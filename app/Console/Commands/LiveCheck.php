@@ -74,6 +74,7 @@ final class LiveCheck extends Command
     private function expectStudio(User $owner): ?string
     {
         $recordings = Clip::where('user_id', $owner->id)->where('status', 'ready')
+            ->whereNull('ai_metadata->studio_draft') // Draft URLs redirect to their parent until the owner decides.
             ->whereHas('mediaAssets', fn ($q) => $q->where('type', 'song_audio')
                 ->where('is_primary', true)->where('lifecycle_status', 'ready'))
             ->latest();
@@ -103,8 +104,9 @@ final class LiveCheck extends Command
         $session->flush();
         $session->start();
         $session->put(Auth::guard('web')->getName(), $user->getAuthIdentifier());
-        if ($preview !== null) {
-            $session->put('interface_preview', $preview);
+        if ($user->isAdmin()) {
+            // Keep ordinary Admin probes out of language and region tracking too.
+            $session->put('interface_preview', $preview ?? $user->preferredLocale());
         }
         $name = $session->getName();
         $prefix = CookieValuePrefix::create($name, app('encrypter')->getKey());

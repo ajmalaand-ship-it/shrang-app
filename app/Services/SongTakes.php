@@ -48,6 +48,7 @@ final class SongTakes
         }
 
         return [
+            ...(!empty($audio->metadata['local_part']) ? ['local_mix'=>true,'local_sha256'=>$audio->metadata['local_sha256']] : []),
             ...(isset($audio->metadata['line_mix'])
                 ? [...decrypt($audio->metadata['line_mix']),'joined'=>true,'joined_sha256'=>$audio->metadata['joined_sha256']]
                 : ['native_sha256'=>$audio->metadata['native_sha256']??null]),
@@ -64,6 +65,7 @@ final class SongTakes
     {
         $path = app(MediaStorageService::class)->path($audio);
         if (!is_file($path) || !is_readable($path) || !filesize($path)) return false;
+        if (isset($take['local_sha256'])) return hash_equals($take['local_sha256'],hash_file('sha256',$path));
         if (!empty($take['joined'])) return isset($take['joined_sha256'],$take['composition'])
             && hash_equals($take['joined_sha256'],hash_file('sha256',$path));
         // Legacy takes have no digest. Never infer one from the current file.
@@ -72,7 +74,7 @@ final class SongTakes
 
     public static function interaction(array $snapshot): ?string
     {
-        if (empty($snapshot['edit']) || $snapshot['date'] <= now()->subDays(55)->timestamp) {
+        if (isset($snapshot['local_sha256']) || empty($snapshot['edit']) || $snapshot['date'] <= now()->subDays(55)->timestamp) {
             return null;
         }
         try {

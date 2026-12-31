@@ -19,6 +19,16 @@ final class StudioPreview
         return auth()->user()?->isAdmin() && StudioAccess::enabled(auth()->user()) && StudioChange::enabled($clip);
     }
 
+    public static function digits(string $label): string
+    {
+        $digits = match (app()->getLocale()) {
+            'ps','fa','fa-ir','ur'=>'۰۱۲۳۴۵۶۷۸۹',
+            'ar'=>'٠١٢٣٤٥٦٧٨٩',
+            default=>'0123456789',
+        };
+        return strtr($label, array_combine(mb_str_split('0123456789۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩'),mb_str_split(str_repeat($digits,3))));
+    }
+
     public static function timeline(string $plan,string $words,float $seconds,string $style): array
     {
         // Start-only section labels end at the next timed entry. Never infer a chorus from repeated words.
@@ -56,6 +66,21 @@ final class StudioPreview
             if ($seconds-$end>=1) $sections['ending']??=[$end,$seconds];
         }
         return compact('sections','cues');
+    }
+
+    public static function earlierNative(Clip $clip): ?MediaAsset
+    {
+        $assets=$clip->mediaAssets()->whereUserId($clip->user_id)->whereType('song_audio')
+            ->whereIsPrimary(false)->whereIsTemp(false)->whereLifecycleStatus('ready')
+            ->whereNotNull('generation_job_id')->whereNotNull('metadata->take')->latest()->get();
+        foreach ($assets as $asset) {
+            $job=$clip->generationJobs()->whereUserId($clip->user_id)->whereStatus('done')->find($asset->generation_job_id);
+            if (!$job || ($job->request_metadata['effective_model']??null)!=='lyria-4') continue;
+            $take=SongTakes::snapshot($clip,$asset,$job);
+            if (empty($take['local_mix']) && empty($take['joined']) && SongTakes::interaction($take)
+                && SongTakes::matchesAudio($take,$asset)) return $asset;
+        }
+        return null;
     }
 
     public static function tools(Clip $clip, MediaAsset $audio,array $options): array
@@ -133,21 +158,59 @@ final class StudioPreview
         $options+=['price'=>0,'missing'=>'','full'=>true];
         $parts=array_values(array_intersect(SongChanges::GROUPS['part'],array_keys($time['sections'])));
         $groups['part']=array_values(array_filter($parts,fn($key)=>app(SongControls::class)->permits($key,true)));
+        if (isset($options['groups']) && $audio->duration_seconds>0 && array_filter(
+            SongChanges::GROUPS['part'], fn($key)=>app(SongControls::class)->permits($key,true)
+        )) $groups['part'][]='passage';
         if (in_array('extend_ending',$groups['longer']??[],true)) $groups['longer'][]='prepend';
         if (!trim($options['missing'])) $groups['longer']=array_values(array_diff($groups['longer']??[],['omitted']));
         $groups['instruments']=array_values(array_intersect(self::INSTRUMENTS,$groups['music']??[]));
         $groups['music']=in_array('style',$groups['music']??[],true) ? ['style'] : [];
-        $instruments=['piano','guitar','violin','flute','drums','bass','cello','saxophone','trumpet','harp','accordion','synthesizer'];
-        if (in_array($clip->language,['ps','fa_af','fa_ir','ur','hi','ar'])) {
-            $instruments=[...['rubab','tabla','sitar','mangay','harmonium','dhol','oud','ney','santoor'],...$instruments];
+        $catalog = array_keys(require resource_path('lang/en/instruments.php'));
+        $regional = in_array($clip->language,['ps','fa_af','fa_ir','ur','hi','ar'],true);
+        $priority = $regional ? ['rubab','tabla','sitar','mangay','harmonium','dhol','oud','ney','santoor'] : [];
+        $priority = match ($style) {
+            'sitar_mangay'=>['sitar','mangay',...$priority],
+            'qawwali'=>['harmonium','tabla','dhol',...$priority],
+            'pop','soft_pop','modern_pop'=>['piano','guitar','drums','bass',...$priority],
+            default=>$priority,
+        };
+        $catalog = array_values(array_unique([...$priority,...$catalog]));
+        $attempt = collect($job->request_metadata['song_outbound_attempts']??[])->last();
+        $instructions = $attempt['prompt']??'';
+        // A later native version may have a different arrangement. Never merge in an ancestor's instruments.
+        $known = self::instruments($catalog, $instructions, (string)$plan);
+        $available = array_values(array_diff($catalog,$known));
+        if (!$known) {
+            $groups['instruments']=array_values(array_diff($groups['instruments'],['remove','swap']));
+            $groups['stems']=array_values(array_diff($groups['stems']??[],['isolate']));
         }
-        preg_match_all('/\b('.implode('|',$instruments).')\b/i',$plan,$m);
-        $known=array_unique(array_map('strtolower',$m[1]));
+        if (!$available) $groups['instruments']=array_values(array_diff($groups['instruments'],['add','swap']));
         $styles=app(PromptService::class)->createChoices($clip->language);
         if ($clip->language==='ps' && isset($styles['modern_chaharpareh'])) $styles['soft_pop']=$styles['modern_chaharpareh'];
-        $simple=array_intersect_key($styles,array_flip(['soft_pop','pop','folk','acoustic','cinematic','traditional','modern_pop','dance','rock','jazz','ballad','rnb','rubab_tabla','attan_wedding','afghan_folk','afghan_classical','classical']));
+        $simple=array_intersect_key($styles,array_flip(['soft_pop','pop','folk','acoustic','cinematic','traditional','modern_pop','dance','rock','jazz','ballad','rnb','rubab_tabla','attan_wedding','afghan_folk','afghan_classical','classical','wedding_song','patriotic']));
         return [...$options,...$time,'groups'=>array_filter($groups),'styles'=>$simple,
-            'instruments'=>array_values(array_unique([...$known,...$instruments]))];
+            'instruments'=>$known,'available_instruments'=>$available];
+    }
+
+    public static function instruments(array $catalog, string ...$sources): array
+    {
+        $found=[];
+        $names = static function ($fragment) use ($catalog) {
+            return array_filter($catalog, static fn($name)=>preg_match('/\b'.preg_quote($name,'/').'s?\b/u',$fragment));
+        };
+        foreach ($sources as $text) {
+            foreach (preg_split('/[.!?;\n]+/u', mb_strtolower($text)) as $clause) {
+                $clause=preg_replace_callback('/\b(?:replac(?:e|ing)|swap(?:ping)?)\s+(.+?)\s+(?:with|for|by)\s+/u',
+                    static function ($m) use (&$found,$names) {
+                        foreach ($names($m[1]) as $name) unset($found[$name]);
+                        return ' ';
+                    },$clause);
+                $pieces=preg_split('/\b(?:without|no|not|never|avoid|remov(?:e|ing)|exclude|excluding|instead of)\b/u',$clause,2);
+                foreach ($names($pieces[0]) as $name) $found[$name]=true;
+                foreach ($names($pieces[1]??'') as $name) unset($found[$name]);
+            }
+        }
+        return array_keys($found);
     }
 
     public static function validate(Request $r,Clip $clip,MediaAsset $audio,array $options): array
@@ -176,6 +239,10 @@ final class StudioPreview
             if (in_array($action,['omitted','lines']) && !preg_match('/\pL/u',$detail)) $invalid();
         } elseif ($part) {
             $range=$tools['sections'][$action]??[max(0,$seconds-4),$seconds];
+            if ($action==='passage') {
+                $marks=$r->validate(['part_start'=>'required|numeric|min:0','part_end'=>'required|numeric|gt:part_start|max:'.$audio->duration_seconds]);
+                $range=[(float)$marks['part_start'],(float)$marks['part_end']];
+            }
             if (in_array($mode,self::CUTS,true)) {
                 if (($mode==='start_voice' && ($action!=='beginning'||($tools['first_voice']??0)<1))
                     || ($mode==='fade' && $action!=='ending')) $invalid();
@@ -185,17 +252,18 @@ final class StudioPreview
             if (!in_array($mode,['soft','lively','custom','style'],true)) $invalid();
             if ($mode==='style' && !isset($tools['styles'][$detail])) $invalid();
         } elseif (in_array($action,[...self::INSTRUMENTS,'isolate'],true)) {
-            $valid=static fn($s)=>preg_match('/^[\pL\pM][\pL\pM\x{200C} -]{0,44}$/uD',$s) && !preg_match('/\b(and|or|with|then|plus|und|et|y|و|او|اور)\b/iu',$s);
-            if (!$valid($detail)) $invalid();
-            if ($action==='swap') {
-                $other=trim($fields['other']??'');
-                if (!$valid($other) || mb_strtolower($detail)===mb_strtolower($other)) $invalid();
-                $detail.=' → '.$other;
-            }
+            $resolve=static function ($value,$choices) use ($invalid) {
+                foreach ($choices as $name) {
+                    if (in_array(mb_strtolower(trim($value)),[$name,mb_strtolower(__('instruments.'.$name))],true)) return $name;
+                }
+                $invalid();
+            };
+            $detail=$resolve($detail,$action==='add'?$tools['available_instruments']:$tools['instruments']);
+            if ($action==='swap') $detail.=' → '.$resolve($fields['other']??'',$tools['available_instruments']);
         }
         if ($mode==='custom' && ($detail==='' || mb_strlen($detail)>500)) $invalid();
         if ((int)$fields['quoted_cost']!==$price) throw ValidationException::withMessages(['credits'=>__('ui.pricing_live.changed')]);
-        return ['song_change'=>$action,'direction'=>$mode,'target'=>$target,'range'=>$range,'detail'=>$detail,
+        return ['song_change'=>$action,'direction'=>$mode,'playing'=>$tools['instruments']??[],'target'=>$target,'range'=>$range,'detail'=>$detail,
             'audio'=>$audio->id,'quoted_cost'=>$price,'studio_preview'=>true];
     }
 
@@ -204,6 +272,11 @@ final class StudioPreview
         $mode=$input['direction'];
         $action=$input['song_change'];
         $extra=$input['target']-$seconds;
+        $instrument=$input['detail']??'';
+        if ($action==='isolate') return "Isolate only the {$instrument}.";
+        if ($action==='remove') return "Remove the {$instrument} across the entire song while keeping the singing and all other instruments unchanged.";
+        if ($action==='swap') return 'Swap the '.str_replace(' → ',' for ',$instrument).'.';
+        if ($action==='add') return "Add {$instrument} across the entire song while keeping the singing and all other instruments unchanged.";
         if (in_array($action,self::STEMS,true)) return $task.' Preserve duration and timing exactly.';
         if ($action==='prepend') return "Prepend a {$extra}-second instrumental opening before 0:00. Keep the entire original recording intact after it.";
         if ($extra>0) return "Extend the end by {$extra} seconds to {$input['target']} seconds total. Preserve all original audio. ".$task;
@@ -214,7 +287,18 @@ final class StudioPreview
         };
         if ($input['range']) {
             [$a,$b]=$input['range'];
-            $direction='Edit only '.gmdate('i:s',(int)$a).' to '.gmdate('i:s',(int)ceil($b)).' ('.$action.'). '.$direction;
+            $clock=static fn($t)=>intdiv((int)$t,60).gmdate(':s',(int)$t);
+            $playing=$input['playing']??[];
+            $lead=$playing[0]??'existing instruments';
+            $beat=array_values(array_intersect(['drums','tabla','mangay','dhol'],$playing))[0]??$lead;
+            $wish=match($mode) {
+                'soft'=>count($playing)>1 ? "Thin the arrangement to gently played {$lead}." : "Play the {$lead} gently at a lower volume.",
+                'strong'=>"Play the {$beat} with fuller, louder accents and higher energy.",
+                'different'=>'Change only the instrumental arrangement.',
+                default=>$direction,
+            };
+            return 'From '.$clock(floor($a)).' to '.$clock(ceil($b)).', '.lcfirst($wish)
+                .' Keep the singing and lyrics intact. Preserve the vocal melody. Keep everything before and after completely unchanged.';
         }
         return 'Return the full recording with identical length, word order, vocal timing and lyrics. Keep all unrelated audio unchanged. '
             .($action==='style'||$input['range']?$direction:$task);
@@ -233,7 +317,7 @@ final class StudioPreview
         return true;
     }
 
-    public static function verify(GenerationJob $job,array $input,string $path,float $duration): void
+    public static function verify(GenerationJob $job,array $input,string $path,float $duration): ?string
     {
         $meta=$job->request_metadata;
         $source=Clip::where('user_id',$job->user_id)->findOrFail($meta['version_source']);
@@ -244,7 +328,7 @@ final class StudioPreview
         $action=$input['song_change'];
         [$from,$to]=$input['range']??[0,$duration];
         $run=new Process([rtrim(config('reels.mms_runtime'),'/').'/venv/bin/python',resource_path('reels/studio-check.py'),
-            $parent,$path,$action,(string)$from,(string)$to],null,['PYTHONDONTWRITEBYTECODE'=>'1']);
+            $parent,$path,$action,(string)$from,(string)$to,$input['direction']??''],null,['PYTHONDONTWRITEBYTECODE'=>'1']);
         $run->setTimeout(40)->run();
         $check=$run->isSuccessful()?json_decode($run->getOutput(),true):null;
         $problem=$check ? $check['problem'] : 'broken';
@@ -254,6 +338,16 @@ final class StudioPreview
             if (!self::checkPlan($words,decrypt($meta['lyria_edit'])['plan']??'')) $problem='foreign';
         }
         $meta['studio_check']=$check??['original'=>$meta['source_seconds'],'returned'=>$duration,'exit'=>$run->getExitCode()];
+        $joined = isset($check['join']);
+        $render = null;
+        if ($input['range'] && ($problem || $joined)) {
+            $written=[];
+            $meta['studio_return']=LineJoin::store($source,$path,'mp3',$written);
+            if ($joined && !$problem) {
+                $render=$path.'.part.mp3';
+                if (!app(AudioValidationService::class)->probeMp3($render)) $problem='broken';
+            }
+        }
         if ($problem) {
             $job->update(['request_metadata'=>[...$meta,'studio_problem'=>$problem]]);
             throw new \RuntimeException('Studio audio check failed');
@@ -263,9 +357,10 @@ final class StudioPreview
         if ($action==='prepend') $timeline=self::shift($timeline,$check['shift']);
         unset($meta['source_cues']);
         $job->update(['request_metadata'=>[...$meta,'studio_audit'=>[
-            'source'=>$audio->id,'shift'=>$check['shift'],'outside'=>!$check['preserved'],'at'=>$at,
+            'source'=>$audio->id,'local'=>$joined,'join'=>$check['join']??null,'shift'=>$check['shift'],'outside'=>!$check['preserved'],'at'=>$at,
             'end'=>$input['range'][1]??null,'verified_at'=>now()->toIso8601String()],
             ...(($check['preserved'] && in_array($action,['prepend','extend_ending'],true) || $check['same_timing'] && in_array($action,self::STEMS,true))?['studio_timeline'=>$timeline]:[])]]);
+        return $render;
     }
 
     public static function shift(array $cues,float $delta): array

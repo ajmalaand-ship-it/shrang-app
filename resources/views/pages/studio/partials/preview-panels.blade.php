@@ -8,23 +8,33 @@
             <button type="button" class="song-back" data-panel-back>‹ {{ __('workspace.back') }}</button>
             <h2>{{ in_array($panel,['instruments','isolate'])?__('preview.'.$panel):__('changes.'.$panel) }}</h2>
             @if($group==='music')
-                <p>{{ __('changes.warning') }}</p><p>{{ __('preview.protected') }}</p>
+                <p>{{ __('preview.resing') }}</p><p>{{ __('preview.protected') }}</p>
+            @endif
+            @if($group==='part')
+                @php $manual=in_array('passage',$entries,true); @endphp
+                @if($manual)
+                    @include('pages.studio.partials.excerpt',['player'=>'studioAudio','excerptTools'=>$tools,'markPart'=>true])
+                @elseif(isset($tools['reason']))
+                    <p>{{ __('changes.'.$tools['reason']) }}</p>
+                @endif
+                @php
+                    $entries=array_values(array_filter(['passage','beginning','ending'],fn($key)=>in_array($key,$entries,true) && ($key!=='beginning' || ($tools['first_voice']??0)>=1)));
+                @endphp
             @endif
             @foreach($entries as $action)
                 @php
                     $selected=old('song_change')===$action;
                     $modes=match($group){
-                        'part'=>['soft','strong','different','custom',...($action==='beginning' && ($tools['first_voice']??0)>=1?['start_voice']:[]),...($action==='ending'?['fade']:[])],
+                        'part'=>$action==='passage'?['soft','strong','different','custom']:[$action==='ending'?'fade':'start_voice'],
                         'music'=>[...($tools['styles']?['style']:[]),'soft','lively','custom'],
                         default=>['']
                     };
                     if (in_array($action,$tools['local_only']??[],true)) $modes=$action==='ending'?['fade']:['start_voice'];
-                    $wrap=$group!=='music' && $group!=='stems';
+                    $wrap=$action!=='passage' && $group!=='music' && $group!=='stems';
                 @endphp
                 @if($wrap)
                 <details name="studio-{{ $panel }}" @if($selected) open @endif>
-                    <summary class="sh-btn sh-btn--ghost">{{ count($modes)===1 && $modes[0]!==''?__('preview.'.$modes[0]):(in_array($action,['prepend','extend_ending'])?__('preview.'.$action):__('changes.'.$action)) }}
-                        @if(isset($tools['sections'][$action])) · <bdi>{{ $studioClock($tools['sections'][$action][0]) }} – {{ $studioClock($tools['sections'][$action][1]) }}</bdi> @endif
+                    <summary class="sh-btn sh-btn--ghost">@if($group==='part'){{ __('ui.pricing_live.free') }} · @endif{{ count($modes)===1 && $modes[0]!==''?__('preview.'.$modes[0]):(in_array($action,['prepend','extend_ending'])?__('preview.'.$action):__('changes.'.$action)) }}
                     </summary>
                 @endif
                 @foreach($modes as $direction)
@@ -40,6 +50,10 @@
                     @endif
                         <form method="post" action="{{ route('studio.audio.regenerate',$clip) }}">
                             @csrf
+                            @if($action==='passage')
+                                <input type="hidden" name="part_start">
+                                <input type="hidden" name="part_end">
+                            @endif
                             <input type="hidden" name="studio_preview" value="1">
                             <input type="hidden" name="submission_token" value="{{ Str::uuid() }}">
                             <input type="hidden" name="audio" value="{{ $audioAsset->id }}">
@@ -74,11 +88,11 @@
                             @elseif($group==='instruments' || $action==='isolate')
                                 @foreach($action==='swap'?['detail','other']:['detail'] as $field)
                                     <label>{{ $action==='swap'?__('changes.'.($field==='detail'?'remove':'add')):$title }}
-                                        <input class="sh-input" name="{{ $field }}" required maxlength="45" value="{{ $restore?old($field):'' }}" dir="auto">
+                                        <input class="sh-input" name="{{ $field }}" readonly required maxlength="45" value="{{ $restore?old($field):'' }}" dir="auto">
                                     </label>
                                     <div style="display:flex;flex-wrap:wrap;gap:.35rem">
-                                        @foreach($tools['instruments'] as $name)
-                                            <button class="sh-btn sh-btn--ghost sh-btn--sm" type="button" data-instrument="{{ $field }}">{{ __('instruments.'.$name) }}</button>
+                                        @foreach(($action==='add' || $field==='other' ? $tools['available_instruments'] : $tools['instruments']) as $name)
+                                            <button class="sh-btn sh-btn--ghost sh-btn--sm" type="button" data-instrument="{{ $field }}" data-name="{{ $name }}">{{ __('instruments.'.$name) }}</button>
                                         @endforeach
                                     </div>
                                 @endforeach

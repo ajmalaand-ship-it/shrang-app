@@ -114,7 +114,7 @@ final class GenerationProgressService
             $task=match ($action) {
                 'vocals','instrumental','isolate'=>$action,
                 'prepend','lines','extend_ending','omitted'=>'longer',
-                'beginning','break','chorus','ending'=>'part',
+                'passage','beginning','break','chorus','ending'=>'part',
                 'add','remove','swap'=>'instrument',
                 default=>in_array($fields['direction']??'',['soft','lively'],true)?$fields['direction']:'music',
             };

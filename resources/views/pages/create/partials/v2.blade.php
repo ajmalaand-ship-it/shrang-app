@@ -387,7 +387,7 @@
                             <label class="create-v2__option-card">
                                 <input type="radio" name="song_length" value="{{ $seconds }}" @checked($initialLength === $seconds)>
                                 <span class="create-v2__length-main">
-                                    <strong>{{ $seconds >= 240 ? ($seconds === 240 ? __('changes.four') : __('music_lab.five')) : ($seconds === 180 ? __('ui.create_lengths.three_minutes') : trans_choice('ui.create_lengths.seconds', $seconds)) }}</strong>
+                                    <strong>{{ ($ownerSong && auth()->user()?->isAdmin()) ? \App\Services\StudioPreview::digits($seconds >= 240 ? ($seconds === 240 ? __('changes.four') : __('music_lab.five')) : ($seconds === 180 ? __('ui.create_lengths.three_minutes') : trans_choice('ui.create_lengths.seconds', $seconds))) : ($seconds >= 240 ? ($seconds === 240 ? __('changes.four') : __('music_lab.five')) : ($seconds === 180 ? __('ui.create_lengths.three_minutes') : trans_choice('ui.create_lengths.seconds', $seconds))) }}</strong>
                                     <span class="create-v2__length-tag" data-length-tag="{{ $seconds }}" data-experimental="{{ $experimentalTag }}" data-standard="{{ $tag }}">{{ $lengthSupport === 'experimental' ? $experimentalTag : $tag }}</span>
                                 </span>
                                 <span data-length-description="{{ $seconds }}" data-pashto="{{ $experimentalHint }}" data-experimental="{{ $experimentalHint }}" data-standard="{{ $hint }}">{{ $lengthLanguage === 'ps' ? $experimentalHint : ($lengthSupport === 'experimental' ? $experimentalHint : $hint) }}</span>

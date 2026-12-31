@@ -158,6 +158,7 @@
                                 <div>{{ $usage->latency_ms ?? '—' }} ms · {{ is_null($usage->provider_cost_usd)?'—':'$'.number_format($usage->provider_cost_usd,4) }}</div>
                             @endforeach
                             @if($check=$job->request_metadata['studio_check']??null)
+                                @if(isset($job->request_metadata['studio_return']) && auth()->id()===$job->user_id)<a href="{{ route('owner.listen',['job-'.$job->id]) }}">{{ __('preview.listen') }}</a>@endif
                                 <div>{{ $check['original'] }} s → {{ $check['returned'] }} s · {{ $check['peak']??'—' }}</div>
                             @endif
                             @if(isset($job->request_metadata['studio_sent']))

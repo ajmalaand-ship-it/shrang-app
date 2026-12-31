@@ -10,6 +10,7 @@
     $audit=$job->request_metadata['studio_audit']??[];
     $separate=!empty($job->request_metadata['studio_preview']) && \App\Services\StudioChange::both($action);
     $label = match($action) {
+        'passage'=>__('changes.part'),
         'start_voice','fade','prepend','extend_ending','isolate'=>__('preview.'.$action),
         'another' => __('song_edit.another'),
         'cover' => __('ui.covers.new_cover'),
@@ -32,6 +33,10 @@
         @endforeach
     @endif
     @if(($job->request_metadata['carried_lines']??true)===false)<p role="alert">{{ __('changes.lose') }}</p>@endif
+    @if($job->request_metadata['studio_check']['small']??false)<p role="alert">{{ __('preview.small') }}</p>@endif
+    @if($audit['local']??false)
+        @include('pages.studio.partials.local-warning')
+    @endif
     @if($audit['outside']??false)<p role="alert">{{ __(in_array($action,['lines','omitted','extend_ending','prepend'])?'preview.changed':'preview.outside') }}</p>@endif
     @if($action!=='cover' && !$separate && $action!=='fix')
         <button type="button" class="sh-btn sh-btn--ghost" data-listen-change="{{ max(0,($audit['at']??0)-1) }}" data-finish="{{ ($audit['end']??(($audit['at']??0)+10))+1 }}">{{ __('preview.hear') }}</button>

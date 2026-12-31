@@ -98,11 +98,6 @@ final class SongControls
         return $this->values()['length'][$language][$four ? 'four' : 'old'][$seconds] ?? (! $four || $seconds !== 30);
     }
 
-    public static function protectedLength(string $language, ?string $style, int $seconds): bool
-    {
-        return $seconds === 240 && $language === 'ps' && in_array($style,['modern_ghazal','modern_emotional'],true);
-    }
-
     public function available(string $language, int $seconds, bool $admin): bool
     {
         if ($seconds === 30 && !$this->permits('short', $admin)) return false;

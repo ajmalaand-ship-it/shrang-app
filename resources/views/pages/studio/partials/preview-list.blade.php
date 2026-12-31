@@ -17,7 +17,16 @@
     @foreach($panels as $heading=>$items)
         <h2 @if($loop->first) id="studio-next-title" @endif>{{ __('preview.'.$heading) }}</h2>
         <div class="song-improvements">
-            @if($heading==='change' && isset($tools['reason']))<p>{{ __('changes.'.$tools['reason']) }}</p>@endif
+            @if($heading==='change' && ($tools['reason']??null)==='incompatible')
+                @php $previous=\App\Services\StudioPreview::earlierNative($clip); @endphp
+                @if($previous)
+                    <form method="post" action="{{ route('studio.earlier',[$clip,$previous]) }}">
+                        @csrf
+                        <p>{{ __('preview.previous_audio') }}</p>
+                        <button class="sh-btn sh-btn--ghost" data-native-restore>{{ __('song_edit.back') }} · {{ \App\Services\InterfaceFormat::date($previous->created_at,'M j, Y H:i') }}</button>
+                    </form>
+                @endif
+            @endif
             @foreach($items as $item)
                 @php
                     $on=match($item) {
@@ -28,15 +37,26 @@
                     };
                     $cost=array_key_exists($item,$charges)?$charges[$item]:($tools['price']??0);
                 @endphp
-                @if($on && $item==='longer' && $tools['full'])
-                    <p>{{ __('changes.full') }}</p>
-                @elseif($on)
+                @if($on && !($item==='longer' && $tools['full']))
                     @include('pages.studio.partials.change-card',[
                         'panel'=>$targets[$item]??'change-'.$item,'title'=>$titles[$item]??__('changes.'.$item),
-                        'description'=>__('preview.'.match($item){'instruments'=>'instrument','isolate'=>'solo',default=>$item}),
+                        'description'=>__('preview.'.match($item){'instruments'=>'instrument','music'=>'resing','isolate'=>'solo',default=>$item}),
                         'price'=>$item==='part' && !array_diff($tools['groups']['part'],$tools['local_only'])?$creditLabel(0):$creditLabel($cost),'charge'=>0,'icon'=>match($item){'cover'=>'picture','reel'=>'video','longer'=>'plus','part'=>'pencil','another'=>'refresh',default=>$item}])
-                @elseif($item==='part' && !isset($tools['reason']))
-                    <p>{{ __('changes.part') }} · {{ __('preview.not_available') }}</p>
+                @else
+                    @php
+                        $why=match(true) {
+                            $item==='reel'=>__('ui.create_v2.option_unavailable'),
+                            $item==='another' && !filled($clip->lyrics_input)=>__('preview.no_words'),
+                            in_array($item,['another','download'],true)=>__('ui.create_v2.option_unavailable'),
+                            isset($tools['reason'])=>__('changes.'.$tools['reason']),
+                            $item==='longer' && $tools['full']=>__('changes.full'),
+                            $item==='isolate' && empty($tools['instruments'])=>__('preview.unknown_instrument'),
+                            default=>__('ui.create_v2.option_unavailable')
+                        };
+                    @endphp
+                    <div class="song-studio-change-card" data-unavailable="{{ $item }}">
+                        <span class="song-studio-change-card__copy"><strong>{{ $titles[$item]??__('changes.'.$item) }}</strong><span>{{ $why }}</span></span>
+                    </div>
                 @endif
             @endforeach
         </div>

@@ -43,7 +43,7 @@
         <label>{{ __('ui.create_v2_text_labels.song_length') }}
             <select class="sh-input" {{ auth()->user()->isAdmin() ? 'data-shrang-select ' : '' }}name="song_length">
                 @foreach($lengthPrices as $seconds=>$cost)
-                    <option value="{{ $seconds }}" data-cost="{{ $cost }}" data-price="{{ $creditLabel($cost) }}" @selected((int)old('song_length',$songLength)===$seconds)>{{ $seconds>=240 ? ($seconds===240 ? __('changes.four') : __('music_lab.five')) : __('ui.song_studio.lengths.'.$seconds) }}</option>
+                    <option value="{{ $seconds }}" data-cost="{{ $cost }}" data-price="{{ $creditLabel($cost) }}" @selected((int)old('song_length',$songLength)===$seconds)>{{ ($previewStudio) ? \App\Services\StudioPreview::digits($seconds>=240 ? ($seconds===240 ? __('changes.four') : __('music_lab.five')) : __('ui.song_studio.lengths.'.$seconds)) : ($seconds>=240 ? ($seconds===240 ? __('changes.four') : __('music_lab.five')) : __('ui.song_studio.lengths.'.$seconds)) }}</option>
                 @endforeach
             </select>
         </label>
@@ -59,11 +59,6 @@
 (() => {
     const form=document.getElementById('audio-regeneration-form'), fields=form.elements;
     function refresh() {
-        const four = fields.song_length.querySelector('[value="240"]');
-        if (four && @json($versionLanguage === 'ps')) {
-            four.hidden = four.disabled = ['modern_ghazal','modern_emotional'].includes(fields.style.value);
-            if (four.selected && four.disabled) fields.song_length.value = [...fields.song_length.options].find(o => !o.disabled)?.value || '';
-        }
         const {cost,price}=fields.song_length.selectedOptions[0].dataset;
         fields.quoted_cost.value=cost;
         form.querySelector('[data-price-label]').textContent=price;

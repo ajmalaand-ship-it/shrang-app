@@ -1,6 +1,19 @@
 <?php
 
 return [
+    'invalid_earlier' => 'O plano indica que o rubab foi substituído. Este teste não confirma a mudança.',
+    'no_words' => 'Esta gravação não tem letra salva.',
+    'previous_audio' => 'Use a gravação anterior para estas alterações.',
+    'unknown_instrument' => 'Não identificamos nenhum instrumento nesta gravação.',
+    'hear_part' => 'Ouvir esta parte',
+    'resing' => 'O Shrang canta sua música de novo. A voz e a melodia podem mudar.',
+    'gentle' => 'Menos instrumentos, tocados suavemente',
+    'fuller' => 'Som mais encorpado com batidas mais fortes',
+    'whole_change' => 'A gravação inteira mudou. Sua música continua intacta.',
+    'unsafe_part' => 'Não conseguimos manter o restante da música intacto.',
+    'small' => 'A mudança é pequena demais',
+    'listen' => 'Ouça os resultados',
+
     'go' => 'Continuar',
     'discard' => 'Não guardar',
     'changed' => 'Parte da gravação original também mudou. Ouça as duas versões.',
