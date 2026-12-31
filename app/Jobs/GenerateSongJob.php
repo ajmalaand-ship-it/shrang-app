@@ -66,11 +66,30 @@ class GenerateSongJob implements ShouldQueue
         $this->withTemporaryStorage($this->generationJobId, fn () => $this->generateWithTemporaryStorage($aiService, $promptService, $creditService, $audioValidation, $billing, $mediaStorage));
     }
 
+    private function coverInput(): array
+    {
+        return [
+            'title' => $this->params['title'] ?? '',
+            'lyrics' => $this->params['lyrics'] ?? '',
+            'language' => $this->params['language'] ?? 'en',
+            'style' => 'painting',
+            'song_style' => $this->params['style'] ?? '',
+            'sound_description' => $this->params['creative_direction'] ?? '',
+        ];
+    }
+
     private function generateWithTemporaryStorage(AIService $aiService, PromptService $promptService, CreditService $creditService, AudioValidationService $audioValidation, ?GenerationBillingService $billing = null, ?MediaStorageService $mediaStorage = null): void
     {
         $job = AccountWriteGuard::startGeneration($this->generationJobId);
         if (! $job) {
             return;
+        }
+        if ((int)$job->attempts === 1 && !isset($this->params['change']) && ($job->request_metadata['auto_cover_included'] ?? false)) {
+            try {
+                StartIncludedCover::dispatch($job->id, $this->coverInput())->delay(5);
+            } catch (\Throwable) {
+                Log::warning('Included cover deferred to audio completion');
+            }
         }
         if (isset($this->params['change'])) {
             try {
@@ -90,7 +109,8 @@ class GenerateSongJob implements ShouldQueue
                             $job->update(['request_metadata'=>[...$job->request_metadata,'studio_problem'=>'broken']]);
                             throw new \RuntimeException('Invalid edit');
                         }
-                        \App\Services\StudioPreview::verify($job,$this->params['change'],$path,$probe['duration_seconds']);
+                        $section=\App\Services\StudioPreview::verify($job,$this->params['change'],$path,$probe['duration_seconds']);
+                        if ($section) $bytes=file_get_contents($section);
                     } finally { $workspace->close(); }
                 }
                 $this->saveAudio($job,$bytes,$poem,$result,$mediaStorage,$billing,$audioValidation,$creditService,null,['lyrics'=>$words]);
@@ -132,8 +152,7 @@ class GenerateSongJob implements ShouldQueue
         $long = $preview && $this->params['owner_seconds'] >= 240;
         $duration = $long ? $this->params['owner_seconds'] : $mode['duration_seconds'];
         $admin = $job->user?->isAdmin() ?? false;
-        if ($long && (!$controls->useFour($language, $duration, $admin, false)
-            || \App\Services\SongControls::protectedLength($language,$this->params['style'] ?? null,$duration))) {
+        if ($long && (!$controls->useFour($language, $duration, $admin, false))) {
             $this->failed(new \RuntimeException('Unavailable'));
             return;
         }
@@ -273,7 +292,7 @@ class GenerateSongJob implements ShouldQueue
                 $selection = ['lyrics' => $sourceLyrics];
             }
             if ($previewMusic) {
-                $source = ($open || $readWhole) ? $sourceLyrics : ($long && $classical ? MusicGuide::previewSource($original, $sourceLyrics)
+                $source = ($open || $readWhole) ? $sourceLyrics : ($long && $classical && $duration !== 240 ? MusicGuide::previewSource($original, $sourceLyrics)
                     : ($long && !$admin ? OwnerSongs::whole($original) : $original));
                 $selection = ['lyrics' => $source];
                 // The open builder supplies all music directions after voice selection.
@@ -314,7 +333,7 @@ class GenerateSongJob implements ShouldQueue
                         $prepared['social_sections'] = [];
                     }
                     if ($classical && !$readWhole) {
-                        $prepared['lyrics'] = MusicGuide::classicalLyrics($prepared['sung_lines'], $sourceLyrics, $duration);
+                        $prepared['lyrics'] = $duration === 240 ? $prepared['sung_lines'] : MusicGuide::classicalLyrics($prepared['sung_lines'], $sourceLyrics, $duration);
                         $prepared['social_sections'] = [];
                     }
                     $prompt = $prepared['prompt'];
@@ -473,7 +492,8 @@ class GenerateSongJob implements ShouldQueue
             $providerParams['prompt'] = $prompt;
             $referenceSeconds = $duration;
             if ($open) {
-                $referenceSeconds = $qawwali ? Qawwali::seconds($sourceLyrics) : OpenMusic::seconds($sourceLyrics, $duration);
+                $freeFour = $styleKey === OpenMusic::STYLE && $duration === 240;
+                $referenceSeconds = $freeFour ? 240 : ($qawwali ? Qawwali::seconds($sourceLyrics) : OpenMusic::seconds($sourceLyrics, $duration));
                 $job->update(['request_metadata'=>[...$job->request_metadata, 'open_music'=>['seconds'=>$referenceSeconds]]]);
             }
             if (!$qawwali && $four && !$retry && !$skipPashto && $language === 'ps') {
@@ -498,8 +518,8 @@ class GenerateSongJob implements ShouldQueue
             $unguided = null;
             if ($classical) {
                 $sections = [];
-                $referenceSeconds = MusicGuide::plan($classicalWords, $duration)['seconds'];
-                $providerParams['lyrics'] = MusicGuide::classicalLyrics($classicalWords, $sourceLyrics, $duration);
+                $referenceSeconds = $duration === 240 ? 240 : MusicGuide::plan($classicalWords, $duration)['seconds'];
+                $providerParams['lyrics'] = $duration === 240 ? $classicalWords : MusicGuide::classicalLyrics($classicalWords, $sourceLyrics, $duration);
                 $providerParams['prompt'] = MusicGuide::header(null,$referenceSeconds,true,$job->request_metadata['performance']??[],$providerParams['voice']??'')."Lyrics:\n".$providerParams['lyrics'];
             }
             if ($four && $language === 'ps' && !$retry && !$oldFallback) {
@@ -510,7 +530,7 @@ class GenerateSongJob implements ShouldQueue
                 $sections = [];
                 $pick = $job->request_metadata['performance'] ?? [];
                 $words = $previewMusic ? $providerParams['lyrics'] : ($usePashtoPipeline ? $prepared['sung_lines'] : $marked);
-                $plan = OpenMusic::arrange($sourceLyrics, $words, $pick['form'] ?? null, $pick['stanzaLengths'] ?? [], keepOrder: $qawwali);
+                $plan = OpenMusic::arrange($sourceLyrics, $words, $pick['form'] ?? null, $pick['stanzaLengths'] ?? [], keepOrder: $qawwali || $freeFour);
                 $route['duration_seconds'] = $referenceSeconds;
                 $voiceChoice = (string) ($this->params['voice'] ?? '');
                 $sound = (string) ($this->params['creative_direction'] ?? '');
@@ -551,7 +571,12 @@ class GenerateSongJob implements ShouldQueue
                     }
                 }
                 if ($classicalWords !== null && $providerParams['pashto_four']) {
-                    $outboundLyrics = MusicGuide::guard($providerParams, $classicalWords, $sourceLyrics, $duration);
+                    if ($duration === 240) {
+                        OpenMusic::guard($classicalWords, $providerParams);
+                        $outboundLyrics = $classicalWords;
+                    } else {
+                        $outboundLyrics = MusicGuide::guard($providerParams, $classicalWords, $sourceLyrics, $duration);
+                    }
                 }
                 if ($openLyrics !== null && $providerParams['pashto_four']) {
                     OpenMusic::guard($openLyrics, $providerParams);
@@ -678,7 +703,7 @@ class GenerateSongJob implements ShouldQueue
             }
             if ($classical && !$fallback) {
                 $display = $pronunciation->captions($original, $classicalDisplay);
-                $selection = ['lyrics' => MusicGuide::captions($display, $sourceLyrics, $duration)];
+                $selection = ['lyrics' => $duration === 240 ? $display : MusicGuide::captions($display, $sourceLyrics, $duration)];
             }
             $this->saveAudio($job, $audioBytes, $original, $result, $mediaStorage, $billing, $audioValidation, $creditService, $retry, $selection);
         } catch (\Exception $e) {
@@ -815,9 +840,11 @@ class GenerateSongJob implements ShouldQueue
                 'mime_type' => 'audio/mpeg',
                 'file_size_bytes' => $fileSize,
                 ...(isset($result['lyria_edit']) && $job->user?->isAdmin()
-                    ? ['metadata'=>isset($result['line_mix'])
+                    ? ['metadata'=>isset($job->request_metadata['studio_check']['join'])
+                        ? ['local_part'=>true,'local_sha256'=>hash('sha256',$audioBytes)]
+                        : (isset($result['line_mix'])
                         ? \App\Services\LineJoin::carriedMetadata($clip,$result['line_mix'],hash('sha256',$audioBytes))
-                        : ['native_sha256'=>hash('sha256',$audioBytes)]] : []),
+                        : ['native_sha256'=>hash('sha256',$audioBytes)])] : []),
                 'duration_seconds' => (int) round($probe['duration_seconds']),
                 'is_primary' => true,
                 'is_temp' => false,
@@ -872,14 +899,7 @@ class GenerateSongJob implements ShouldQueue
             if (isset($this->params['change'])) return;
             \Illuminate\Support\Facades\DB::afterCommit(function () use ($job) {
                 try {
-                    app(\App\Services\SongCoverService::class)->audioCompleted($job->fresh(), [
-                        'title' => $this->params['title'] ?? '',
-                        'lyrics' => $this->params['lyrics'] ?? '',
-                        'language' => $this->params['language'] ?? 'en',
-                        'style' => 'painting',
-                        'song_style' => $this->params['style'] ?? '',
-                        'sound_description' => $this->params['creative_direction'] ?? '',
-                    ]);
+                    app(\App\Services\SongCoverService::class)->audioCompleted($job->fresh(), $this->coverInput());
                 }
                 catch (\Throwable $e) { Log::warning('Automatic cover selection deferred', ['failure_code'=>'cover_selection_deferred','exception'=>$e::class]); }
             });

@@ -49,7 +49,8 @@ class PaidSubmissionService
             }
         }
         $job->update(['progress_stage' => 'queued', 'retry_request' => ['route' => $route, 'input' => $input],
-            'request_metadata' => [...($job->request_metadata ?? []), ...($origin ? ['recovery_of' => $origin] : []), 'progress_kind' => $cohort, 'requested_duration' => $duration, 'auto_cover_included' => $kind === 'song' && app(AdminSettingsService::class)->autoCoverEnabled()]]);
+            'request_metadata' => [...($job->request_metadata ?? []), ...($origin ? ['recovery_of' => $origin] : []),
+            ...($kind === 'song' && $request->attributes->get('recovery_origin') ? ['cover_retry_of'=>$origin] : []), 'progress_kind' => $cohort, 'requested_duration' => $duration, 'auto_cover_included' => $kind === 'song' && app(AdminSettingsService::class)->autoCoverEnabled()]]);
     }
 
     /** Claim a submitted action before any reservation or queue dispatch. */

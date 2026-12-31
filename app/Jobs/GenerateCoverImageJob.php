@@ -50,19 +50,14 @@ class GenerateCoverImageJob implements ShouldQueue
     {
         $jobId = (string) ($this->params['generation_job_id'] ?? '');
         $cover = GenerationJob::find($jobId);
-        // Old queue entries may have been published before the song was finished.
+        $prior = null;
         if (($cover?->request_metadata['cover_mode'] ?? null) === 'automatic') {
-            $parentStatus = GenerationJob::whereKey($cover->parent_generation_job_id)->value('status');
-            if (in_array($parentStatus, ['pending', 'running'], true)) {
-                $this->release(30);
-
-                return;
-            }
-            if ($parentStatus !== 'done') {
+            $parent = GenerationJob::whereUserId($cover->user_id)->whereClipId($cover->clip_id)->find($cover->parent_generation_job_id);
+            if (!$parent || !in_array($parent->status, ['running','done'], true)) {
                 app(GenerationTerminalService::class)->failOrDefer($jobId, 'cover_parent_not_completed');
-
                 return;
             }
+            $prior = app(\App\Services\SongCoverService::class)->previous($parent);
         }
         $genJob = AccountWriteGuard::startGeneration($jobId);
         if (! $genJob) {
@@ -73,33 +68,44 @@ class GenerateCoverImageJob implements ShouldQueue
         $genJob->update(['request_metadata' => [...($genJob->request_metadata ?? []),
             'progress_mode' => config('ai.cover.engine', 'gemini31').':'.(config('ai.cover.engine', 'gemini31') === 'gemini31' ? app(\App\Services\AdminSettingsService::class)->coverModel() : 'imagen-4.0-generate-001')]]);
         try {
-            $coverParams = $this->params;
-            try {
-                $theme = $gemini->describePoemTheme(
-                    (string) ($this->params['lyrics'] ?? ''),
-                    (string) ($this->params['language'] ?? 'en'),
-                    $this->params
-                );
-                if ($theme !== '') {
-                    $coverParams['visual_theme'] = $theme;
+            if ($prior) {
+                if ($prior->status !== 'done') throw new \RuntimeException('Prior cover still pending');
+                $saved = MediaAsset::whereGenerationJobId($prior->id)->whereUserId($genJob->user_id)
+                    ->whereClipId($prior->clip_id)->whereType('cover_image')->whereIn('lifecycle_status',['ready','retired'])->firstOrFail();
+                $bytes = Storage::disk($saved->storage_disk)->get($saved->storage_key);
+                if (!$bytes || !hash_equals((string)$saved->checksum_sha256,hash('sha256',$bytes))) {
+                    throw new \RuntimeException('Cover copy verification failed');
                 }
-            } catch (\Throwable $themeErr) {
-                Log::warning('Cover theme extraction failed', ['clip_id' => $this->clipId, 'exception' => $themeErr::class]);
+                $result = ['status'=>'done','image_data'=>base64_encode($bytes),'mime_type'=>$saved->mime_type,'provider'=>'reused'];
+            } else {
+                $coverParams = $this->params;
+                try {
+                    $theme = $gemini->describePoemTheme(
+                        (string) ($this->params['lyrics'] ?? ''),
+                        (string) ($this->params['language'] ?? 'en'),
+                        $this->params
+                    );
+                    if ($theme !== '') {
+                        $coverParams['visual_theme'] = $theme;
+                    }
+                } catch (\Throwable $themeErr) {
+                    Log::warning('Cover theme extraction failed', ['clip_id' => $this->clipId, 'exception' => $themeErr::class]);
+                }
+                if (! AccountWriteGuard::generationOutput($genJob->id, static function () {})) {
+                    return;
+                }
+                $prompt = $promptService->buildCoverPrompt($coverParams);
+                $result = app(\App\Services\PictureCheck::class)->run(
+                    $prompt,
+                    fn (string $text) => $gemini->generateCover(array_merge($coverParams, ['prompt' => $text])),
+                    static function (array $state) use ($genJob): void {
+                        throw_unless(AccountWriteGuard::generationOutput($genJob->id, function () use ($genJob, $state) {
+                            $genJob->refresh()->update(['request_metadata' => [...$genJob->request_metadata, 'picture_checks' => ['cover' => $state]]]);
+                        }), \RuntimeException::class, 'inactive');
+                    },
+                    $genJob->request_metadata['picture_checks']['cover'] ?? []
+                );
             }
-            if (! AccountWriteGuard::generationOutput($genJob->id, static function () {})) {
-                return;
-            }
-            $prompt = $promptService->buildCoverPrompt($coverParams);
-            $result = app(\App\Services\PictureCheck::class)->run(
-                $prompt,
-                fn (string $text) => $gemini->generateCover(array_merge($coverParams, ['prompt' => $text])),
-                static function (array $state) use ($genJob): void {
-                    throw_unless(AccountWriteGuard::generationOutput($genJob->id, function () use ($genJob, $state) {
-                        $genJob->refresh()->update(['request_metadata' => [...$genJob->request_metadata, 'picture_checks' => ['cover' => $state]]]);
-                    }), \RuntimeException::class, 'inactive');
-                },
-                $genJob->request_metadata['picture_checks']['cover'] ?? []
-            );
             if ($result['status'] === 'done' && ! empty($result['image_data'])) {
                 AccountWriteGuard::progress($genJob->id, 'saving');
                 AccountWriteGuard::generationOutput($genJob->id, function () use ($genJob, $clip, $result, $mediaStorage, $billing, $managed) {

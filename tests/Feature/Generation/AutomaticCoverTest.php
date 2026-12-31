@@ -32,6 +32,60 @@ use Tests\TestCase;
 
 class AutomaticCoverTest extends TestCase
 {
+    public function test_retry_copies_completed_included_picture_without_painting_again(): void
+    {
+        $this->enable();
+        [$user,$url,$input] = $this->fixture('song');
+        $this->actingAs($user)->post($url, $input);
+        $first = GenerationJob::whereJobClass(GenerateSongJob::class)->sole();
+        $first->update(['status'=>'running','started_at'=>now()->subSeconds(6)]);
+        $old = app(SongCoverService::class)->start($first,$input);
+        $key = 'test/previous.png';
+        $path = Storage::disk('media_private')->path($key);
+        if (!is_dir(dirname($path))) mkdir(dirname($path),0700,true);
+        (new Process(['/usr/bin/convert','-size','512x512','xc:orange',$path]))->mustRun();
+        $sum = hash_file('sha256',$path);
+        MediaAsset::create(['user_id'=>$user->id,'clip_id'=>$first->clip_id,'generation_job_id'=>$old->id,
+            'type'=>'cover_image','storage_disk'=>'media_private','storage_key'=>$key,'mime_type'=>'image/png',
+            'is_primary'=>false,'lifecycle_status'=>'retired','checksum_sha256'=>$sum,'metadata'=>['cover_version'=>true]]);
+        $old->update(['status'=>'done']);
+        app(GenerationTerminalService::class)->fail($first->id,'terminal_provider_or_output_failure');
+        $input['submission_token']=(string) \Illuminate\Support\Str::uuid();
+        $this->post($url,$input)->assertSessionHasNoErrors();
+        $next = GenerationJob::whereJobClass(GenerateSongJob::class)->whereStatus('pending')->sole();
+        $next->update(['request_metadata'=>[...$next->request_metadata,'cover_retry_of'=>$first->id]]);
+        $cover=$this->completeAudio($next,$input);
+        app()->call([Bus::dispatched(GenerateCoverImageJob::class)->last(), 'handle']);
+        $copy = MediaAsset::whereGenerationJobId($cover->id)->sole();
+        self::assertSame($sum,$copy->checksum_sha256);
+        self::assertNotSame($key,$copy->storage_key);
+        self::assertTrue($copy->is_primary);
+        Http::assertNothingSent();
+    }
+
+    public function test_early_failure_and_duplicate_cover_wakeups(): void
+    {
+        $this->enable();
+        [$user,$url,$input] = $this->fixture('song');
+        $this->actingAs($user)->post($url, $input);
+        $audio = GenerationJob::whereJobClass(GenerateSongJob::class)->sole();
+        $wake = new \App\Jobs\StartIncludedCover($audio->id, $input);
+        $audio->update(['started_at'=>now(), 'status'=>'running']);
+        $wake->withFakeQueueInteractions();
+        $wake->handle(app(SongCoverService::class));
+        $wake->assertReleased(1);
+        $audio->update(['status'=>'failed']);
+        $this->travel(6)->seconds();
+        $wake->handle(app(SongCoverService::class));
+        Bus::assertNotDispatched(GenerateCoverImageJob::class);
+        $audio->update(['status'=>'running']);
+        $wake->handle(app(SongCoverService::class));
+        $wake->handle(app(SongCoverService::class));
+        Bus::assertDispatchedTimes(GenerateCoverImageJob::class, 1);
+        $this->completeAudio($audio, $input);
+        Bus::assertDispatchedTimes(GenerateCoverImageJob::class, 1);
+    }
+
     use BuildsIsolatedMediaSchema;
 
     protected function setUp(): void
@@ -54,7 +108,7 @@ class AutomaticCoverTest extends TestCase
         Cache::flush();
     }
 
-    public function test_queues_one_included_cover_only_after_song_completion(): void
+    public function test_pending_song_has_no_cover_and_completion_fallback_is_idempotent(): void
     {
         DB::table('admin_settings')->where('key', 'auto_cover_enabled')->delete();
         Cache::flush();

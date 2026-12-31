@@ -13,9 +13,30 @@ use Ramsey\Uuid\Uuid;
 
 final class SongCoverService
 {
+    // Only an exact Try again may inherit a picture. Never share storage keys across clips.
+    public function previous(GenerationJob $audio): ?GenerationJob
+    {
+        $seen = [];
+        while ($id = $audio->request_metadata['cover_retry_of'] ?? null) {
+            if (isset($seen[$id])) break;
+            $seen[$id] = true;
+            $audio = GenerationJob::whereUserId($audio->user_id)->whereJobClass(GenerateSongJob::class)
+                ->whereStatus('failed')->find($id);
+            if (!$audio || !$audio->clip || $audio->clip->moderation_status !== 'active') break;
+            $prior = $this->forAudio($audio);
+            if ($prior && in_array($prior->status, ['pending','running','done'], true)) return $prior;
+        }
+        return null;
+    }
+
+    public function waitingForPrevious(GenerationJob $audio): bool
+    {
+        return in_array($this->previous($audio)?->status, ['pending','running'], true);
+    }
+
     public function start(GenerationJob $audio, array $input): ?GenerationJob
     {
-        if ($audio->status !== 'done' || $audio->job_class !== GenerateSongJob::class
+        if (!in_array($audio->status, ['running','done'], true) || $audio->job_class !== GenerateSongJob::class
             || ! ($audio->request_metadata['auto_cover_included'] ?? false)
             || ! app(AdminSettingsService::class)->autoCoverEnabled()) {
             return null;
@@ -38,6 +59,8 @@ final class SongCoverService
             if ($existing) {
                 return $existing;
             }
+            $audio = GenerationJob::whereKey($audio->id)->lockForUpdate()->firstOrFail();
+            if (!in_array($audio->status, ['running','done'], true)) throw new \RuntimeException('Inactive song');
             $new = new GenerationJob(['id' => $id, 'user_id' => $audio->user_id, 'clip_id' => $audio->clip_id,
                 'job_class' => GenerateCoverImageJob::class, 'ai_provider' => 'gemini', 'parent_generation_job_id' => $audio->id,
                 'cover_sequence' => $retryOf ? $retryOf->cover_sequence + 1 : 0, 'status' => 'pending', 'progress_stage' => 'queued', 'credits_reserved' => 0, 'credits_charged' => 0,
@@ -58,7 +81,8 @@ final class SongCoverService
     public function dispatch(GenerationJob $job, array $input): void
     {
         try {
-            GenerateCoverImageJob::dispatch($job->clip_id, [...$input, 'user_id' => $job->user_id, 'generation_job_id' => $job->id, 'text_on_cover' => 'none'])->onQueue('cover-generation')->afterCommit();
+            $due = $job->parent_generation_job_id ? GenerationJob::find($job->parent_generation_job_id)?->started_at?->copy()->addSeconds(5) : null;
+            GenerateCoverImageJob::dispatch($job->clip_id, [...$input, 'user_id' => $job->user_id, 'generation_job_id' => $job->id, 'text_on_cover' => 'none'])->onQueue('cover-generation')->delay($due && $due->isFuture() ? $due : 0)->afterCommit();
         } catch (\Throwable) {
             app(GenerationTerminalService::class)->failOrDefer($job->id, 'queue_dispatch_failed');
         }
@@ -94,6 +118,12 @@ final class SongCoverService
     {
         $cover = $this->forAudio($audio);
         if (! $cover) {
+            if ($this->waitingForPrevious($audio)) {
+                if ($audio->request_metadata['auto_cover_included'] ?? false) {
+                    \App\Jobs\StartIncludedCover::dispatch($audio->id, $input)->delay(5);
+                }
+                return;
+            }
             $this->start($audio, $input);
         } elseif ($cover->status === 'done') {
             $asset = MediaAsset::where('generation_job_id', $cover->id)->where('type', 'cover_image')->first();
