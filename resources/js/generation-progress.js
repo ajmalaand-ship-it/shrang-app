@@ -21,6 +21,9 @@
     }
     function render() {
         const active = busy();
+        if (state.status==='failed' && state.balance_after_failure!=null) {
+            document.querySelectorAll('.sh-nav__credits-pill strong bdi').forEach(el=>el.textContent=state.balance_after_failure);
+        }
         root.dataset.status = active ? 'busy' : state.status;
         find('[data-title]').textContent = state.title;
         find('[data-icon]').textContent = state.status === 'done' ? '✓' : state.status === 'failed' ? '!' : '';

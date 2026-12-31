@@ -35,7 +35,7 @@ $language = $generationJob->clip->language === 'fa' ? 'fa_af' : $generationJob->
             @foreach($state['steps'] as $step)<li data-stage="{{ $step['id'] }}"><span class="shrang-progress__dot"></span>{{ $step['label'] }}</li>@endforeach
         @else
         <li data-stage="queued"><span class="shrang-progress__dot"></span>{{ __('ui.progress.stages.queued') }}</li>
-        <li data-stage="generating"><span class="shrang-progress__dot"></span>{{ __($kind === 'narration' ? 'narration.working' : 'ui.progress.composing.'.$kind) }}</li>
+        <li data-stage="generating"><span class="shrang-progress__dot"></span>{{ $state['studio_task'] ?? __($kind === 'narration' ? 'narration.working' : 'ui.progress.composing.'.$kind) }}</li>
         <li data-stage="saving"><span class="shrang-progress__dot"></span>{{ __('ui.progress.stages.saving') }}</li>
         <li data-stage="done"><span class="shrang-progress__dot"></span>{{ __('ui.progress.stages.done') }}</li>
         @endif
