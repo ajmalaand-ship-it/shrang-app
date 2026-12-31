@@ -5,15 +5,17 @@
         <input type="hidden" name="download" value="1">
         <div style="display:flex;gap:.5rem;flex-wrap:wrap">
             @foreach([15,30,60] as $size)
-                @if($size<=$audioAsset->duration_seconds)<button type="button" class="sh-btn sh-btn--ghost" data-seconds="{{ $size }}">{{ gmdate('i:s',$size) }}</button>@endif
+                @if($size<=$audioAsset->duration_seconds)<button type="button" class="sh-btn sh-btn--ghost" data-seconds="{{ $size }}">{{ $size===60?'1:00':__('preview.plus'.$size) }}</button>@endif
             @endforeach
         </div>
-        <label>{{ __('changes.from_second') }}
-            <input type="number" class="sh-input" name="part_start" required value="0" min="0" step=".01" max="{{ $audioAsset->duration_seconds-1 }}">
-        </label>
-        <label>{{ __('changes.to_second') }}
-            <input type="number" class="sh-input" name="part_end" required value="{{ min(30,$audioAsset->duration_seconds) }}" step=".01" min="1" max="{{ $audioAsset->duration_seconds }}">
-        </label>
+        @foreach(['start'=>'mark_from','end'=>'mark_to'] as $edge=>$label)
+            <label>{{ __('changes.'.$label) }}
+                <input type="text" dir="ltr" class="sh-input" required maxlength="9" placeholder="1:30"
+                       data-clock="{{ $edge }}" autocomplete="off">
+            </label>
+        @endforeach
+        <input type="hidden" name="part_start" value="0">
+        <input type="hidden" name="part_end" value="{{ min(30,$audioAsset->duration_seconds) }}" max="{{ $audioAsset->duration_seconds }}">
         @foreach($excerptTools['cues']??[] as $cue)
             @if(isset($excerptTools['words'][$cue['line_id']]) && $cue['start']+1<=$audioAsset->duration_seconds)
                 <button type="button" class="sh-btn sh-btn--ghost" dir="auto" lang="{{ $clip->language }}" data-lyric-second="{{ round($cue['start'],2) }}">{{ $excerptTools['words'][$cue['line_id']] }}</button>

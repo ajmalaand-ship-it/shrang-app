@@ -1,4 +1,10 @@
 # SHRANG MASTER RECORD
+## December 30, 2026 · Admin Studio phone repairs
+
+Owner authorized release from e4eefe53. Keep usable edits for comparison. Timing differences alone must not discard a new interpretation. Warn on changes outside a part or extension, keep the original until an explicit choice, and reserve word checks for section edits. Seven prior rejections reproduced from stored responses, six duration mismatches and one changed opening. Released holds verified. A technical pass does not establish singing quality.
+
+Use checked part times and allow local fade without a timed ending. Preserve version identity and offer dismissal of independent results. Updated preview controls and progress. Shared credit display reads the returned balance and respects signed adjustments. Three Iranian Persian messages use approved wording. No queue, lock, concurrency, style or price changes. Worker sharing explains the two waits. Capacity changes require separate permission.
+
 ## December 30, 2026 · Protected Studio styles
 
 Ajmal requires explicit approval before changing Qawwali, Sitar and Mangay, New music or Classical Ghazal. Preserve their music text, instruments, recordings and selection, structures, generation methods and singing instructions for every supported length. Owner dictionary corrections must still reach each style. Studio preview work grants no permission to change these recipes. Keep the existing public experience unchanged.

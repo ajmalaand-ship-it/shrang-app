@@ -109,8 +109,8 @@
                                     $code = \App\Services\FailurePresentationService::safeFailureCode(\App\Services\JobFailureDetails::evidence($job));
                                     $fields = \App\Services\JobFailureDetails::fields($job);
                                 @endphp
-                                <strong>{{ $job->operational_reason }}</strong>
-                                <small class="job-fields">{{ __('admin_sections.failure_code') }}: <code>{{ $code }}</code></small>
+                                <strong>{{ $job->request_metadata['studio_check']['rejection']??$job->request_metadata['studio_problem']??$job->operational_reason }}</strong>
+                                <small class="job-fields">{{ __('admin_sections.failure_code') }}: <code>{{ $job->request_metadata['studio_check']['rejection']??$job->request_metadata['studio_problem']??$code }}</code></small>
                                 <small class="job-fields">
                                     @forelse($fields as $key => $value)
                                         <code>{{ $key }}={{ $value }}</code><br>
@@ -157,6 +157,9 @@
                             @foreach($usageByJob->get($job->id,[]) as $usage)
                                 <div>{{ $usage->latency_ms ?? '—' }} ms · {{ is_null($usage->provider_cost_usd)?'—':'$'.number_format($usage->provider_cost_usd,4) }}</div>
                             @endforeach
+                            @if($check=$job->request_metadata['studio_check']??null)
+                                <div>{{ $check['original'] }} s → {{ $check['returned'] }} s · {{ $check['peak']??'—' }}</div>
+                            @endif
                             @if(isset($job->request_metadata['studio_sent']))
                                 <div title="{{ __('preview.time') }}">@foreach([$job->request_metadata['studio_sent'],$job->request_metadata['studio_received']??null,$job->request_metadata['studio_audit']['verified_at']??null] as $step)
                                     {{ $step ? substr($step,11,8) : '—' }} @unless($loop->last)→@endunless

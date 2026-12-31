@@ -50,6 +50,9 @@ final class SongEditTest extends TestCase
                 if ($this->blocked || (isset($r['previous_interaction_id']) && ++$this->calls === $this->failAt)) {
                     return Http::response(['error'=>['code'=>'content_blocked']],400);
                 }
+                if (isset($r['previous_interaction_id']) && str_starts_with($this->name(),'test_preview_') && !$this->editResponse) {
+                    $audio=base64_encode((new \Symfony\Component\Process\Process(['/usr/bin/ffmpeg','-v','error','-f','lavfi','-i','anoisesrc=r=48000:a=0.2:d=6:s=7','-f','mp3','pipe:1']))->mustRun()->getOutput());
+                }
                 return Http::response((isset($r['previous_interaction_id']) ? $this->editResponse : []) + ['id'=>isset($r['previous_interaction_id']) ? 'child' : 'base',
                     'steps'=>[['type'=>'model_output','content'=>[['type'=>'text','text'=>'private-plan'],['type'=>'audio','data'=>$audio]]]]]);
             },
@@ -80,6 +83,40 @@ final class SongEditTest extends TestCase
         $song->update(['request_metadata'=>[...$song->request_metadata,'lyria_edit'=>encrypt(['id'=>'base','plan'=>$plan])]]);
         $clip->update(['ai_metadata'=>[...$clip->ai_metadata,'kept_words'=>"blue morning sky\nred evening light"]]);
         return [$clip,$asset,['studio_preview'=>1,'audio'=>$asset->id,'submission_token'=>(string)Str::uuid(),'quoted_cost'=>6]];
+    }
+
+    public function test_preview_amount_signs_and_released_balance(): void
+    {
+        [$clip,$asset,$fields]=$this->previewClip();
+        foreach ([['manual_adjust',500],['manual_adjust',-31],['debit',17],['credit',21]] as [$type,$amount]) {
+            $this->owner->creditTransactions()->create(['type'=>$type,'amount'=>$amount,'reason'=>'audit','reference_id'=>(string)Str::uuid()]);
+        }
+        $this->get(route('credits'))->assertOk()->assertSee('+500')->assertSee('-31')->assertSee('-17')->assertSee('+21')->assertDontSee('--31');
+        $before=$this->owner->refresh()->credit_balance;
+        $this->refusals=1;
+        $r=$this->post(route('studio.audio.regenerate',$clip),['song_change'=>'style','direction'=>'soft']+$fields)->assertSessionHasNoErrors();
+        $job=GenerationJob::findOrFail(basename($r->headers->get('Location')));
+        $this->getJson(route('studio.job.status',$job))->assertJsonPath('title',__('preview.working_soft'))->assertJsonPath('failure_presentation',null);
+        app()->call([Queue::pushed(GenerateSongJob::class)->last(),'handle']);
+        $this->getJson(route('studio.job.status',$job))->assertJsonPath('balance_after_failure',\App\Services\InterfaceFormat::number($before))
+            ->assertJsonPath('failure_presentation.help_url',null)->assertJsonPath('failure_presentation.credits_message',null);
+    }
+
+    public function test_preview_shorter_vocals_can_be_declined_without_replacing_the_original(): void
+    {
+        [$clip,$asset,$fields]=$this->previewClip();
+        $noise=(new \Symfony\Component\Process\Process(['/usr/bin/ffmpeg','-v','error','-f','lavfi','-i','anoisesrc=d=5.5:s=4','-f','mp3','pipe:1']))->mustRun()->getOutput();
+        $this->editResponse=['steps'=>[['type'=>'model_output','content'=>[['type'=>'audio','data'=>base64_encode($noise)]]]]];
+        $r=$this->post(route('studio.audio.regenerate',$clip),['song_change'=>'vocals']+$fields)->assertSessionHasNoErrors();
+        $job=GenerationJob::findOrFail(basename($r->headers->get('Location')));
+        app()->call([Queue::pushed(GenerateSongJob::class)->last(),'handle']);
+        self::assertSame('done',$job->refresh()->status);
+        self::assertFalse($job->request_metadata['studio_check']['same_timing']);
+        $this->get(route('studio.change',$job))->assertOk()->assertSee(__('preview.discard'));
+        $this->post(route('studio.change',$job),['choice'=>'old'])->assertRedirect();
+        self::assertTrue($asset->is(SongTakes::primary($clip)));
+        self::assertSame('old',$job->refresh()->request_metadata['studio_change']['choice']);
+        $this->get(route('studio.show',$clip))->assertDontSee('data-saved-recording',false);
     }
 
     public function test_preview_admin_sections_identity_and_local_versions(): void
@@ -674,7 +711,7 @@ final class SongEditTest extends TestCase
             $destination = route('studio.show',$clip).'#'.$panel;
             $this->get(route('progress.edit',$job))->assertRedirect($destination);
             $return = $this->get(route('studio.show',$clip))->assertOk();
-            if ($action==='beginning') $return->assertSee(__('preview.not_available'));
+            if ($action==='beginning') $return->assertSee(__('preview.fade'))->assertDontSee('value="beginning"',false);
             else $return->assertSee('id="'.$panel.'"',false);
             if ($action === 'lines') $return->assertSee('>flute</textarea>',false);
             $this->post(route('progress.retry',$job))->assertRedirect($destination);

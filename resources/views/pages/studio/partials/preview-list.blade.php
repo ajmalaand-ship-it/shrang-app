@@ -34,9 +34,9 @@
                     @include('pages.studio.partials.change-card',[
                         'panel'=>$targets[$item]??'change-'.$item,'title'=>$titles[$item]??__('changes.'.$item),
                         'description'=>__('preview.'.match($item){'instruments'=>'instrument','isolate'=>'solo',default=>$item}),
-                        'price'=>$creditLabel($cost),'charge'=>0,'icon'=>match($item){'cover'=>'picture','reel'=>'video',default=>'refresh'}])
+                        'price'=>$item==='part' && !array_diff($tools['groups']['part'],$tools['local_only'])?$creditLabel(0):$creditLabel($cost),'charge'=>0,'icon'=>match($item){'cover'=>'picture','reel'=>'video','longer'=>'plus','part'=>'pencil','another'=>'refresh',default=>$item}])
                 @elseif($item==='part' && !isset($tools['reason']))
-                    <p>{{ __('preview.not_available') }}</p>
+                    <p>{{ __('changes.part') }} · {{ __('preview.not_available') }}</p>
                 @endif
             @endforeach
         </div>
@@ -71,8 +71,13 @@
     </article>
 @endforeach
 <style>
+.ws-song .preview-list #studio-next-title{position:static;clip-path:none;clip:auto;width:auto;height:auto;overflow:visible;white-space:normal;margin-block:1rem .25rem}
+.preview-panel details,.preview-panel summary{scroll-margin-block:6rem}
+.preview-panel [data-increment]{display:flex;gap:.5rem;flex-wrap:wrap}
+.preview-panel [aria-pressed=true]{border-color:var(--sh-orange);color:var(--sh-orange)}
+
 .preview-list,.preview-list .song-improvements,.preview-panel,.preview-panel form,.preview-panel label,.preview-panel details[open]{display:grid;gap:.8rem;min-width:0;grid-template-columns:minmax(0,1fr)}
-.preview-list,.preview-panel{margin-block:1rem;overflow-wrap:anywhere}
+.preview-list,.preview-panel{scroll-margin-block:5rem;margin-block:1rem;overflow-wrap:anywhere}
 .preview-panel[hidden]{display:none}
 .preview-list h2{font-size:1.1rem;margin:.7rem 0 0}
 .preview-list button,.preview-panel .sh-btn,.preview-panel summary{white-space:normal;height:auto;min-height:44px;overflow-wrap:anywhere;max-width:100%}

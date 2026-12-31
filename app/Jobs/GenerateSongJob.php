@@ -76,14 +76,20 @@ class GenerateSongJob implements ShouldQueue
             try {
                 [$result,$poem,$words] = SongChanges::perform($job,$this->params['change']);
                 $bytes = $audioValidation->decode($result['audio_data']);
-                if (!$bytes) throw new \RuntimeException('Invalid edit');
+                if (!$bytes) {
+                    if (!empty($this->params['change']['studio_preview'])) $job->update(['request_metadata'=>[...$job->request_metadata,'studio_problem'=>'broken']]);
+                    throw new \RuntimeException('Invalid edit');
+                }
                 if (!empty($this->params['change']['studio_preview'])) {
                     $workspace=app(\App\Services\GenerationTemporaryStorage::class)->begin($job->id);
                     try {
                         $path=$workspace->directory.'/studio.mp3';
                         if (file_put_contents($path,$bytes)!==strlen($bytes)) throw new \RuntimeException('Write failure');
                         $probe=$audioValidation->probeMp3($path);
-                        if (!$probe) throw new \RuntimeException('Invalid edit');
+                        if (!$probe) {
+                            $job->update(['request_metadata'=>[...$job->request_metadata,'studio_problem'=>'broken']]);
+                            throw new \RuntimeException('Invalid edit');
+                        }
                         \App\Services\StudioPreview::verify($job,$this->params['change'],$path,$probe['duration_seconds']);
                     } finally { $workspace->close(); }
                 }
@@ -783,7 +789,7 @@ class GenerateSongJob implements ShouldQueue
 
                 return;
             }
-            if (isset($this->params['change'])) {
+            if (isset($this->params['change']) && empty($this->params['change']['studio_preview'])) {
                 $extended = $this->params['change']['song_change']==='prepend' || in_array($this->params['change']['song_change'],SongChanges::GROUPS['longer'],true);
                 $length = $probe['duration_seconds'];
                 $stem = in_array($this->params['change']['song_change'],SongChanges::GROUPS['stems'],true);

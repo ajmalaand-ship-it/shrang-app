@@ -165,8 +165,8 @@ final class SongChanges
                 ($result['http_status']??0)>0 && $result['http_status']!==408=>'failed',
                 default=>'unknown',
             };
-            if (!$problem && $input['range'] && !StudioPreview::checkPlan($words,decrypt($result['lyria_edit'])['plan']??'')) $problem='foreign';
-            $job->update(['request_metadata'=>[...$job->request_metadata,'studio_received'=>now()->toIso8601String(),'studio_problem'=>$problem]]);
+            if (($result['error_category']??'')==='no_audio' || (!$problem && empty($result['audio_data']))) $problem='empty';
+            $job->update(['request_metadata'=>[...$job->request_metadata,'studio_received'=>now()->toIso8601String(),'studio_problem'=>$problem,'studio_http'=>$result['http_status']??null]]);
             if ($problem) throw new \RuntimeException('Cannot verify result');
         }
         if (($result['status'] ?? '') !== 'done' || empty($result['audio_data'])) throw new \RuntimeException('Edit failed');

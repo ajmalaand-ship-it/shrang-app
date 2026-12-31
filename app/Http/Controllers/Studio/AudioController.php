@@ -173,7 +173,7 @@ class AudioController extends Controller
                         ->get(['ai_metadata'])->max(fn ($row) => $row->ai_metadata['version_number'] ?? 1);
                     $result = app(\App\Actions\CreateClipAction::class)->execute([
                         'job_id'=>$id,'user_id'=>$clip->user_id,'language'=>$language,
-                        'title'=>$clip->title ?? '', 'lyrics'=>$clip->lyrics_input,
+                        'title'=>$request->boolean('studio_preview')?$clip->display_title:($clip->title ?? ''), 'lyrics'=>$clip->lyrics_input,
                         'visibility'=>'private','job_class'=>GenerateSongJob::class,
                     ]);
                     $child = $result['clip'];
@@ -186,6 +186,7 @@ class AudioController extends Controller
                             $asset=\App\Services\SongTakes::primary($clip);
                             if ($asset->id!==$request->input('audio')) throw ValidationException::withMessages(['audio'=>__('studio_change.incompatible')]);
                             $result['job']->update(['request_metadata'=>[...$result['job']->request_metadata,
+                                ...(!empty($validated['song_change'])?\App\Services\StudioPreview::identity($clip,$asset):[]),
                                 'studio_preview'=>true,'preview_parent_hash'=>hash_file('sha256',app(\App\Services\MediaStorageService::class)->path($asset)),
                                 'studio_fields'=>encrypt($request->only('detail','other','direction','target','style','voice','song_length','creative_direction'))]]);
                         }

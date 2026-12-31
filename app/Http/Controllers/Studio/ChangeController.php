@@ -39,7 +39,7 @@ final class ChangeController extends Controller
             $clip->refresh();
             abort_if($clip->filesUnavailable() || $clip->moderation_status !== 'active',404);
             $asset = $clip->mediaAssets()->where('user_id',$clip->user_id)->where('type','song_audio')
-                ->where('lifecycle_status','ready')->whereNotNull('generation_job_id')->findOrFail($asset->id);
+                ->where('lifecycle_status','ready')->where(fn($q)=>$q->whereNotNull('generation_job_id')->orWhere('metadata->unlinked_original',true))->findOrFail($asset->id);
             if (!$asset->is_primary) StudioChange::activate($clip,SongTakes::primary($clip),$asset);
             return to_route('studio.show',$clip);
         });

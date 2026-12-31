@@ -1,6 +1,16 @@
 <svg @class(['studio-stroke-icon', 'sh-directional-arrow' => $icon === 'back']) width="20" height="20" viewBox="0 0 24 24"
     fill="none" stroke="#F0924F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     @switch($icon)
+        @case('music')
+            <path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/>@break
+        @case('instruments')
+            <path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h5m4 0h9"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/>@break
+        @case('instrumental')
+            <path d="M3 10v4m4-9v14m5-16v18m5-15v12m4-8v4"/>@break
+        @case('vocals')
+            <rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0014 0v-2m-7 9v3m-4 0h8"/>@break
+        @case('isolate')
+            <path d="M11 17V3q8 0 8 8"/><ellipse cx="7.5" cy="18" rx="3.5" ry="3"/>@break
         @case('video')
             <rect x="3" y="5" width="18" height="14" rx="3"/>
             <path d="m10 9 5 3-5 3z"/>

@@ -1,17 +1,13 @@
 (() => {
     const page = document.querySelector('[data-studio-preview]');
     if (!page) return;
-    const length = document.querySelector('[data-length-after]');
-    const update = input => {
-        if (length && input) length.textContent = input.validity.valid ?
-            Math.floor(input.value / 60) + ':' + String(input.value % 60).padStart(2,'0') : '—';
-    };
-    const targets = document.querySelectorAll('.preview-panel [name=target]');
-    update(targets[0]);
-    for (const input of targets) {
-        input.addEventListener('input',()=>update(input));
-        input.closest('details').addEventListener('toggle',()=>update(input));
-    }
+    for (const button of document.querySelectorAll('[data-total]')) button.addEventListener('click',()=>{
+        const total=Number(button.dataset.total);
+        button.form.elements.namedItem('target').value=total;
+        const after=button.form.querySelector('[data-length-after]');
+        after.textContent=total<60?after.dataset.secondsLabel.replace('__n__',total):Math.floor(total/60)+':'+String(total%60).padStart(2,'0');
+        button.form.querySelectorAll('[data-total]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+    });
     for (const button of document.querySelectorAll('[data-instrument]')) button.addEventListener('click',()=>{
         button.form.elements[button.dataset.instrument].value = button.textContent.trim();
     });
@@ -19,11 +15,33 @@
         const player = document.getElementById(form.dataset.excerpt);
         const start = form.elements.part_start, end = form.elements.part_end;
         const download = form.querySelector('[data-excerpt-download]');
+        const fields = [...form.querySelectorAll('[data-clock]')];
+        function displayTimes() {
+            for (const field of fields) {
+                const time = Number(form.elements['part_'+field.dataset.clock].value);
+                const seconds = String(Math.floor(time)%60).padStart(2,'0');
+                field.value = time<60 ? String(time) : Math.floor(time/60)+':'+seconds+String(time).slice(String(Math.floor(time)).length);
+                field.setCustomValidity('');
+            }
+        }
+        function readTimes() {
+            for (const field of fields) {
+                const value=field.value.trim().replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)%16)).replace(/[,٫]/,'.');
+                const match=/^(?:(\d):([0-5]\d)|([0-9]{1,3}))(\.\d{1,2})?$/.exec(value);
+                const time=match ? Number(match[1]||0)*60+Number(match[2]||match[3])+Number(match[4]||0) : NaN;
+                const min=field.dataset.clock==='start'?0:Number(start.value)+1;
+                const max=Number(end.max)-(field.dataset.clock==='start'?1:0);
+                const valid=time>=min-0.00001 && time<=max+0.00001;
+                field.setCustomValidity(valid?'':'0 – '+Math.floor(max/60)+':'+String(Math.floor(max)%60).padStart(2,'0'));
+                form.elements['part_'+field.dataset.clock].value=valid?String(Number(time.toFixed(2))):'';
+            }
+        }
+        displayTimes();
         let stop, heard = '';
         function reset() {
             download.disabled = true;
             heard = '';
-            end.min = (Number(start.value)+1).toFixed(2);
+            readTimes();
             if (stop) { player.pause(); player.removeEventListener('timeupdate',stop); stop=null; }
         }
         form.addEventListener('input',reset);
@@ -35,6 +53,7 @@
             if(btn.dataset.lyricSecond) start.value = btn.dataset.lyricSecond;
             if (btn.dataset.seconds && Number(start.value)+n>Number(end.max)) start.value=Number(end.max)-n;
             end.value=Number(Math.min(Number(end.max),Number(start.value)+Math.max(1,n)).toFixed(2));
+            displayTimes();
             reset();
         });
         form.querySelector('[data-preview-excerpt]').addEventListener('click',async()=>{

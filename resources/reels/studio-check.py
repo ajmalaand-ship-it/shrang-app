@@ -8,16 +8,24 @@ read = audio['read']
 rate = audio['RATE']
 a, b = map(read, sys.argv[1:3])
 action, start, end = sys.argv[3:]
+old, new = len(a)/rate, len(b)/rate
 delta = len(b) - len(a)
 offset = delta if action == 'prepend' else 0
-if action in ('lines', 'omitted', 'extend_ending', 'prepend'):
-    if delta <= 0:
-        raise ValueError('missing extension')
+extension = action in ('lines','omitted','extend_ending','prepend')
+part = action in ('beginning','ending','break','chorus')
+peak = float(np.max(np.abs(b))) if len(b) else 0
+problem = None
+if not np.isfinite(peak) or not len(b):
+    problem = 'broken'
+elif peak <= 0.00001:
+    problem = 'silent'
+elif new > 307.1 or new < old*.8 or (extension and delta <= 0) or (not extension and new > old*1.2):
+    problem = 'length'
+intervals = []
+if extension and delta > 0:
     b = b[offset:offset+len(a)]
     intervals = [(0, len(a))]
-elif abs(delta) > rate * .12:
-    raise ValueError('different timeline')
-else:
+elif part:
     intervals = [(0, int(float(start)*rate)), (int(float(end)*rate), min(len(a), len(b)))]
 
 def same(lo, hi):
@@ -29,4 +37,7 @@ def same(lo, hi):
             return False
     return True
 
-print(json.dumps(dict(shift=offset/rate, preserved=all(same(*pair) for pair in intervals))))
+same_timing = abs(delta) <= rate*.12
+preserved = (not part or same_timing) and all(same(*pair) for pair in intervals)
+print(json.dumps(dict(shift=offset/rate, preserved=preserved, same_timing=same_timing,
+                      original=old, returned=new, peak=peak if np.isfinite(peak) else None, problem=problem)))

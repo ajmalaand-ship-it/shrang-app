@@ -2,8 +2,11 @@
     $styles = [''=>__('ui.music_style_labels.ps_automatic')] + app(\App\Services\PromptService::class)->createChoices($reading['language']);
     if ($reading['language'] === 'ps' && \App\Services\Pashto\Qawwali::lengths(auth()->user())) $styles['qawwali'] = __('ui.music_style_labels.qawwali');
     if (\App\Services\PromptService::canRecite(auth()->user(),$reading['language'])) $styles['recitation'] = __('ui.music_style_labels.ps_recitation'); else unset($styles['recitation']);
+    if ($previewStudio) unset($styles['romantic'],$styles['sad'],$styles['love'],$styles['sad_migration']);
+    if ($previewStudio && $reading['language']==='ps' && \App\Services\Pashto\OpenMusic::mangayLengths(auth()->user())) $styles['sitar_mangay']=__('ui.music_style_labels.ps_sitar_mangay');
     $newVoices = $settings->newVoicesEnabled(auth()->user());
     $savedVoice = \App\Services\SongVoices::savedFor($audioAsset);
+    if ($previewStudio) $savedVoice=\App\Services\StudioPreview::identity($clip,$audioAsset)['voice']??$savedVoice;
     $choices = $newVoices ? \App\Services\SongVoices::values() : \App\Services\SongVoices::LEGACY;
     if (!in_array($savedVoice, $choices, true)) $choices[] = $savedVoice;
 @endphp
@@ -47,7 +50,7 @@
         <div>{{ __('ui.credits.balance') }} · {{ \App\Services\ArabicCount::points($regenerationSpendable,'ui.home.credits_word') }}</div>
         <x-legal-acceptance />
         @foreach($errors->all() as $message)<p role="alert">{{ $message }}</p>@endforeach
-        <button class="sh-btn sh-btn--primary" id="audio-regeneration-open" type="submit" @disabled($regenerationSpendable<$regenerationCost)>{{ __('song_edit.another') }} · <span data-price-label>{{ $creditLabel($regenerationCost) }}</span></button>
+        <button class="sh-btn sh-btn--primary" id="audio-regeneration-open" type="submit" @disabled($regenerationSpendable<$regenerationCost)>{{ $previewStudio ? __('preview.go') : __('song_edit.another') }} · <span data-price-label>{{ $creditLabel($regenerationCost) }}</span></button>
         <a href="{{ route('credits') }}" data-top-up @if($regenerationSpendable >= $regenerationCost) hidden @endif>{{ __('ui.studio_text_labels.get_more_credits') }}</a>
         <x-legal-creation-note />
     </form>

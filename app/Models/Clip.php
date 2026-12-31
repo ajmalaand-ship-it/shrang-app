@@ -64,6 +64,12 @@ class Clip extends Model
 
     public function getDisplayTitleAttribute(): string
     {
+        // Older instrumental drafts had neither a title nor words. Resolve only in the owner's private view.
+        if (!$this->title && !$this->lyrics_input && isset($this->ai_metadata['version_source'])
+            && auth()->user()?->isAdmin() && auth()->id()===$this->user_id && request()->routeIs('studio.*','dashboard','interface.*.studio.*')) {
+            $parent=self::whereUserId($this->user_id)->where('moderation_status','active')->find($this->ai_metadata['version_source']);
+            if ($parent && !$parent->filesUnavailable()) return $parent->resolveDisplayTitle();
+        }
         return $this->resolveDisplayTitle();
     }
 

@@ -1,3 +1,6 @@
+@php
+    $studioClock = static fn($s) => $s < 60 ? __('ui.progress.length',['seconds'=>(int)$s]) : intdiv((int)$s,60).gmdate(':s',(int)$s);
+@endphp
 @foreach($tools['groups']??[] as $group=>$actions)
     @if($group==='longer' && $tools['full']) @continue @endif
     @foreach($group==='stems'?array_combine($actions,array_map(fn($a)=>[$a],$actions)):[$group=>$actions] as $panel=>$entries)
@@ -7,23 +10,21 @@
             @if($group==='music')
                 <p>{{ __('changes.warning') }}</p><p>{{ __('preview.protected') }}</p>
             @endif
-            @if($group==='longer')
-                <p>{{ __('preview.time') }} · <bdi>{{ gmdate('i:s',$audioAsset->duration_seconds) }} → <span data-length-after></span></bdi></p>
-            @endif
             @foreach($entries as $action)
                 @php
                     $selected=old('song_change')===$action;
                     $modes=match($group){
-                        'part'=>['soft','strong','different','custom',...($action==='beginning' && ($tools['cues'][0]['start']??0)>=1?['start_voice']:[]),...($action==='ending'?['fade']:[])],
+                        'part'=>['soft','strong','different','custom',...($action==='beginning' && ($tools['first_voice']??0)>=1?['start_voice']:[]),...($action==='ending'?['fade']:[])],
                         'music'=>[...($tools['styles']?['style']:[]),'soft','lively','custom'],
                         default=>['']
                     };
+                    if (in_array($action,$tools['local_only']??[],true)) $modes=$action==='ending'?['fade']:['start_voice'];
                     $wrap=$group!=='music' && $group!=='stems';
                 @endphp
                 @if($wrap)
-                <details @if($selected) open @endif>
-                    <summary class="sh-btn sh-btn--ghost">{{ in_array($action,['prepend','extend_ending'])?__('preview.'.$action):__('changes.'.$action) }}
-                        @if(isset($tools['sections'][$action])) · <bdi>{{ gmdate('i:s',$tools['sections'][$action][0]) }} – {{ gmdate('i:s',$tools['sections'][$action][1]) }}</bdi> @endif
+                <details name="studio-{{ $panel }}" @if($selected) open @endif>
+                    <summary class="sh-btn sh-btn--ghost">{{ count($modes)===1 && $modes[0]!==''?__('preview.'.$modes[0]):(in_array($action,['prepend','extend_ending'])?__('preview.'.$action):__('changes.'.$action)) }}
+                        @if(isset($tools['sections'][$action])) · <bdi>{{ $studioClock($tools['sections'][$action][0]) }} – {{ $studioClock($tools['sections'][$action][1]) }}</bdi> @endif
                     </summary>
                 @endif
                 @foreach($modes as $direction)
@@ -34,7 +35,7 @@
                         $title=$direction?($direction==='style'?__('changes.style'):__('preview.'.$direction)):($action==='isolate'?__('preview.isolate'):(in_array($action,['prepend','extend_ending'])?__('preview.'.$action):__('changes.'.$action)));
                     @endphp
                     @if(count($modes)>1)
-                    <details @if($restore) open @endif>
+                    <details name="mode-{{ $action }}" @if($restore) open @endif>
                         <summary class="sh-btn sh-btn--ghost">{{ $title }}</summary>
                     @endif
                         <form method="post" action="{{ route('studio.audio.regenerate',$clip) }}">
@@ -51,7 +52,19 @@
                                 @elseif($action==='lines')
                                     <textarea lang="{{ $clip->language }}" dir="auto" name="detail" rows="4" class="sh-input" required maxlength="5000" aria-label="{{ $title }}">{{ $restore?old('detail'):(session('studio_restore.action')===$action?session('studio_restore.detail'):'') }}</textarea>
                                 @endif
-                                <label>{{ __('preview.length') }}<input class="sh-input" type="number" inputmode="numeric" name="target" required min="{{ $audioAsset->duration_seconds+1 }}" max="300" value="{{ $restore?old('target'):min(300,$audioAsset->duration_seconds+30) }}"></label>
+                                @php
+                                    $now=(int)$audioAsset->duration_seconds;
+                                    $increments=array_unique(array_map(fn($n)=>min(300-$now,$n),[15,30,60]));
+                                    $target=(int)($restore?old('target'):$now+($increments[1]??$increments[0]));
+                                    if (!in_array($target-$now,$increments,true)) $target=$now+$increments[0];
+                                @endphp
+                                <div data-increment>
+                                    @foreach($increments as $extra)
+                                    <button type="button" class="sh-btn sh-btn--ghost" data-total="{{ $now+$extra }}" aria-pressed="{{ $target===$now+$extra?'true':'false' }}">+{{ in_array($extra,[15,30,60])?__('preview.plus'.$extra):$studioClock($extra) }}</button>
+                                    @endforeach
+                                </div>
+                                <input type="hidden" name="target" value="{{ $target }}">
+                                <bdi dir="ltr">{{ $studioClock($now) }} → <span data-length-after data-seconds-label="{{ __('ui.progress.length',['seconds'=>'__n__']) }}">{{ $studioClock($target) }}</span></bdi>
                             @elseif($direction==='custom')
                                 <textarea dir="auto" class="sh-input" name="detail" required maxlength="500" aria-label="{{ $title }}">{{ $restore?old('detail'):'' }}</textarea>
                             @elseif($direction==='style')
@@ -70,7 +83,7 @@
                                     </div>
                                 @endforeach
                             @endif
-                            <button type="submit" class="sh-btn sh-btn--primary">{{ $title }} · {{ $creditLabel($price) }}</button>
+                            <button type="submit" class="sh-btn sh-btn--primary">{{ __('preview.go') }} · {{ $creditLabel($price) }}</button>
                         </form>
                     @if(count($modes)>1)</details>@endif
                 @endforeach

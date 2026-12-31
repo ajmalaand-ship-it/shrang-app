@@ -46,6 +46,7 @@ final class StudioChange
     {
         $metadata = $job->request_metadata;
         if ($problem=$metadata['studio_problem']??null) {
+            if ($problem==='length') return __('preview.length_error');
             return __(in_array($problem,['refused','failed','incompatible'],true) ? 'studio_change.'.$problem : 'preview.'.$problem);
         }
         if (($metadata['studio_change']['action'] ?? '') === 'fix') {
@@ -95,7 +96,14 @@ final class StudioChange
             [$old,$new] = self::pair($job,$clip);
             $action = $data['action'];
             abort_if($choice === 'both' && !self::both($action),422);
-            if (!empty($job->request_metadata['studio_preview']) && self::both($action)) $choice='both';
+            if (!empty($job->request_metadata['studio_preview']) && self::both($action)) {
+                if ($choice==='old') {
+                    // Leave the private draft out of the library. Do not attach it to the accepted takes.
+                    $job->update(['request_metadata'=>[...$job->request_metadata,'studio_change'=>[...$data,'choice'=>'old','new'=>$new->id]]]);
+                    return;
+                }
+                $choice='both';
+            }
             if (in_array($action,StudioPreview::CUTS,true)) {
                 if ($choice==='new') self::activate($clip,$old,$new);
             } elseif ($action === 'cover') {
@@ -140,7 +148,8 @@ final class StudioChange
     {
         abort_unless($new->clip_id === $clip->id && !$new->is_primary && isset($new->metadata['take'])
             && is_file(app(MediaStorageService::class)->path($new)),409);
-        $previous = SongTakes::snapshot($clip,$old,$clip->generationJobs()->findOrFail($old->generation_job_id));
+        $previous = !empty($old->metadata['unlinked_original']) ? decrypt($old->metadata['take'])
+            : SongTakes::snapshot($clip,$old,$clip->generationJobs()->findOrFail($old->generation_job_id));
         $next = Crypt::decrypt($new->metadata['take']);
         $old->update(['is_primary'=>false,'metadata'=>[...($old->metadata ?? []),'take'=>Crypt::encrypt($previous),
             'version_language'=>$clip->language,'version_settings'=>self::settings($clip)]]);

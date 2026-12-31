@@ -43,6 +43,7 @@
             @endif
             @if($previewStudio)
                 @include('pages.studio.partials.preview-list')
+                @include('pages.studio.partials.earlier')
             @else
             <section aria-labelledby="studio-next-title"  data-credit-owner="{{ hash('sha256', auth()->id().'|'.$clip->id) }}">
                 <h2 id="studio-next-title">{{ __($reel && !$reelPending ? 'reel_photo.done' : 'reel_photo.next') }}</h2>

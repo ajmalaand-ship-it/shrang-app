@@ -32,7 +32,7 @@
         @endforeach
     @endif
     @if(($job->request_metadata['carried_lines']??true)===false)<p role="alert">{{ __('changes.lose') }}</p>@endif
-    @if($audit['outside']??false)<p role="alert">{{ __('preview.outside') }}</p>@endif
+    @if($audit['outside']??false)<p role="alert">{{ __(in_array($action,['lines','omitted','extend_ending','prepend'])?'preview.changed':'preview.outside') }}</p>@endif
     @if($action!=='cover' && !$separate && $action!=='fix')
         <button type="button" class="sh-btn sh-btn--ghost" data-listen-change="{{ max(0,($audit['at']??0)-1) }}" data-finish="{{ ($audit['end']??(($audit['at']??0)+10))+1 }}">{{ __('preview.hear') }}</button>
     @endif
@@ -86,6 +86,7 @@
     <form method="post" action="{{ route('studio.change',$job) }}">@csrf
         @if($separate)
             <button class="sh-btn sh-btn--primary" name="choice" value="both">{{ __('preview.keep') }}</button>
+            <button class="sh-btn sh-btn--ghost" name="choice" value="old">{{ __('preview.discard') }}</button>
         @else
         <button class="sh-btn sh-btn--primary" name="choice"  value="new">{{ __('song_edit.keep_new') }}</button>
         <button class="sh-btn sh-btn--ghost" name="choice" value="old">{{ __('song_edit.keep_old') }}</button>

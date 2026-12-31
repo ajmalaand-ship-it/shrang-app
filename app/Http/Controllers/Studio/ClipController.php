@@ -112,13 +112,19 @@ class ClipController extends Controller
         $songStyle = $songVoice = null;
         $versionStyle = '';
         if ($audioAsset?->type === 'song_audio') {
-            $jobs = $clip->generationJobs()->where('job_class', GenerateSongJob::class)->where('status', 'done');
+            $jobs = $clip->generationJobs()->where('status','done');
+            if ($audioAsset->generation_job_id && $request->user()->isAdmin()) {
+                $jobs->whereIn('job_class',[GenerateSongJob::class,\App\Services\StudioPreview::class]);
+            } else $jobs->where('job_class',GenerateSongJob::class);
             if ($audioAsset->generation_job_id) {
                 $jobs->whereKey($audioAsset->generation_job_id);
             }
             $sources = $jobs->limit(2)->get(['request_metadata', 'retry_request']);
             if ($sources->count() === 1) {
                 $source = $sources->first();
+                if ($request->user()->isAdmin() && !empty($source->request_metadata['studio_preview'])) {
+                    $source->request_metadata=[...$source->request_metadata,...\App\Services\StudioPreview::identity($clip,$audioAsset)];
+                }
                 $style = $source->request_metadata['style'] ?? $source->retry_request['input']['style'] ?? null;
                 $versionStyle = PromptService::styleForReuse($style ?? '', $request->user(), $clip->language);
                 if ($style === 'recitation') {
