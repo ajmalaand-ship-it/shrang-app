@@ -35,6 +35,13 @@ class AccountWriteGuard
                 return null;
             }
             if ($job->status==='running' && !empty($job->request_metadata['studio_preview'])) return null;
+            // A redelivery may resume only a deliberately queued retry.
+            // Uncertain running work stays with stale-generation recovery.
+            if ($job->status === 'running' && $job->progress_stage !== 'queued'
+                && ($job->job_class === \App\Jobs\GenerateSongJob::class
+                    || ($job->request_metadata['cover_mode'] ?? null) === 'automatic')) {
+                return null;
+            }
             $job->update(['status' => 'running', 'progress_stage' => 'generating', 'started_at' => now(), 'attempts' => $job->attempts + 1]);
 
             return $job;

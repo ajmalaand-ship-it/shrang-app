@@ -66,6 +66,17 @@ class CreditServiceTest extends TestCase
         });
     }
 
+    public function test_two_song_holds_cannot_spend_the_same_balance(): void
+    {
+        [$service, $user, $first] = $this->fixture();
+        DB::table('users')->where('id', $user->id)->update(['credit_balance'=>10]);
+        $second = (string) Str::uuid();
+        DB::table('generation_jobs')->insert(['id'=>$second, 'job_class'=>\App\Jobs\GenerateSongJob::class]);
+        self::assertTrue($service->checkAndReserve($user, 'song', $first));
+        self::assertFalse($service->checkAndReserve($user, 'song', $second));
+        self::assertSame(1, DB::table('credit_reservations')->count());
+    }
+
     public function test_commit_debits_once_and_records_one_timestamped_ledger_entry(): void
     {
         [$service, $user, $jobId] = $this->fixture();

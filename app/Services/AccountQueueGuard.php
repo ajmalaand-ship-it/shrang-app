@@ -26,7 +26,7 @@ class AccountQueueGuard
         if ($driver !== 'redis') {
             $this->blocked();
         }
-        $queues = array_unique(['ai-generation', 'default', 'notifications', 'wide-reels', config('queue.connections.redis.queue', 'default')]);
+        $queues = array_unique(['ai-generation', 'cover-generation', 'reels', 'default', 'notifications', 'wide-reels', config('queue.connections.redis.queue', 'default')]);
         $keys = [];
         foreach ($queues as $queue) {
             foreach (['', ':delayed', ':reserved'] as $suffix) {
@@ -83,7 +83,7 @@ LUA;
             return false;
         }
         $keys = [];
-        foreach (array_unique(['ai-generation', 'default', 'notifications', 'wide-reels', config('queue.connections.redis.queue', 'default')]) as $queue) {
+        foreach (array_unique(['ai-generation', 'cover-generation', 'reels', 'default', 'notifications', 'wide-reels', config('queue.connections.redis.queue', 'default')]) as $queue) {
             foreach (['', ':delayed', ':reserved'] as $suffix) {
                 $keys[] = 'queues:'.$queue.$suffix;
             }

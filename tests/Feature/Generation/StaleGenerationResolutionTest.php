@@ -56,9 +56,11 @@ class StaleGenerationResolutionTest extends TestCase
         $connection->shouldReceive('eval')->andReturnUsing(function ($script, $count, ...$args) {
             self::assertStringContainsString('total>1000', $script);
             self::assertNotContains('LREM', explode(' ', $script));
-            self::assertSame(12, $count);
+            self::assertSame(18, $count);
             foreach (['', ':delayed', ':reserved'] as $suffix) {
                 self::assertContains('queues:wide-reels'.$suffix, $args);
+                self::assertContains('queues:cover-generation'.$suffix, $args);
+                self::assertContains('queues:reels'.$suffix, $args);
             }
             self::assertContains('queues:ai-generation:reserved', $args);
             self::assertContains('queues:default:delayed', $args);

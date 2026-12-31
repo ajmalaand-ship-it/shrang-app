@@ -1,0 +1,17 @@
+#!/bin/bash
+# Monitored primary workers stay on. Additional workers persist across boots.
+set -eu
+[[ $EUID == 0 && $# == 2 && $1 =~ ^[1-4]$ && $2 =~ ^[1-4]$ ]] || { echo 'Usage as root: shrang-capacity SONGS COVERS (1..4 each)' >&2; exit 2; }
+systemctl is-active --quiet shrang-worker
+systemctl is-active --quiet shrang-cover-worker
+resize() {
+    for i in 2 3 4; do
+        if (( i <= $2 )); then
+            systemctl enable --now "shrang-$1@$i.service"
+        else
+            systemctl disable --now --no-block "shrang-$1@$i.service"
+        fi
+    done
+}
+resize song "$1"
+resize cover "$2"

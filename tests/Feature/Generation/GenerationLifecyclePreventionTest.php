@@ -96,6 +96,19 @@ class GenerationLifecyclePreventionTest extends TestCase
         $this->useIsolatedMediaDisks();
     }
 
+    public function test_reclaimed_song_cannot_start_twice_or_return_a_hold_twice(): void
+    {
+        [$id] = $this->fixture(GenerateSongJob::class, 'processing', true);
+        self::assertNotNull(\App\Services\AccountWriteGuard::startGeneration($id));
+        self::assertNull(\App\Services\AccountWriteGuard::startGeneration($id));
+        self::assertSame(1, DB::table('generation_jobs')->where('id',$id)->value('attempts'));
+        $worker = new GenerateSongJob($id, []);
+        $worker->failed(new RuntimeException('interrupted'));
+        $worker->failed(new RuntimeException('duplicate notification'));
+        self::assertSame(1, DB::table('credit_reservations')->where('status','released')->count());
+        self::assertNull(\App\Services\AccountWriteGuard::startGeneration($id));
+    }
+
     public function test_terminal_failure_is_idempotent_releases_once_and_only_fails_processing_clips(): void
     {
         [$song, $songClip] = $this->fixture(GenerateSongJob::class, 'processing', true);

@@ -171,8 +171,7 @@ class ReelController extends Controller
                     ? now()->addMinute()->timestamp : null,
                 'video_path' => $videoPath, 'template' => $template, 'audio_asset_id' => $audioAsset->id,
             ])->onConnection($template === ReelScenes::WIDE ? 'wide' : null)
-                ->onQueue($template === ReelScenes::WIDE ? 'wide-reels'
-                    : ($quote || isset(ReelTemplates::PICTURE[$template]) ? 'cover-generation' : 'default'));
+                ->onQueue($template === ReelScenes::WIDE ? 'wide-reels' : 'reels');
         } catch (\Throwable) {
             app(GenerationTerminalService::class)->fail($genJob->id, 'queue_dispatch_failed');
 

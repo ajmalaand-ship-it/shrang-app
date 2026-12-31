@@ -372,7 +372,7 @@ final class ReelWatermarkTest extends TestCase
         $this->submit($member, $clip, ['template' => 'moving_camera']);
         Bus::assertDispatchedTimes(GenerateReelJob::class, 2);
         foreach (Bus::dispatched(GenerateReelJob::class) as $job) {
-            self::assertSame('cover-generation', $job->queue);
+            self::assertSame('reels', $job->queue);
         }
         foreach (array_keys(config('interface.locales')) as $locale) {
             foreach (array_keys(ReelTemplates::PICTURE) as $key) {
