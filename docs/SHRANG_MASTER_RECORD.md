@@ -1,4 +1,8 @@
 # SHRANG MASTER RECORD
+## December 31, 2026 · Accepted Studio request wording
+
+Owner requires explicit approval to change an accepted function’s exact request text. Restore the earlier One instrument only, Add and Remove wording and validated display names. Keep the successful Swap wording and unchanged Music only and Singing only requests. Preserve the song-specific list. Two isolation refusals recorded HTTP 400 without the original provider explanation. Wording changed, causation unproven. Keep edit reply evidence private in Admin Jobs and never advise changing words for an instrument refusal.
+
 ## December 31, 2026 · Owner listening acceptance and Studio controls
 
 The owner listened and accepted the existing functions. Keep music requests, protected recipes, credits, prices and worker capacity unchanged. Admin Change a part and Download a part share the song player, start/end marks, movable handles and one-second adjustments. Joined versions explain the earlier recording once. Song progress distinguishes the existing queue, word preparation, music generation, saving and completion. Background music and changes without word preparation skip that step. The two December 30 Studio ZIP reviews were removed. The private listening page keeps its original seven-day expiry.

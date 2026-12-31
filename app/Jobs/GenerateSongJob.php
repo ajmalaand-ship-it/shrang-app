@@ -117,7 +117,12 @@ class GenerateSongJob implements ShouldQueue
                 }
                 $this->saveAudio($job,$bytes,$poem,$result,$mediaStorage,$billing,$audioValidation,$creditService,null,['lyrics'=>$words]);
             } catch (\Throwable $error) {
-                $this->failed($error);
+                $failure=$job->request_metadata['studio_failure']??null;
+                if ($failure) {
+                    app(GenerationTerminalService::class)->failOrDefer($job->id,$failure['error_code'],null,null,$failure);
+                } else {
+                    $this->failed($error);
+                }
             }
             return;
         }

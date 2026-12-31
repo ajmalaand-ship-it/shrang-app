@@ -258,8 +258,9 @@ final class StudioPreview
                 }
                 $invalid();
             };
-            $detail=$resolve($detail,$action==='add'?$tools['available_instruments']:$tools['instruments']);
-            if ($action==='swap') $detail.=' → '.$resolve($fields['other']??'',$tools['available_instruments']);
+            // Validate against the arrangement, retaining the accepted display spelling.
+            $name=$resolve($detail,$action==='add'?$tools['available_instruments']:$tools['instruments']);
+            if ($action==='swap') $detail=$name.' → '.$resolve($fields['other']??'',$tools['available_instruments']);
         }
         if ($mode==='custom' && ($detail==='' || mb_strlen($detail)>500)) $invalid();
         if ((int)$fields['quoted_cost']!==$price) throw ValidationException::withMessages(['credits'=>__('ui.pricing_live.changed')]);
@@ -273,10 +274,7 @@ final class StudioPreview
         $action=$input['song_change'];
         $extra=$input['target']-$seconds;
         $instrument=$input['detail']??'';
-        if ($action==='isolate') return "Isolate only the {$instrument}.";
-        if ($action==='remove') return "Remove the {$instrument} across the entire song while keeping the singing and all other instruments unchanged.";
         if ($action==='swap') return 'Swap the '.str_replace(' → ',' for ',$instrument).'.';
-        if ($action==='add') return "Add {$instrument} across the entire song while keeping the singing and all other instruments unchanged.";
         if (in_array($action,self::STEMS,true)) return $task.' Preserve duration and timing exactly.';
         if ($action==='prepend') return "Prepend a {$extra}-second instrumental opening before 0:00. Keep the entire original recording intact after it.";
         if ($extra>0) return "Extend the end by {$extra} seconds to {$input['target']} seconds total. Preserve all original audio. ".$task;

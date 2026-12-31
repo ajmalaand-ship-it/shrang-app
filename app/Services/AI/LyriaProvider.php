@@ -185,6 +185,7 @@ class LyriaProvider implements AIProviderInterface
         $ok = $result['status'] === 'done';
         app(AIUsageTracker::class)->track([
             'generation_job_id' => $editJob,
+            ...(!$ok && $editJob ? ['error_code'=>$result['error_category']??'provider_unavailable'] : []),
             'user_id' => $user, 'provider' => 'lyria', 'model' => $model, 'capability' => 'song',
             'provider_exposure_key' => $key, 'status' => $ok ? 'success' : 'error',
             'latency_ms' => (int) ((hrtime(true) - $before) / 1e6), 'duration_seconds' => $seconds,
@@ -197,7 +198,43 @@ class LyriaProvider implements AIProviderInterface
     private function singingInteraction(string $model, string $prompt, int $seconds, ?string $previous = null, ?string $reference = null): array
     {
         $response=$this->sendInteraction(Http::withOptions([]),$model,$prompt,$previous,$reference);
-        return $this->parseSinging($response,$model,$seconds,$previous,$reference);
+        $result=$this->parseSinging($response,$model,$seconds,$previous,$reference);
+        if ($previous !== null) {
+            $body=$response->json();
+            $reply=['http'=>$response->status()];
+            // Preserve provider evidence separately from public failure labels. No media, IDs or headers.
+            foreach (['error.code','error.status','error.reason','error.message','status','reason','message',
+                'promptFeedback.blockReason','promptFeedback.blockReasonMessage','block_reason','finish_reason',
+                'candidates.0.finishReason','candidates.0.finishMessage'] as $path) {
+                $value=data_get($body,$path);
+                if (is_scalar($value) && $value!=='') $reply[$path]=$value;
+            }
+            foreach (['error.details.*.reason','error.details.*.message','error.details.*.violations.*.description',
+                'steps.*.finish_reason','steps.*.error.message','steps.*.content.*.text'] as $path) {
+                $values=array_values(array_filter((array)data_get($body,$path),'is_string'));
+                if ($values) $reply[$path]=$values;
+            }
+            if (!is_array($body) && str_starts_with((string)$response->header('Content-Type'),'text/plain')) {
+                $reply['message']=$response->body();
+            }
+            array_walk_recursive($reply,function (&$value) {
+                if (is_string($value)) {
+                    if ($this->apiKey!=='') $value=str_replace($this->apiKey,'[redacted]',$value);
+                    $value=mb_substr($value,0,32768);
+                }
+            });
+            if ($result['status']!=='done') {
+                foreach (['promptFeedback.blockReason','block_reason','error.reason','error.details.0.reason','error.status','error.code'] as $path) {
+                    if ($reason=\App\Services\JobFailureDetails::reason(data_get($body,$path))) {
+                        $result['provider_block_reason']=$reason;
+                        break;
+                    }
+                }
+            }
+            $result['studio_reply']=$reply;
+            $result['http_status']=$response->status();
+        }
+        return $result;
     }
 
     private function sendInteraction($request,string $model,string $prompt,?string $previous,?string $reference)

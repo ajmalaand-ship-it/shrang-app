@@ -45,7 +45,7 @@ final class SongEditTest extends TestCase
                 if (isset($r["previous_interaction_id"]) && $this->refusals > 0) {
                     --$this->refusals;
                     ++$this->calls;
-                    return Http::response(["error"=>["code"=>"prohibited_content"]],400);
+                    return Http::response(["error"=>["code"=>"prohibited_content","message"=>"Private diagnostic"]],400);
                 }
                 if ($this->blocked || (isset($r['previous_interaction_id']) && ++$this->calls === $this->failAt)) {
                     return Http::response(['error'=>['code'=>'content_blocked']],400);
@@ -83,6 +83,37 @@ final class SongEditTest extends TestCase
         $song->update(['request_metadata'=>[...$song->request_metadata,'lyria_edit'=>encrypt(['id'=>'base','plan'=>$plan."\n## Instruments: piano"])]]);
         $clip->update(['ai_metadata'=>[...$clip->ai_metadata,'kept_words'=>"blue morning sky\nred evening light"]]);
         return [$clip,$asset,['studio_preview'=>1,'audio'=>$asset->id,'submission_token'=>(string)Str::uuid(),'quoted_cost'=>6]];
+    }
+
+    public function test_owner_accepted_studio_request_text_is_locked(): void
+    {
+        $cases=json_decode(file_get_contents(base_path('tests/Fixtures/accepted-studio-requests.json')),true,flags:JSON_THROW_ON_ERROR);
+        self::assertCount(18,$cases);
+        foreach ($cases as [$input,$expected]) {
+            $task=\App\Services\SongChanges::task($input['song_change'],$input['detail']);
+            self::assertSame($expected,\App\Services\StudioPreview::instruction($input,$task,180));
+        }
+    }
+
+    public function test_instrument_refusal_keeps_private_diagnostics_and_original(): void
+    {
+        [$clip,$asset,$fields]=$this->previewClip();
+        $this->refusals=1;
+        $r=$this->post(route('studio.audio.regenerate',$clip),['song_change'=>'isolate','detail'=>'Piano']+$fields)->assertSessionHasNoErrors();
+        $job=GenerationJob::findOrFail(basename($r->headers->get('Location')));
+        app()->call([Queue::pushed(GenerateSongJob::class)->last(),'handle']);
+        $m=$job->refresh()->request_metadata;
+        Http::assertSent(fn($r)=>($r['previous_interaction_id']??null)==='base'
+            && $r['input']==='Isolate only the existing "Piano" instrument. Remove all other sounds including vocals. Keep silence wherever this instrument is absent. Preserve duration and timing exactly.');
+        $this->get(route('admin.jobs.index',['search'=>$job->id]))->assertOk()->assertSee('Private diagnostic');
+        self::assertSame(400,$m['studio_http']);
+        self::assertSame('refused',$m['studio_problem']);
+        self::assertSame('Private diagnostic',decrypt($m['studio_reply'])['error.message']);
+        self::assertSame('PROHIBITED_CONTENT',$m['failure']['block_reason']);
+        self::assertNotSame('queue_failed',$m['failure']['error_code']);
+        self::assertSame($asset->id,SongTakes::primary($clip->refresh())->id);
+        $this->getJson(route('studio.job.status',$job))->assertOk()->assertSee(__('preview.isolate'))
+            ->assertDontSee('Private diagnostic')->assertDontSee('Change one word');
     }
 
     public function test_preview_instruments_require_song_evidence(): void

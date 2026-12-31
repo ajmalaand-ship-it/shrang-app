@@ -46,7 +46,7 @@ final class JobFailureDetails
         $failure = $job->request_metadata['failure'] ?? [];
         $response = $job->provider_response ?? [];
         $raw = self::safeFields($failure['provider_fields'] ?? []);
-        $status = filter_var($failure['provider_http_status'] ?? $response['http_status'] ?? $raw['response_http_status'] ?? null, FILTER_VALIDATE_INT);
+        $status = filter_var($failure['provider_http_status'] ?? $response['http_status'] ?? $raw['response_http_status'] ?? $job->request_metadata['studio_http'] ?? null, FILTER_VALIDATE_INT);
 
         return array_filter([
             'http_status' => $status >= 100 && $status <= 599 ? $status : null,

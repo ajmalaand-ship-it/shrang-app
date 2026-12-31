@@ -137,6 +137,9 @@ final class GenerationProgressService
             }
         }
         $released=$failure && $this->released($job);
+        if ($released && $preview && $action!=='fix' && ($job->request_metadata['studio_problem']??null)==='refused') {
+            $failureMessage.=' '.__($failure['billing_key']);
+        }
         $studioTask=$task ? __('preview.working_'.$task) : null;
         $balance=$failure && auth()->id()===$job->user_id
             ? InterfaceFormat::number(app(CreditService::class)->spendableBalance($job->user->fresh())) : null;

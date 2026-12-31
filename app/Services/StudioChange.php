@@ -46,6 +46,24 @@ final class StudioChange
     {
         $metadata = $job->request_metadata;
         if ($problem=$metadata['studio_problem']??null) {
+            $action=$metadata['studio_change']['action']??'';
+            if ($action!=='fix' && in_array($problem,['refused','failed'],true)) {
+                $label=match ($action) {
+                    'passage','beginning','break','chorus','ending'=>__('changes.part'),
+                    'style'=>__('changes.music'),
+                    'isolate','prepend','extend_ending'=>__('preview.'.$action),
+                    default=>in_array($action,['add','remove','swap','instrumental','vocals','lines','omitted'],true) ? __('changes.'.$action) : '',
+                };
+                $code=$metadata['failure']['error_code']??null;
+                $reason=match(true) {
+                    $code==='known_work'=>__('preview.music_match'),
+                    $code==='rate_limited'=>__('ui.errors.error_provider_rate_limited'),
+                    in_array('SAFETY',JobFailureDetails::fields($job),true)=>__('preview.safety_block'),
+                    $problem==='refused'=>__('preview.declined'),
+                    default=>__('studio_change.failed'),
+                };
+                return $label==='' ? $reason : $label.' · '.$reason;
+            }
             if ($problem==='length') return __('preview.length_error');
             return __(in_array($problem,['refused','failed','incompatible'],true) ? 'studio_change.'.$problem : 'preview.'.$problem);
         }

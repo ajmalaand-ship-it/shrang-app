@@ -108,6 +108,27 @@ final class SongChanges
         return ['song_change'=>$action,'audio'=>$audio->id,'detail'=>$detail,'quoted_cost'=>$options['price']];
     }
 
+    public static function task(string $action, string $detail): string
+    {
+        return match ($action) {
+            'lines','omitted'=>"Continue with the same singer. Sing exactly these additional lines once:\n".$detail,
+            'prepend'=>'Prepend an instrumental intro.',
+            'extend_ending'=>'Append a new instrumental outro with a natural resolution.',
+            'passage'=>'Change only the selected passage.',
+            'beginning'=>'Replace only the intro with a new musical opening.',
+            'chorus'=>'Change only the chorus arrangement and melody.',
+            'break'=>'Change only the instrumental break.',
+            'ending'=>'Replace only the ending with a new musical resolution.',
+            'add'=>'Add just this instrument: '.$detail,
+            'remove'=>'Remove just this instrument: '.$detail,
+            'swap'=>'Swap one instrument as follows: '.$detail,
+            'style'=>'Restyle this recording in this style: '.$detail,
+            'isolate'=>'Isolate only the existing '.json_encode($detail,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE).' instrument. Remove all other sounds including vocals. Keep silence wherever this instrument is absent.',
+            'instrumental'=>'Isolate the instrumental backing. Remove all lead and backing vocals, humming and speech. Do not recreate the performance.',
+            'vocals'=>'Isolate only the original vocals, a cappella. Remove all instruments. Keep silent gaps in place.',
+        };
+    }
+
     public static function perform(GenerationJob $job, array $input): array
     {
         $source = Clip::where('user_id',$job->user_id)->findOrFail($job->request_metadata['version_source']);
@@ -132,23 +153,7 @@ final class SongChanges
                 $job->user_id,180,admin: $source->language === 'ps' && $job->user?->isAdmin(),
                 completeReading: $preview && $source->language==='ps');
         }
-        $task = match ($action) {
-            'lines','omitted'=>"Continue with the same singer. Sing exactly these additional lines once:\n".$detail,
-            'prepend'=>'Prepend an instrumental intro.',
-            'extend_ending'=>'Append a new instrumental outro with a natural resolution.',
-            'passage'=>'Change only the selected passage.',
-            'beginning'=>'Replace only the intro with a new musical opening.',
-            'chorus'=>'Change only the chorus arrangement and melody.',
-            'break'=>'Change only the instrumental break.',
-            'ending'=>'Replace only the ending with a new musical resolution.',
-            'add'=>'Add just this instrument: '.$detail,
-            'remove'=>'Remove just this instrument: '.$detail,
-            'swap'=>'Swap one instrument as follows: '.$detail,
-            'style'=>'Restyle this recording in this style: '.$detail,
-            'isolate'=>'Isolate only the existing '.json_encode($detail,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE).' instrument. Remove all other sounds including vocals. Keep silence wherever this instrument is absent.',
-            'instrumental'=>'Isolate the instrumental backing. Remove all lead and backing vocals, humming and speech. Do not recreate the performance.',
-            'vocals'=>'Isolate only the original vocals, a cappella. Remove all instruments. Keep silent gaps in place.',
-        };
+        $task = self::task($action,$detail);
         $instruction = $extended
             ? 'Extend the song past its current end. Do not restart or repeat earlier sections. Preserve all existing audio. Return the full song, at most 300 seconds total. '
             : 'Return the full song. Preserve the exact duration, timing and all unaffected sounds and words. ';
@@ -170,7 +175,12 @@ final class SongChanges
                 default=>'unknown',
             };
             if (($result['error_category']??'')==='no_audio' || (!$problem && empty($result['audio_data']))) $problem='empty';
-            $job->update(['request_metadata'=>[...$job->request_metadata,'studio_received'=>now()->toIso8601String(),'studio_problem'=>$problem,'studio_http'=>$result['http_status']??null]]);
+            $job->update(['request_metadata'=>[...$job->request_metadata,
+                'studio_received'=>now()->toIso8601String(),'studio_problem'=>$problem,'studio_http'=>$result['http_status']??null,
+                'studio_reply'=>encrypt($result['studio_reply']??[]),
+                ...($problem ? ['studio_failure'=>GenerationFailureDiagnostics::fromResult(
+                    $result,$result['error_category']??'provider_unavailable',(int)$job->attempts,song:true)] : []),
+            ]]);
             if ($problem) throw new \RuntimeException('Cannot verify result');
         }
         if (($result['status'] ?? '') !== 'done' || empty($result['audio_data'])) throw new \RuntimeException('Edit failed');

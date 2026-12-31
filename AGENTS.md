@@ -1,4 +1,8 @@
 # AGENTS.md — Shrang Laravel Development Rules
+## December 31, 2026 · Accepted Studio requests
+
+Never change the request text of an owner-accepted Studio function without the owner’s explicit approval. This includes instrument spelling and language, punctuation, timing and preservation instructions. Do not refresh the exact request tests to accommodate unapproved changes.
+
 ## December 30, 2026 · Protected Studio styles
 
 Ajmal requires explicit approval before changing Qawwali, Sitar and Mangay, New music or Classical Ghazal. Preserve their music text, instruments, recordings and selection, structures, generation methods and singing instructions for every supported length. Owner dictionary corrections must still reach each style. Studio preview work grants no permission to change these recipes. Keep the existing public experience unchanged.

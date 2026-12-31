@@ -170,6 +170,12 @@
                     </tr>
                     <tr id="details-{{ $job->id }}" hidden>
                         <td colspan="10"><div class="job-detail-body">
+                            @if(isset($job->request_metadata['studio_reply']) && auth()->id() === $job->user_id && auth()->user()->isAdmin())
+                                <details style="white-space:normal;max-width:min(75vw,54rem)" data-ph-sensitive>
+                                    <summary class="sh-btn sh-btn--ghost">{{ __('studio_change.trace') }} · {{ $job->request_metadata['studio_change']['action'] ?? '' }}</summary>
+                                    <pre dir="ltr" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:60vh;overflow:auto">{{ json_encode(decrypt($job->request_metadata['studio_reply']), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
+                                </details>
+                            @endif
                             @if(isset($job->request_metadata['line_trace']) && auth()->id() === $job->user_id && auth()->user()->isAdmin())
                                 <details style="white-space:normal;max-width:min(75vw,54rem)">
                                     <summary class="sh-btn sh-btn--ghost">{{ __('changes.fix') }} · {{ __('studio_change.trace') }}</summary>
@@ -211,7 +217,7 @@
                                     <summary>Provider attempt notes ({{ $notes->count() }})</summary>
                                     <ul>
                                         @foreach($notes as $note)
-                                            <li>{{ $note->created_at?->format('H:i:s') }} UTC · {{ $note->model ?? $note->provider }} · {{ $note->finish_reason }} · {{ \App\Services\FailurePresentationService::safeFailureCode($note->error_code ?? $note->status) }}</li>
+                                            <li>{{ $note->created_at?->format('H:i:s') }} UTC · {{ $note->model ?? $note->provider }} · {{ $note->finish_reason }} · {{ $job->request_metadata['studio_problem'] ?? \App\Services\FailurePresentationService::safeFailureCode($note->error_code ?? $note->status) }}</li>
                                         @endforeach
                                     </ul>
                                 </details>
