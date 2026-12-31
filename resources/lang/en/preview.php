@@ -2,6 +2,16 @@
 
 return [
     'invalid_earlier' => 'The plan says rubab was replaced. This trial cannot verify the change.',
+    'start_here' => 'Start here',
+    'end_here' => 'End here',
+    'unavailable_version' => 'Not for this version',
+    'waiting' => 'Waiting for a free place',
+    'preparing' => 'Preparing your words',
+    'making' => 'Making your music',
+    'saving' => 'Saving',
+    'ready' => 'Ready',
+    'seconds' => ':n seconds',
+    'second' => '1 second',
     'no_words' => 'This recording has no saved lyrics.',
     'previous_audio' => 'Use the earlier recording for these changes.',
     'unknown_instrument' => 'We couldn’t identify an instrument in this recording.',

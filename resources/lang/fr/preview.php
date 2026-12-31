@@ -2,6 +2,16 @@
 
 return [
     'invalid_earlier' => 'Le plan indique que le rubab a été remplacé. Cet essai ne confirme pas le changement.',
+    'start_here' => 'Début ici',
+    'end_here' => 'Fin ici',
+    'unavailable_version' => 'Indisponible pour cette version',
+    'waiting' => 'En attente d’une place',
+    'preparing' => 'Préparation de vos paroles',
+    'making' => 'Création de votre musique',
+    'saving' => 'Enregistrement',
+    'ready' => 'Prêt',
+    'seconds' => ':n secondes',
+    'second' => '1 seconde',
     'no_words' => 'Aucune parole enregistrée pour cette version.',
     'previous_audio' => 'Utilisez la version précédente pour ces modifications.',
     'unknown_instrument' => 'Aucun instrument reconnu dans cet enregistrement.',

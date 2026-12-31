@@ -2,6 +2,16 @@
 
 return [
     'invalid_earlier' => '曲の構成案ではルバーブは別の楽器に置き換えられています。このテストでは変更を確認できません。',
+    'start_here' => 'ここから',
+    'end_here' => 'ここまで',
+    'unavailable_version' => 'このバージョンでは利用できません',
+    'waiting' => '空き待ち',
+    'preparing' => '歌詞を準備中',
+    'making' => '音楽を作成中',
+    'saving' => '保存中',
+    'ready' => '完了',
+    'seconds' => ':n秒',
+    'second' => '1秒',
     'no_words' => 'この録音には歌詞が保存されていません。',
     'previous_audio' => 'これらの変更には以前の録音を使用してください。',
     'unknown_instrument' => 'この録音では楽器を特定できませんでした。',

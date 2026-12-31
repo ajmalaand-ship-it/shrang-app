@@ -2,6 +2,16 @@
 
 return [
     'invalid_earlier' => 'O plano indica que o rubab foi substituído. Este teste não confirma a mudança.',
+    'start_here' => 'Começar aqui',
+    'end_here' => 'Terminar aqui',
+    'unavailable_version' => 'Indisponível nesta versão',
+    'waiting' => 'Aguardando uma vaga',
+    'preparing' => 'Preparando suas palavras',
+    'making' => 'Criando sua música',
+    'saving' => 'Salvando',
+    'ready' => 'Pronto',
+    'seconds' => ':n segundos',
+    'second' => '1 segundo',
     'no_words' => 'Esta gravação não tem letra salva.',
     'previous_audio' => 'Use a gravação anterior para estas alterações.',
     'unknown_instrument' => 'Não identificamos nenhum instrumento nesta gravação.',

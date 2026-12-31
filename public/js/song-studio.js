@@ -63,13 +63,24 @@
                 hideTimer = setTimeout(() => frame.classList.add('reel-controls-hidden'), 2000);
             }
         };
+        const picker = controls.closest('.part-picker');
+        const digits = text => text.replace(/[0-9]/g,d=>picker.dataset.digits[d]);
+        const clock = value => {
+            if (!picker) return format(value);
+            const t = Math.floor(value || 0);
+            if (t===1) return picker.dataset.second;
+            return digits(t<60 ? picker.dataset.secondsLabel.replace(':n',t) : format(t));
+        };
+        if (picker) controls.querySelectorAll('[data-skip]').forEach(button=>{
+            for (const node of button.childNodes) if (node.nodeType===Node.TEXT_NODE) node.textContent=digits(node.textContent);
+        });
         const renderTime = () => {
             const duration = Number.isFinite(item.duration) ? item.duration : 0;
             seek.disabled = duration === 0;
             seek.max = duration;
             seek.value = item.currentTime;
-            current.textContent = format(item.currentTime);
-            total.textContent = format(duration || Number(item.dataset.duration));
+            current.textContent = clock(item.currentTime);
+            total.textContent = clock(duration || Number(item.dataset.duration));
         };
         const renderPlay = () => {
             play.setAttribute('aria-label', item.paused ? play.dataset.playLabel : play.dataset.pauseLabel);

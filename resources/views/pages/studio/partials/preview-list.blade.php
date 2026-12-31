@@ -19,7 +19,7 @@
         <div class="song-improvements">
             @if($heading==='change' && ($tools['reason']??null)==='incompatible')
                 @php $previous=\App\Services\StudioPreview::earlierNative($clip); @endphp
-                @if($previous)
+                @if(!$previous)<p>{{ __('changes.incompatible') }}</p>@else
                     <form method="post" action="{{ route('studio.earlier',[$clip,$previous]) }}">
                         @csrf
                         <p>{{ __('preview.previous_audio') }}</p>
@@ -48,6 +48,7 @@
                             $item==='reel'=>__('ui.create_v2.option_unavailable'),
                             $item==='another' && !filled($clip->lyrics_input)=>__('preview.no_words'),
                             in_array($item,['another','download'],true)=>__('ui.create_v2.option_unavailable'),
+                            ($tools['reason']??null)==='incompatible'=>__('preview.unavailable_version'),
                             isset($tools['reason'])=>__('changes.'.$tools['reason']),
                             $item==='longer' && $tools['full']=>__('changes.full'),
                             $item==='isolate' && empty($tools['instruments'])=>__('preview.unknown_instrument'),

@@ -156,7 +156,9 @@ final class SongEditTest extends TestCase
     public function test_manual_passage_without_a_section_uses_the_marked_audio(): void
     {
         [$clip,$asset,$fields]=$this->previewClip();
-        $this->get(route('studio.show',$clip))->assertOk()->assertSee('data-mark-part',false)->assertSee('data-from=',false);
+        $this->get(route('studio.show',$clip))->assertOk()->assertSee('data-mark-part',false)->assertSee('data-from=',false)
+            ->assertSee('data-handle="start"',false)->assertSee('data-handle="end"',false)
+            ->assertSee(__('preview.start_here'))->assertSee(__('preview.end_here'))->assertDontSee('data-clock=',false);
         $url=route('studio.audio.regenerate',$clip);
         $input=['song_change'=>'passage','direction'=>'soft']+$fields;
         $this->post($url,$input+['part_start'=>3,'part_end'=>2])->assertSessionHasErrors('part_end');
@@ -189,7 +191,7 @@ final class SongEditTest extends TestCase
         $new=SongTakes::primary($clip);
         self::assertTrue($new->metadata['local_mix']);
         self::assertEqualsWithDelta(.18,decrypt($new->metadata['take'])['timeline'][0]['start'],.01);
-        $this->get($studio)->assertSee(__('changes.incompatible'))->assertSee('data-unavailable="instruments"',false)->assertSee('data-native-restore',false)->assertDontSee('change-instruments');
+        $this->get($studio)->assertSee(__('preview.previous_audio'))->assertSee(__('preview.unavailable_version'))->assertDontSee(__('changes.incompatible'))->assertSee('data-unavailable="instruments"',false)->assertSee('data-native-restore',false)->assertDontSee('change-instruments');
         $this->post(route('studio.earlier',[$clip,$asset]))->assertRedirect();
         self::assertTrue($asset->is(SongTakes::primary($clip)));
         self::assertSame($before,$this->owner->refresh()->credit_balance);
@@ -1322,7 +1324,7 @@ final class SongEditTest extends TestCase
         }
         self::assertSame(3,$this->calls);
         self::assertFileExists($media->path($original));
-        $this->get(route('studio.show',$clip))->assertSee(__('changes.incompatible'))->assertDontSee('change-instruments');
+        $this->get(route('studio.show',$clip))->assertSee(__('preview.previous_audio'))->assertSee(__('preview.unavailable_version'))->assertDontSee(__('changes.incompatible'))->assertSee('data-native-restore',false)->assertDontSee('change-instruments');
         // A separate failed request cannot discard a usable edit or change the written poem.
         $this->refusals=1;
         $this->editResponse['steps'][0]['content'][0]['text']='[0:04.5] blue THREE';

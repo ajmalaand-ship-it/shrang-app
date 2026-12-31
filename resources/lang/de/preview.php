@@ -2,6 +2,16 @@
 
 return [
     'invalid_earlier' => 'Laut Plan wurde die Rubab ersetzt. Dieser Test kann die Änderung nicht bestätigen.',
+    'start_here' => 'Hier starten',
+    'end_here' => 'Hier enden',
+    'unavailable_version' => 'Für diese Version nicht verfügbar',
+    'waiting' => 'Warten auf einen freien Platz',
+    'preparing' => 'Dein Text wird vorbereitet',
+    'making' => 'Deine Musik entsteht',
+    'saving' => 'Wird gespeichert',
+    'ready' => 'Bereit',
+    'seconds' => ':n Sekunden',
+    'second' => '1 Sekunde',
     'no_words' => 'Für diese Aufnahme ist kein Liedtext gespeichert.',
     'previous_audio' => 'Nutze für diese Änderungen die vorherige Aufnahme.',
     'unknown_instrument' => 'Wir haben in dieser Aufnahme kein Instrument erkannt.',

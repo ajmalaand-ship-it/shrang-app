@@ -2,6 +2,16 @@
 
 return [
     'invalid_earlier' => '계획에 따르면 루바브는 다른 악기로 바뀌었습니다. 이 테스트로는 변경을 확인할 수 없습니다.',
+    'start_here' => '여기서 시작',
+    'end_here' => '여기서 끝내기',
+    'unavailable_version' => '이 버전에서는 사용할 수 없어요',
+    'waiting' => '빈자리를 기다리는 중',
+    'preparing' => '가사 준비 중',
+    'making' => '음악 만드는 중',
+    'saving' => '저장 중',
+    'ready' => '완료',
+    'seconds' => ':n초',
+    'second' => '1초',
     'no_words' => '이 녹음에 저장된 가사가 없습니다.',
     'previous_audio' => '이 변경에는 이전 녹음을 사용하세요.',
     'unknown_instrument' => '이 녹음에서 악기를 확인할 수 없습니다.',

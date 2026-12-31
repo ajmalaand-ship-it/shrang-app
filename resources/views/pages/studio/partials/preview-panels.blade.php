@@ -14,7 +14,7 @@
                 @php $manual=in_array('passage',$entries,true); @endphp
                 @if($manual)
                     @include('pages.studio.partials.excerpt',['player'=>'studioAudio','excerptTools'=>$tools,'markPart'=>true])
-                @elseif(isset($tools['reason']))
+                @elseif(isset($tools['reason']) && $tools['reason']!=='incompatible')
                     <p>{{ __('changes.'.$tools['reason']) }}</p>
                 @endif
                 @php

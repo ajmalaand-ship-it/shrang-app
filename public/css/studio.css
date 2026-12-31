@@ -2328,3 +2328,30 @@ html:lang(ko) .song-studio { --st-font: Inter, "Noto Sans KR", sans-serif; }
 .song-studio-reel[data-wide-reel] video { object-fit:contain }
 [data-compact] .ws-paid [data-reel-template="youtube_video"] .studio-reel-tile { aspect-ratio:16/9 }
 [data-reel-template="youtube_video"] .studio-reel-tile video { object-fit:contain }
+
+/* Passage selection uses the same audio and transport as the song. */
+form[data-excerpt] { display:grid; gap:.65rem; min-width:0; grid-template-columns:minmax(0,1fr); }
+.part-picker { --mark:var(--sh-accent,#f47b31); display:grid; gap:.65rem; min-width:0; padding:.4rem; }
+.part-picker .song-studio-controls { padding:0; }
+.part-picker .song-studio-transport { gap:.25rem; }
+.part-picker .song-studio-transport .sh-btn { padding-inline:.5rem; }
+.part-track { position:relative; height:76px; margin-inline:12px; direction:ltr; }
+.part-line { position:absolute; inset:35px 8px auto; height:6px; border-radius:4px; background:linear-gradient(to right,#856f5c var(--start),var(--mark) var(--start) var(--end),#856f5c var(--end)); }
+.part-track input[data-seek] { position:absolute; top:22px; left:0; appearance:none; background:transparent; height:32px; }
+.part-track input[data-seek]::-webkit-slider-runnable-track { background:none; }
+.part-track input[data-seek]::-moz-range-track { background:none; }
+.part-track input[data-seek]::-webkit-slider-thumb { appearance:none; width:16px; height:16px; border:2px solid #5d3421; border-radius:50%; background:white; }
+.part-track input[data-seek]::-moz-range-thumb { width:14px; height:14px; border:2px solid #5d3421; border-radius:50%; background:white; }
+.part-handle { position:absolute; z-index:1; width:44px; height:34px; background:none; border:none; padding:0; touch-action:none; cursor:ew-resize; transform:translateX(-50%); }
+.part-handle[data-handle=start] { top:-35px; left:var(--start); }
+.part-handle[data-handle=end] { bottom:-35px; left:var(--end); transform:translateX(-50%) rotate(180deg); }
+.part-handle::before { content:""; position:absolute; top:4px; left:10px; width:24px; height:26px; border-radius:7px 7px 12px 12px; background:linear-gradient(to right,transparent 36%,#572500 36% 43%,transparent 43% 57%,#572500 57% 64%,transparent 64%) center/100% 50% no-repeat,var(--mark); }
+.part-handle::after { content:""; position:absolute; top:27px; left:20px; width:4px; height:12px; background:var(--mark); }
+.part-edges { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; }
+.part-edges>div { display:grid; gap:.4rem; text-align:center; grid-template-rows:1fr auto auto; }
+.part-edges [dir=ltr],.part-presets { display:flex; flex-wrap:wrap; gap:.3rem; }
+.part-edges .sh-btn,.part-picker .part-presets .sh-btn { padding:.4rem .2rem; min-width:44px; min-height:44px; font-size:.92rem; flex:1; white-space:normal; }
+.part-edges output { color:var(--mark); font-weight:700; font-variant-numeric:tabular-nums; }
+.part-picker [data-preview-excerpt] { border-color:var(--mark); }
+.part-picker [data-preview-excerpt][aria-pressed=true] { background:var(--mark); color:#20150e; }
+html[lang=ps] .part-picker,html[lang=ps] .part-picker button { font-family:Vazirmatn,sans-serif; }

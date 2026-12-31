@@ -1,5 +1,15 @@
 <div class="song-studio-controls" dir="ltr" data-media-controls="{{ $mediaId }}">
+    @if($selection??false)
+    <div class="part-track">
+        <div class="part-line">
+        @foreach(['start','end'] as $edge)
+            <button type="button" class="part-handle" data-handle="{{ $edge }}" role="slider"
+                    aria-label="{{ __('preview.'.$edge.'_here') }}" aria-valuemin="0" aria-valuemax="{{ $audioAsset->duration_seconds }}"></button>
+        @endforeach
+        </div>
+    @endif
     <input type="range" min="0" max="0" step="0.01" value="0" data-seek aria-label="{{ __('ui.player_text_labels.seek') }}" disabled>
+    @if($selection??false)</div>@endif
     <div class="song-studio-times"><span data-current-time>0:00</span><span data-total-time>0:00</span></div>
     <div class="song-studio-transport">
         <button type="button" class="sh-btn sh-btn--ghost" data-skip="-10" aria-label="{{ __('ui.song_studio.back_ten') }}">
