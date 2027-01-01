@@ -25,6 +25,7 @@ use App\Services\GenerationOutcome;
 use App\Services\Pashto\Automatic;
 use App\Services\Pashto\Clean;
 use App\Services\Pashto\Marks;
+use App\Services\Pashto\ManualMusic;
 use App\Services\Pashto\OpenMusic;
 use App\Services\Pashto\Qawwali;
 use App\Services\Pashto\SongPronunciation;
@@ -523,15 +524,29 @@ class GenerateSongJob implements ShouldQueue
                 $referenceSeconds = $freeFour ? 240 : ($qawwali ? Qawwali::seconds($sourceLyrics) : OpenMusic::seconds($sourceLyrics, $duration));
                 $job->update(['request_metadata'=>[...$job->request_metadata, 'open_music'=>['seconds'=>$referenceSeconds]]]);
             }
+            $manualMusic = $admin && $four && $selected === 'ps' && $language === 'ps' && !$skipPashto
+                && !$retry && !$oldFallback && !isset($job->request_metadata['automatic'])
+                && (isset(ManualMusic::TEXT[$styleKey]) || SongShape::isTappa($styleKey));
             // Automatic has already read the poem. Only the manual style builder needs to run here.
             // Keep the legacy keyword scan away from the poem while preserving the original lyrics.
             if (!$minimal && !$qawwali && $four && !$retry && !$skipPashto && $language === 'ps') {
                 $shape = $pashtoStyle ?? SongShape::pashtoStyle($styleKey,$sourceLyrics,min(180,$duration));
-                $providerParams['prompt'] = app(\App\Services\Pashto\Performance::class)->forJob(
-                    $job,$route['model'],$language,$shape,$prompt,isset($job->request_metadata["automatic"]) ? "" : $sourceLyrics,$styleKey,
-                    $this->params['voice'] ?? null,(string)($this->params['creative_direction'] ?? ''),
-                    (bool)($this->params['is_regeneration'] ?? false)
+                $sound = (string) ($this->params['creative_direction'] ?? '');
+                $voice = $this->params['voice'] ?? null;
+                $perform = fn () => app(\App\Services\Pashto\Performance::class)->forJob(
+                    $job, $route['model'], $language, $shape, $prompt,
+                    $manualMusic || isset($job->request_metadata['automatic']) ? '' : $sourceLyrics,
+                    $styleKey, $voice, $sound, (bool) ($this->params['is_regeneration'] ?? false)
                 );
+                if ($manualMusic) {
+                    // Keep the original poem available only to the reader, outside the legacy keyword scan.
+                    \Illuminate\Support\Facades\Context::scope($perform, hidden: ['manual_poem' => $sourceLyrics]);
+                    $providerParams['prompt'] = ManualMusic::request(
+                        $styleKey, $duration, $job->request_metadata['performance'], $sound, $providerParams['lyrics']
+                    );
+                } else {
+                    $providerParams['prompt'] = $perform();
+                }
             }
             $intro = $classical || $open ? null : $controls->intro($duration);
             $classicalWords = null;
@@ -554,6 +569,10 @@ class GenerateSongJob implements ShouldQueue
             if (!$minimal && $four && $language === 'ps' && !$retry && !$oldFallback) {
                 $unguided = $providerParams;
                 $providerParams = app(MusicGuide::class)->prepare($job,$styleKey,$referenceSeconds,$classical,$providerParams,$open);
+            }
+            if ($manualMusic && isset($providerParams['music_reference'])) {
+                // Keep the selected recording and the same directions on a reference retry.
+                $providerParams['prompt'] = $unguided['prompt'];
             }
             if ($open) {
                 $sections = [];

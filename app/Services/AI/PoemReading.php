@@ -21,6 +21,9 @@ final class PoemReading
     public function read(GenerationJob $job, string $poem, string $sound): array
     {
         if (isset($job->request_metadata["automatic_reading"])) return $job->request_metadata["automatic_reading"];
+        if ($poem === '') {
+            $poem = \Illuminate\Support\Facades\Context::getHidden('manual_poem', '');
+        }
         if (! config('ai.gemini.api_key')) {
             return [];
         }
