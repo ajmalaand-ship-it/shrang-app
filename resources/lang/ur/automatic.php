@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'tappa_style' => 'لوک ٹپے',
+    'modern_tappa_style' => 'جدید ٹپے',
     'free_music' => "آزاد موسیقی",
     'voice_only' => "صرف آواز",
     'free_music_help' => "گلوکار آپ کے کلام کے لیے موسیقی چنتا ہے۔",

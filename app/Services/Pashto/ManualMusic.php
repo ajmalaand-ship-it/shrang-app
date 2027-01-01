@@ -3,65 +3,137 @@
 namespace App\Services\Pashto;
 
 use App\Services\PromptService;
+use App\Services\Reels\LyricTiming;
 
 final class ManualMusic
 {
     public const TEXT = [
-        'rubab_tabla' => 'Traditional Pashto folk song with only rubab and tabla. The rubab opens alone, then the tabla joins in a warm Pashtun folk groove. The rubab answers the singer, with one rubab and tabla solo in the middle. The poem decides how slow or lively it is. Sing only the written lines. End soon after the last line.',
-        'modern_chaharpareh' => 'Soft modern Pashto song. Rubab with piano or harmonium, light strings and very soft tabla, warm and calm. Close, gentle singing with few ornaments. The feeling comes from the poem. Sing only the written lines. End soon after the last line.',
-        'attan_wedding' => 'Traditional Pashtun attan, the circle dance. Dhol plays the attan rhythm and harmonium plays the melody, with hand claps. It starts steady and proud, gets faster in clear stages, has one dhol solo, and ends with a strong final stop. Only dhol, harmonium and hand claps, no surnai and no other wind instruments. Sing only the written lines.',
-        'wedding_song' => 'Joyful Pashto wedding song. Daira, dhol, harmonium and rubab with hand claps, in a bouncing wedding dance rhythm. Happy, open singing, and the guests clap along. Sing only the written lines. End soon after the last line.',
-        'patriotic' => 'Proud Pashto song for the homeland. Dhol and rubab with harmonium, in a firm, steady beat. Open, strong singing from the heart. It begins calm and grows to a powerful last verse. Sing only the written lines. End soon after the last line.',
+        'rubab_tabla' => 'Traditional Pashto folk song, sung in Pashto, with only Afghan rubab and tabla. The rubab is a short-necked wooden lute with a deep, warm, ringing tone and bright plucked strokes. It opens alone with a short folk melody, then the tabla joins in a rolling Pashtun folk groove. Voice and instruments are equal partners: the rubab answers the singer between lines, and in the middle rubab and tabla play one lively solo together. One simple, memorable folk melody, sung openly and from the heart. The poem decides how slow or lively it is.',
+        'modern_chaharpareh' => 'Soft modern Pashto song, sung in Pashto. Rubab with piano or harmonium, light strings and very soft tabla, with plenty of space between them. It begins almost bare, with one instrument and the voice, and opens gently. Close, tender singing that follows the natural phrasing of the poem, with long, calm lines, few ornaments and every word clear. A quiet, touching melody, answered softly by the instruments between verses. The feeling comes from the poem.',
+        'attan_wedding' => 'Traditional Pashtun attan, the circle dance, sung in Pashto. Only dhol, harmonium and hand claps. The dhol, a big two-headed drum played with sticks, leads with the attan rhythm, and the harmonium carries the melody. The song starts slow and proud and gets faster in clear stages, with the dancers clapping on the beat. Strong, open singing in short, catchy phrases locked to the dhol. One dhol solo leads into the last and fastest part, and the song ends with one strong final stop.',
+        'wedding_song' => 'Joyful Pashto wedding song, sung in Pashto. A jingling daira frame drum, dhol and hand claps in a lively, bouncing dance rhythm, with harmonium and rubab playing bright answers between the verses. Daira and claps open the song. Happy, smiling singing with a light, swinging tune that is easy to sing along with. {GUESTS} The joy grows to the end.',
+        'patriotic' => 'Pashto song for the homeland, sung in Pashto. Rubab, harmonium and dhol with a steady, dignified pulse. The poem decides the feeling, whether pride, hope, longing or love, and the music follows it: the dhol is strong where the poem is proud and soft where it is tender. Sincere, open singing with a broad, noble melody and long held notes. The song grows naturally with the poem and closes with dignity.',
+        'tappa' => 'Old Pashto village tappas, sung in Pashto, with only mangay and rubab. The mangay is a clay pot played by hand. A short, free vocal call "aaay" opens the song, then mangay and rubab set a medium, earthy beat. Every two lines are one complete tappa: sing the short line, then the long line, each once, as one flowing phrase, and let the voice linger at the end of the long line. One simple, old folk melody carries all the tappas, in open, natural village singing. Rubab and mangay answer with a short phrase after each tappa. Apart from the opening call, sing only the written words, in their order. Finish the last tappa completely, then end with a short rubab phrase.',
+        'modern_tappa' => 'Modern Pashto tappas, sung in Pashto, in a warm, polished studio sound. Rubab and mangay over soft keyboard, strings and light drums, in a calm, gentle groove. Every two lines are one complete tappa: sing the short line, then the long line, each once, as one flowing phrase. Close, emotional singing with a tender, contemporary melody that develops from tappa to tappa. Short instrumental phrases carry the song smoothly from one tappa to the next. Sing only the written words, in their order. Finish the last tappa completely and end softly.',
     ];
 
-    public static function request(string $style, int $seconds, array $pick, string $sound, string $lyrics): string
+    public const PRONUNCIATION = 'Sing in natural, fluent Afghan Pashto. Follow the exact spelling and vowel marks supplied in the lyrics, and use your understanding of spoken Pashto wherever pronunciation is not explicitly marked. Preserve natural Pashto stress, phrasing and word clarity.';
+    public const REFRAIN = 'The poem has its own refrain; sing it where it is written.';
+
+    public static function hasRefrain(string $source): bool
+    {
+        if (preg_match('/\[(?:chorus|refrain|hook|تکرار|ترجیع بند|بېرته راتلونکې برخه)\b[^\]]*\]/iu', $source)) {
+            return true;
+        }
+        $seen = [];
+        foreach (LyricTiming::lines($source) as $i => $line) {
+            $key = LyricTiming::lineKey($line['text']);
+            if ($key === '') continue;
+            if (isset($seen[$key]) && $i > $seen[$key] + 1) return true;
+            $seen[$key] = $i;
+        }
+
+        return false;
+    }
+
+    /** Reuse the existing fit decision, without rendering its generated returns or tags. */
+    public static function prefix(string $text, array $sections): string
+    {
+        $last = 0;
+        foreach ($sections as $section) {
+            if (preg_match('/^\[[^]]+\] ([0-9, ]+)$/', $section, $m)) {
+                $last = max($last, ...array_map('intval', explode(',', $m[1])));
+            }
+        }
+        if (!$last || $last >= count(LyricTiming::lines($text))) return $text;
+        $kept = [];
+        foreach (explode("\n", $text) as $line) {
+            $kept[] = $line;
+            if (LyricTiming::lines($line) && --$last === 0) break;
+        }
+
+        return implode("\n", $kept);
+    }
+
+    public static function parentheses(string $text): string
+    {
+        $previous = '';
+        $lines = explode("\n", $text);
+        foreach ($lines as &$line) {
+            if (!LyricTiming::lines($line)) continue;
+            $plain = LyricTiming::lineKey(preg_replace('/\([^()]*\)/u', '', $line));
+            $line = preg_replace_callback('/\(([^()]*)\)(?=([^\r\n]*))/', static function ($m) use ($plain, $previous) {
+                $key = LyricTiming::lineKey($m[1]);
+                $repeat = $key !== '' && (str_contains(" $plain ", " $key ") || str_contains(" $previous ", " $key "));
+                $call = LyricTiming::lineKey($m[2]) === ''
+                    && preg_match('/^(?:(?:[اآ]+[هېیيى]*|ه[اآوېیي]+[یهېي]*|و[اآ]+[یيه]*|ا[وف]+|اوهو|واه+|وای|آخ|اې|اها|هاها|هوهو|ۍ+|ی[اآ]+|ل[اآ]+|[aoe]+[hy]*|hey|la|ha)\h*){1,3}$/iu', $key);
+
+                return $repeat || $call ? $m[0] : $m[1];
+            }, $line);
+            $previous = LyricTiming::lineKey($line);
+        }
+
+        return implode("\n", $lines);
+    }
+
+    public static function singer(string $style, array $pick): string
     {
         $lead = $pick['lead'];
-        $singer = SoloVoice::classical($lead, $pick['colour'] ?? 0);
-        $music = self::TEXT[$style] ?? self::backing(
-            self::tappas($style, $seconds, $lyrics, $lead),
-            isset($pick['constraints']['instruments']) ? '' : Performance::BANDS[$pick['band']][3]
-        );
-        if (!SongShape::isTappa($style)) {
-            $music .= ' Follow the section labels without singing them.';
+        if ($lead === 'duet' && SongShape::isTappa($style)) {
+            return 'One male and one female singer alternate whole tappas. Odd tappas voice 1, even tappas voice 2. Never split a tappa between singers.';
         }
-        if (isset($pick['constraints']['artist'])) {
-            $sound = Performance::safeFeatures($sound);
+        $colour = $pick['colour'] ?? 0;
+        $avoid = match ($style) {
+            'modern_chaharpareh' => '/rough|strong/',
+            'attan_wedding', 'wedding_song', 'patriotic', 'tappa' => '/airy/',
+            default => null,
+        };
+        $singer = SoloVoice::classical($lead, $colour);
+        if ($avoid && empty($pick['constraints']['vocalTone']) && preg_match($avoid, $singer)) {
+            $singer = SoloVoice::classical($lead, ($colour + 1) % 6);
         }
-        $request = PromptService::creativeDirectionLine($sound);
+
+        return $singer;
+    }
+
+    public static function request(string $style, int $seconds, array $pick, string $sound, string $lyrics, string $source, array $reading): string
+    {
+        $tappa = SongShape::isTappa($style);
+        $refrain = !$tappa && self::hasRefrain($source);
+        $parts = [str_replace('{GUESTS}', $refrain
+            ? "The guests clap and join in the poem's own refrain."
+            : 'The guests clap along.', self::TEXT[$style])];
+        if (!$tappa) {
+            $parts[] = $refrain ? self::REFRAIN : OpenMusic::HINTS[OpenMusic::arrange(
+                $source, $source, $reading['form'] ?? null, $reading['stanzaLengths'] ?? []
+            )['form']];
+            $parts[] = $style === 'attan_wedding' ? 'Sing only the written lines.' : 'Sing only the written lines. End soon after the last line.';
+        } elseif (str_contains($lyrics, '[Call]')) {
+            $parts[] = 'Sing the [Call] once, freely, just before the next tappa.';
+        }
+        if (preg_match('/\[[^\]\r\n]+\]/u', $lyrics)) {
+            $parts[] = 'Do not sing the labels in brackets.';
+        }
+        if (isset($pick['constraints']['artist'])) $sound = Performance::safeFeatures($sound);
+        $request = trim(PromptService::creativeDirectionLine($sound));
         if ($request !== '') {
-            $music .= ' Where the creative direction differs, follow it for instruments, tempo, mood and voice.';
+            $parts[] = 'Where the creative direction differs, follow it for instruments, tempo, mood and voice.';
+            $parts[] = $request;
         }
+        $parts[] = "About $seconds seconds.";
+        $parts[] = self::singer($style, $pick);
+        $parts[] = self::PRONUNCIATION;
 
-        return "$singer\n$music About $seconds seconds.\n".$request."Lyrics:\n".$lyrics;
+        return implode("\n", $parts)."\n\nLyrics:\n".$lyrics;
     }
 
-    private static function backing(string $music, string $instruments): string
+    public static function sent(array $metadata): ?string
     {
-        // Keep the Folk and Modern instrument rotation selected by Performance.
-        return strtr($music, [
-            'Rubab and mangay with light tabla and a medium beat.' => ($instruments
-                ? 'Under the singing, feature '.$instruments.'.'
-                : 'Use the requested accompaniment under the singing.').' Keep a medium beat.',
-            'warm instruments (piano, acoustic guitar, soft strings, light percussion)' => 'warm '.($instruments ?: 'requested instruments'),
-        ]);
-    }
+        $attempts = $metadata['song_outbound_attempts'] ?? [];
+        $last = is_array($attempts) ? end($attempts) : null;
+        if (!isset($last['prompt']) || ($last['mode']['model'] ?? '') !== 'lyria-4' || isset($metadata['automatic'])
+            || !isset(self::TEXT[$metadata['style'] ?? '']) || ($metadata['singing_language'] ?? '') !== 'ps') return null;
 
-    private static function tappas(string $style, int $seconds, string $lyrics, string $lead): string
-    {
-        $music = Prompt::arrangement($style, $seconds, false);
-        // The existing short/long and complete-poem rules already say this.
-        $music = str_replace(' Sing each line exactly once. Never repeat the first line or any line.', '', $music);
-        if ($style === 'modern_tappa') {
-            $music .= ' No refrain.';
-        }
-        if ($lead === 'duet') {
-            $music .= ' One male and one female singer alternate whole tappas. Odd tappas voice 1, even tappas voice 2. Never split a tappa between singers.';
-        }
-        if (str_contains($lyrics, '[Call]')) {
-            $music .= ' Sing the supplied middle [Call] once, just before the next tappa.';
-        }
-
-        return $music.' Sing only the supplied words exactly as marked in the given order. Never invent lyrics or add unrequested repeats.';
+        return trim(explode("Lyrics:\n", $last['prompt'], 2)[0]);
     }
 }

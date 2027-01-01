@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'tappa_style' => 'Tappa folclórica',
+    'modern_tappa_style' => 'Tappa moderna',
     'free_music' => "Música libre",
     'voice_only' => "Solo voz",
     'free_music_help' => "El cantante elige la música para tu poema.",

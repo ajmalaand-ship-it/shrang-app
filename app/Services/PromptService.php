@@ -33,6 +33,7 @@ class PromptService
     public static function styleForReuse(?string $style, ?User $user, ?string $language): string
     {
         if ($language==='ps' && Pashto\Automatic::enabled($user)) {
+            if ($style === 'tappa' && $user->isAdmin()) return $style;
             if (in_array($style,['slow_ghazal','fast_ghazal'],true)) return 'modern_ghazal';
             if (in_array($style,['romantic','sad_migration','love','sad'],true)) return '';
             if (in_array($style,Pashto\Automatic::SIMPLE,true)) return $style;

@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'tappa_style' => 'लोक टप्पा',
+    'modern_tappa_style' => 'आधुनिक टप्पा',
     'free_music' => "स्वतंत्र संगीत",
     'voice_only' => "सिर्फ़ आवाज़",
     'free_music_help' => "गायक आपकी कविता के लिए संगीत चुनता है।",

@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'tappa_style' => 'Traditionelle Tappa',
+    'modern_tappa_style' => 'Moderne Tappa',
     'free_music' => "Freie Musik",
     'voice_only' => "Nur Gesang",
     'free_music_help' => "Die Singstimme wählt die Musik zu deinem Gedicht.",

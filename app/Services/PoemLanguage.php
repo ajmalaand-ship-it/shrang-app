@@ -155,6 +155,9 @@ final class PoemLanguage
         $style = $input['style'] ?? '';
         if ($changed && $style !== '') {
             $available = match ($style) {
+                'tappa' => ($language === 'ps' && $user?->isAdmin()
+                    && in_array((int) ($input['song_length'] ?? 180), Pashto\OpenMusic::mangayLengths($user), true))
+                    || isset(app(PromptService::class)->createChoices($language)[$style]),
                 'recitation' => PromptService::canRecite($user, $language),
                 Pashto\OpenMusic::QAWWALI => $language === 'ur' || ($language === 'ps' && !PromptService::restrictedStyle($style, $user, $language)),
                 'free_music', 'voice_only', Pashto\OpenMusic::MANGAY => !PromptService::restrictedStyle($style, $user, $language),

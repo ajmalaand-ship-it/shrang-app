@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'tappa_style' => 'تپه‌های محلی',
+    'modern_tappa_style' => 'تپه‌های مدرن',
     'free_music' => "موسیقی آزاد",
     'voice_only' => "فقط آواز",
     'free_music_help' => "خواننده موسیقی شعر شما را انتخاب می‌کند.",

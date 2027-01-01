@@ -1,4 +1,14 @@
 # SHRANG MASTER RECORD
+## January 1, 2027 · Seven Admin Pashto music instructions
+
+Gates 5 and 7. Ajmal authorized the final seven texts, form and singer rules, Admin picker and Jobs changes, deployment, one commit and main push. This supersedes the earlier manual directions below. No public launch. All seven are out of Automatic. The five non-Tappa choices retain original order, the existing length fit and authored returns and labels. They use the existing New music form reader unless the poem supplies a refrain. Both Tappas keep their delivered lyric layout, limits, calls and alternating duet. Only the singing copy treats round brackets as backing vocals. The Admin opening setting still exists but adds no timed direction to the seven. The existing pronunciation stages and user sound priority remain.
+
+Create and Another version distinguish Folk and Modern Tappas for Admin in all 13 interfaces. Explicit language confirmation now retains eligible Folk requests. Admin Jobs uses the actual sent directions. No changes to normal lists, prices, Studio edits, recordings, settings or lock fixtures. No generation or paid calls. Listening remains Ajmal’s decision.
+
+From f336ac27, simulated final requests covered 224 combinations and 224 more with seeded pronunciation inputs. Each set matched 64 prior Tappa lyric blocks. Protected comparisons matched 72 ordinary-member requests across both singers, 14 old-singer language codes, 40 protected controls and 48 Qawwali and Sitar and Mangay builder samples. Focused 276, SEO 19, full isolated 1,949 tests with 68,631 assertions passed. Browser screens reviewed on phone and desktop. No changes to the test evidence register.
+
+Core smoke passed all 104 listed checks. All eight song and cover workers restarted with new PIDs. The full live check passed 2,823 public, 69 member and 112 Admin pages with zero failures. Verified English and Pashto Create and Another version options, a Jobs header against its recorded request, all seven exclusions from Automatic and the nine example texts against deployed code. The seven-day private report and examples passed guest denial, owner retrieval and integrity checks.
+
 ## January 1, 2027 · Six manual Pashto choices for the Admin singer
 
 Gates 5 and 7. Ajmal authorized deployment, grouped commits and main push. Rubab and Tabla, Soft music, Attan, Wedding song and Patriotic use the five supplied texts verbatim. Folk and Modern Tappas retain the existing arrangement and instrument rotation. Use the short Ghazal voice, honor custom sound, avoid the legacy grief keyword override and request an approximate duration. The opening control still applies. No new recording, generation, payment, public rollout or Automatic setting change. All six remain off for Automatic pending listening.

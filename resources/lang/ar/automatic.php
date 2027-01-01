@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'tappa_style' => 'التابا الشعبية',
+    'modern_tappa_style' => 'التابا العصرية',
     'free_music' => "موسيقى حرة",
     'voice_only' => "صوت فقط",
     'free_music_help' => "يختار المغني الموسيقى المناسبة لقصيدتك.",

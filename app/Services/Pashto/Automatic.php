@@ -44,11 +44,13 @@ final class Automatic
     public static function options(): array
     {
         $keys = self::STYLES;
+        $admin = auth()->user()?->isAdmin();
+        if ($admin) array_splice($keys, array_search('modern_tappa', $keys, true), 0, ['tappa']);
         array_unshift($keys, 'free_music');
         $keys[] = 'voice_only';
         $options = ['' => __('ui.music_style_labels.ps_automatic')];
         foreach ($keys as $key) {
-            $options[$key] = self::label($key);
+            $options[$key] = $admin && SongShape::isTappa($key) ? __('automatic.'.$key.'_style') : self::label($key);
         }
 
         return $options;

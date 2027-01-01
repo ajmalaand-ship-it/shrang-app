@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'tappa_style' => '民謡調のタッパ',
+    'modern_tappa_style' => '現代風のタッパ',
     'free_music' => "自由な音楽",
     'voice_only' => "歌声のみ",
     'free_music_help' => "詩に合わせて歌い手が音楽を選びます。",

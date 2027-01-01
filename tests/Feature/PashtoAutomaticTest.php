@@ -208,52 +208,112 @@ class PashtoAutomaticTest extends TestCase
     public function test_manual_styles(): void
     {
         config(['ai.gemini.api_key' => 'synthetic', 'ai.pashto.openai_enabled' => true, 'ai.pashto.providers' => ['main' => 'openai', 'backup' => 'gemini'], 'ai.pashto.openai_key' => 'synthetic']);
+        $sent = null;
         Http::fake(['https://api.openai.com/*' => fn ($r) => Http::response(['output' => [['content' => [['text' => json_encode(['marked_lyrics' => $r['input']])]]]]]),
             '*/v1beta/models/*' => Http::response([], 400),
-            '*/v1beta/interactions' => Http::response(['error' => ['code' => 'INVALID_ARGUMENT']], 400)]);
+            '*/v1beta/interactions' => function ($request) use (&$sent) {
+                $sent = $request['input'];
 
-        $words = implode("\n\n", array_map(fn ($i) => "د زړه غمونه لاړل $i\nزما د کلي په باغ کې ګلونه غوړېدلي $i", range(1, 9)));
-        foreach (['rubab_tabla', 'modern_chaharpareh', 'modern_tappa', 'tappa', 'attan_wedding', 'wedding_song', 'patriotic'] as $style) {
-            foreach ([60, 180, 240, 300] as $seconds) {
-                foreach (['male', 'female', 'duet', 'choir'] as $voice) {
-                    $this->post(route('create.song'), ['visibility' => 'private', 'submission_token' => (string) Str::uuid(), 'language' => 'ps', 'language_choice' => 'ps',
-                        'song_length' => $seconds, 'style' => $style === 'tappa' ? 'modern_tappa' : $style, 'voice' => $voice, 'lyrics' => $words, 'pronounce' => (int) ($voice !== 'choir'), 'creative_direction' => $voice === 'female' ? 'joyful piano' : ''])->assertSessionHasNoErrors();
-                    $job = GenerationJob::whereStatus('pending')->where('job_class', GenerateSongJob::class)->sole();
-                    $task = Queue::pushed(GenerateSongJob::class)->last();
-                    // Folk is still supported by the job, but only Modern is in the picker.
-                    if ($style === 'tappa') {
-                        $params = (new \ReflectionProperty($task, 'params'))->getValue($task);
-                        $task = new GenerateSongJob($job->id, ['style' => 'tappa'] + $params);
-                    }
-                    mt_srand(1);
-                    app()->call([$task, 'handle']);
-                    mt_srand();
-                    $meta = $job->refresh()->request_metadata;
-                    $out = $meta['song_outbound_attempts'][0] ?? null;
-                    self::assertFalse($meta['performance']['grief']);
-                    self::assertFalse(\Illuminate\Support\Facades\Context::hasHidden('manual_poem'));
-                    self::assertNotNull($out, "$style $seconds $voice");
-                    [$header, $body] = explode("Lyrics:\n", $out['prompt'], 2);
-                    self::assertTrue($body === $out['lyrics']);
-                    self::assertSame($voice !== 'choir', isset($meta['pashto_singing']));
-                    self::assertTrue(str_contains($header, "About $seconds seconds."));
-                    self::assertDoesNotMatchRegularExpression('/BPM|Use the full|grieving, vulnerable|dhol and surnai/i', $header);
-                    self::assertTrue(str_starts_with($header, match ($voice) {
-                        'male' => 'A man in his', 'female' => 'A woman in her',
-                        'duet' => 'A man and a woman', 'choir' => 'A choir',
-                    }));
-                    if ($voice === 'female') {
-                        self::assertTrue(str_contains($header, 'Creative direction: joyful piano'));
-                    }
-                    if (in_array($style, ['tappa', 'modern_tappa'], true)) {
-                        self::assertTrue(str_contains($header, 'short line then the long line exactly once'));
-                        self::assertSame($voice === 'duet', str_contains($header, 'alternate whole tappas'));
-                        self::assertSame(str_contains($body, '[Call]'), str_contains($header, 'middle [Call]'));
-                    } else {
-                        self::assertTrue(str_contains($header, ManualMusic::TEXT[$style]));
+                return Http::response(['error' => ['code' => 'INVALID_ARGUMENT']], 400);
+            }]);
+
+        $settings = app(AdminSettingsService::class);
+        $settings->saveLyricWordLimits(['tappa' => 7], auth()->id());
+        $key = \App\Services\SongControls::KEY;
+        AdminSetting::updateOrCreate(['key' => $key], ['value' => json_encode(['intro' => [60 => 1, 180 => 2]]),
+            'group' => 'ai', 'label' => 'Opening', 'cast' => 'json', 'updated_by' => auth()->id()]);
+        $settings->flush($key);
+        $pairs = implode("\n\n", array_map(fn ($i) => "د زړه غمونه لاړل $i\nزما د کلي په باغ کې ګلونه غوړېدلي $i", range(1, 9)));
+        $poems = [
+            "په شنه دښته کې باران شو\nد سیند غږ له غره راځي\n\nد سپرلي بادونه راغلل\nپه بڼونو کې ګلونه خاندې",
+            "د کلي پر بام رڼا ده\nد چینې اوبه بهېږي\nد غره پر سر واوره ده\nد لمر وړانګې ځلېږي",
+            "زما د کلي رڼا ده!\nد سیند غږ له غره راځي\nپه شنه دښته کې باران شو\nزما د کلي رڼا ده؟",
+            "[Verse]\nپه شنه (دښته) کې باران شو\nد سیند غږ (د سیند غږ)\n\n[Verse 2]\nد سپرلي بادونه راغلل (های)\nد کلي پر بام رڼا ده",
+        ];
+        foreach (ManualMusic::TEXT as $style => $music) {
+            $tappa = \App\Services\Pashto\SongShape::isTappa($style);
+            foreach ([60, 180, 240, 300] as $index => $seconds) {
+                foreach (['male', 'female', 'duet', 'choir'] as $i => $voice) {
+                    foreach ([true, false] as $on) {
+                        $words = $tappa ? $pairs : $poems[($i + $index) % 4];
+                        $sent = null;
+                        $this->post(route('create.song'), [
+                            'visibility' => 'private', 'submission_token' => (string) Str::uuid(),
+                            'language' => 'ps', 'language_choice' => 'ps', 'song_length' => $seconds,
+                            'style' => $style, 'voice' => $voice, 'lyrics' => $words, 'pronounce' => (int) $on,
+                            'creative_direction' => $voice === 'female' ? 'joyful piano' : '',
+                        ])->assertSessionHasNoErrors();
+                        $job = GenerationJob::whereStatus('pending')->where('job_class', GenerateSongJob::class)->sole();
+                        app()->call([Queue::pushed(GenerateSongJob::class)->last(), 'handle']);
+                        $meta = $job->refresh()->request_metadata;
+                        $out = $meta['song_outbound_attempts'][0] ?? null;
+                        self::assertNotNull($out, "$style $seconds $voice");
+                        self::assertSame($style, $meta['style']);
+                        self::assertTrue(is_string($sent) && $sent === $out['prompt']);
+                        self::assertSame($on, isset($meta['pashto_singing']));
+                        self::assertFalse($meta['performance']['grief']);
+                        self::assertFalse(\Illuminate\Support\Facades\Context::hasHidden('manual_poem'));
+                        self::assertSame(1, substr_count($sent, "\n\nLyrics:\n"));
+                        [$header, $body] = explode("\n\nLyrics:\n", $sent, 2);
+                        self::assertTrue($body === $out['lyrics']);
+                        self::assertTrue(ManualMusic::sent($meta) === $header);
+                        self::assertTrue(str_ends_with($header, ManualMusic::PRONUNCIATION));
+                        self::assertSame(1, substr_count($header, ManualMusic::PRONUNCIATION));
+                        $refrain = !$tappa && $words === $poems[2];
+                        $expected = str_replace('{GUESTS}', $refrain ? "The guests clap and join in the poem's own refrain." : 'The guests clap along.', $music);
+                        self::assertTrue(str_starts_with($header, $expected."\n"));
+                        self::assertSame(1, substr_count($header, $expected));
+                        self::assertSame($refrain, str_contains($header, ManualMusic::REFRAIN));
+                        self::assertSame(str_contains($body, '['), str_contains($header, 'Do not sing the labels in brackets.'));
+                        self::assertFalse((bool) preg_match('/BPM|Use the full|exactly \d+ seconds?|grieving|subdued|Follow the section labels|A refrain is repeated poetry|surnai|flute|trumpet|saxophone/i', $header));
+                        $singer = ManualMusic::singer($style, $meta['performance']);
+                        self::assertTrue(str_contains($header, "About $seconds seconds.\n$singer\n"));
+                        self::assertSame($voice === 'female', str_contains($header, 'Creative direction: joyful piano'));
+                        if ($tappa) {
+                            self::assertSame($voice === 'duet', str_contains($header, 'alternate whole tappas'));
+                            self::assertSame($voice === 'choir', str_contains($header, 'together'));
+                            self::assertSame(str_contains($body, '[Call]'), str_contains($header, 'Sing the [Call] once, freely, just before the next tappa.'));
+                            $count = $on && $seconds <= 180 ? ($seconds === 60 ? 3 : ($style === 'tappa' ? 7 : 8)) : 0;
+                            self::assertSame($count, substr_count($body, '[Tappa '));
+                        } else {
+                            $marked = $meta['pashto_singing']['sung_lines'] ?? $words;
+                            self::assertTrue($body === ManualMusic::parentheses($marked));
+                            self::assertSame(substr_count($words, '['), substr_count($body, '['));
+                            self::assertSame($style !== 'attan_wedding', str_contains($header, 'End soon after the last line.'));
+                        }
                     }
                 }
             }
         }
+        $this->get('/admin/jobs')->assertOk()->assertSee('<details data-performance>', false);
+    }
+
+    public function test_manual_poem_and_voice_rules(): void
+    {
+        self::assertTrue(ManualMusic::hasRefrain("ګُل!\nرڼا\nګل؟"));
+        self::assertTrue(ManualMusic::hasRefrain("[Chorus]\nغر"));
+        self::assertFalse(ManualMusic::hasRefrain("غر\nغر\nسیند"));
+        self::assertSame("غر (غر)\n(غر) او ګل (های)\nد چینې اوبه", ManualMusic::parentheses("غر (غر)\n(غر) او ګل (های)\nد (چینې) اوبه"));
+        foreach (['male', 'female'] as $lead) {
+            foreach (range(0, 5) as $colour) {
+                $pick = compact('lead', 'colour');
+                foreach (['attan_wedding', 'wedding_song', 'patriotic', 'tappa'] as $style) {
+                    self::assertStringNotContainsString('airy', ManualMusic::singer($style, $pick));
+                }
+                self::assertDoesNotMatchRegularExpression('/rough|strong/', ManualMusic::singer('modern_chaharpareh', $pick));
+            }
+        }
+        self::assertSame('tappa', PromptService::styleForReuse('tappa', auth()->user(), 'ps'));
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            app()->setLocale($locale);
+            $list = Automatic::options();
+            foreach (['tappa', 'modern_tappa'] as $key) {
+                self::assertTrue(app('translator')->hasForLocale("automatic.{$key}_style", $locale));
+                self::assertSame(__("automatic.{$key}_style"), $list[$key]);
+            }
+        }
+        $this->actingAs(User::factory()->create(['role' => 'user', 'is_active' => true]));
+        self::assertArrayNotHasKey('tappa', Automatic::options());
+        self::assertSame(__('ui.music_style_labels.ps_modern_tappa'), Automatic::options()['modern_tappa']);
     }
 }

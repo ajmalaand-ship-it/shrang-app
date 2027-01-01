@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'tappa_style' => 'ولسي ټپې',
+    'modern_tappa_style' => 'نوې ټپې',
     'free_music' => "ازاده موسیقي",
     'voice_only' => "بې سازه",
     'free_music_help' => "سندرغاړی ستاسو د شعر لپاره موسیقي ټاکي.",

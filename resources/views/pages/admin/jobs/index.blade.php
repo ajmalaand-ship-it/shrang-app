@@ -68,6 +68,7 @@
             <tbody>
                 @forelse($jobs as $job)
                     @php
+                        $sentMusic = $job->user?->isAdmin() ? \App\Services\Pashto\ManualMusic::sent($job->request_metadata ?? []) : null;
                         $type = array_search($job->job_class, $jobTypes, true);
                         $duration = $job->started_at && $job->completed_at && $job->completed_at->greaterThanOrEqualTo($job->started_at)
                             ? $job->started_at->diffInSeconds($job->completed_at) : null;
@@ -92,7 +93,9 @@
                             @if($choice=$job->request_metadata['automatic']??null)
                                 @include('pages.studio.partials.automatic',['choice'=>$choice,'details'=>true])
                             @endif
-                            @if(empty($job->request_metadata['music_library']['custom_music']) && isset($job->request_metadata['performance']))
+                            @if($sentMusic)
+                                <details data-performance><summary>{{ Str::before($sentMusic, '.') }}</summary><div dir="auto" style="white-space:pre-line;overflow-wrap:anywhere">{{ $sentMusic }}</div></details>
+                            @elseif(empty($job->request_metadata['music_library']['custom_music']) && isset($job->request_metadata['performance']))
                                 <div data-performance style="white-space:normal;overflow-wrap:anywhere;color:var(--sh-orange);font-weight:600">@if(($job->request_metadata['effective_model'] ?? 'lyria-4') !== 'lyria-4')Lyria 4 · @endif{{ \App\Services\Pashto\Performance::summary($job->request_metadata['performance']) }}</div>
                             @endif
                             @if(isset($job->request_metadata['scene_style']))
@@ -210,7 +213,9 @@
                             @elseif($job->job_class === \App\Jobs\GenerateSongJob::class && !isset($job->request_metadata['narration']))
                                 <p>{{ __('library.title') }} · {{ __('library.off') }}</p>
                             @endif
-                            @if(empty($music['custom_music']) && ($pick = $job->request_metadata['performance'] ?? null))
+                            @if($sentMusic)
+                                <p class="sh-card" dir="auto" style="padding:1rem;white-space:pre-line;overflow-wrap:anywhere">{{ $sentMusic }}</p>
+                            @elseif(empty($music['custom_music']) && ($pick = $job->request_metadata['performance'] ?? null))
                                 <p class="sh-card" style="padding:1rem;white-space:normal"><strong>{{ \App\Services\Pashto\Performance::summary($pick) }}</strong></p>
                             @endif
                             @if(isset($job->request_metadata['owner_pronounce']))
@@ -341,11 +346,11 @@
                                     <p>Original lyrics</p>
                                     <pre lang="ps" dir="rtl" style="white-space:pre-wrap">{{ $singing['original'] }}</pre>
                                     <p>Lyrics sent to Lyria</p>
-                                    <pre lang="ps" dir="auto" style="white-space:pre-wrap">{{ $sentLyrics ?? $singing['lyrics'] }}</pre>
+                                    <pre lang="ps" dir="auto" style="white-space:pre-wrap">{{ $sentLyrics ?? ($sentMusic ? collect($outboundAttempts)->last()['lyrics'] : $singing['lyrics']) }}</pre>
                                     @if($preview = app(\App\Services\Pashto\ArrangementPreview::class)->forJob($job->request_metadata))
                                         <details>
                                             <summary>Compare with the current arrangement</summary>
-                                            <p>Sent order · {{ implode(' · ', $singing['social_sections'] ?? []) }}</p>
+                                            <p>Sent order · {{ implode(' · ', $sentMusic ? $sentSections : ($singing['social_sections'] ?? [])) }}</p>
                                             <p>Current order · {{ implode(' · ', $preview['sections']) }}</p>
                                             <pre lang="ps" dir="rtl" style="white-space:pre-wrap">{{ $preview['lyrics'] }}</pre>
                                         </details>

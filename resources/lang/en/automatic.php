@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'tappa_style' => 'Folk Tappa',
+    'modern_tappa_style' => 'Modern Tappa',
     'free_music' => "Free music",
     'voice_only' => "Voice only",
     'free_music_help' => "Let the singer choose the music for your poem.",

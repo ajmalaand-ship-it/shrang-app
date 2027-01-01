@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'tappa_style' => '민속 타파',
+    'modern_tappa_style' => '현대 타파',
     'free_music' => "자유 음악",
     'voice_only' => "목소리만",
     'free_music_help' => "가수가 시에 맞는 음악을 선택합니다.",

@@ -76,7 +76,8 @@ final class PoemReading
                 $instruction .= ' Only for explicit sound requests, choose the nearest mood as feel and voice quality as singing. Ignore instrument changes.';
             }
             $forms = array_keys(\App\Services\Pashto\OpenMusic::HINTS);
-            $open = $allowed || !empty($job->request_metadata['open_music']);
+            $manualForm = \Illuminate\Support\Facades\Context::getHidden('manual_form', false);
+            $open = $allowed || $manualForm || !empty($job->request_metadata['open_music']);
             if ($open) {
                 $properties['form'] = ['type'=>'STRING','enum'=>$forms];
                 $properties['stanzaLengths'] = ['type'=>'ARRAY','items'=>['type'=>'INTEGER']];
@@ -167,6 +168,9 @@ final class PoemReading
                     if (in_array($data[$key]??null,$values,true)) $result[$key]=$data[$key];
                 }
                 $result['equalFit']=($data['equalFit']??false)===true;
+            }
+            if ($manualForm) {
+                \Illuminate\Support\Facades\Context::addHidden('manual_reading', array_intersect_key($result, array_flip(['form', 'stanzaLengths'])));
             }
             return $result;
         } catch (\Illuminate\Http\Client\ConnectionException $e) {
