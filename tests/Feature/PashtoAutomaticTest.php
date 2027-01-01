@@ -10,6 +10,7 @@ use App\Models\MediaAsset;
 use App\Models\User;
 use App\Services\AdminSettingsService;
 use App\Services\Pashto\Automatic;
+use App\Services\Pashto\ManualMusic;
 use App\Services\Pashto\OpenMusic;
 use App\Services\Pashto\SongPronunciation;
 use App\Services\PromptService;
@@ -201,6 +202,58 @@ class PashtoAutomaticTest extends TestCase
             $this->withSession(['interface_preview' => $locale]);
             $response = $this->get(route('studio.show', $clip))->assertOk();
             self::assertSame(3, substr_count($response->getContent(), __('automatic.no_music')));
+        }
+    }
+
+    public function test_manual_styles(): void
+    {
+        config(['ai.gemini.api_key' => 'synthetic', 'ai.pashto.openai_enabled' => true, 'ai.pashto.providers' => ['main' => 'openai', 'backup' => 'gemini'], 'ai.pashto.openai_key' => 'synthetic']);
+        Http::fake(['https://api.openai.com/*' => fn ($r) => Http::response(['output' => [['content' => [['text' => json_encode(['marked_lyrics' => $r['input']])]]]]]),
+            '*/v1beta/models/*' => Http::response([], 400),
+            '*/v1beta/interactions' => Http::response(['error' => ['code' => 'INVALID_ARGUMENT']], 400)]);
+
+        $words = implode("\n\n", array_map(fn ($i) => "د زړه غمونه لاړل $i\nزما د کلي په باغ کې ګلونه غوړېدلي $i", range(1, 9)));
+        foreach (['rubab_tabla', 'modern_chaharpareh', 'modern_tappa', 'tappa', 'attan_wedding', 'wedding_song', 'patriotic'] as $style) {
+            foreach ([60, 180, 240, 300] as $seconds) {
+                foreach (['male', 'female', 'duet', 'choir'] as $voice) {
+                    $this->post(route('create.song'), ['visibility' => 'private', 'submission_token' => (string) Str::uuid(), 'language' => 'ps', 'language_choice' => 'ps',
+                        'song_length' => $seconds, 'style' => $style === 'tappa' ? 'modern_tappa' : $style, 'voice' => $voice, 'lyrics' => $words, 'pronounce' => (int) ($voice !== 'choir'), 'creative_direction' => $voice === 'female' ? 'joyful piano' : ''])->assertSessionHasNoErrors();
+                    $job = GenerationJob::whereStatus('pending')->where('job_class', GenerateSongJob::class)->sole();
+                    $task = Queue::pushed(GenerateSongJob::class)->last();
+                    // Folk is still supported by the job, but only Modern is in the picker.
+                    if ($style === 'tappa') {
+                        $params = (new \ReflectionProperty($task, 'params'))->getValue($task);
+                        $task = new GenerateSongJob($job->id, ['style' => 'tappa'] + $params);
+                    }
+                    mt_srand(1);
+                    app()->call([$task, 'handle']);
+                    mt_srand();
+                    $meta = $job->refresh()->request_metadata;
+                    $out = $meta['song_outbound_attempts'][0] ?? null;
+                    self::assertFalse($meta['performance']['grief']);
+                    self::assertFalse(\Illuminate\Support\Facades\Context::hasHidden('manual_poem'));
+                    self::assertNotNull($out, "$style $seconds $voice");
+                    [$header, $body] = explode("Lyrics:\n", $out['prompt'], 2);
+                    self::assertTrue($body === $out['lyrics']);
+                    self::assertSame($voice !== 'choir', isset($meta['pashto_singing']));
+                    self::assertTrue(str_contains($header, "About $seconds seconds."));
+                    self::assertDoesNotMatchRegularExpression('/BPM|Use the full|grieving, vulnerable|dhol and surnai/i', $header);
+                    self::assertTrue(str_starts_with($header, match ($voice) {
+                        'male' => 'A man in his', 'female' => 'A woman in her',
+                        'duet' => 'A man and a woman', 'choir' => 'A choir',
+                    }));
+                    if ($voice === 'female') {
+                        self::assertTrue(str_contains($header, 'Creative direction: joyful piano'));
+                    }
+                    if (in_array($style, ['tappa', 'modern_tappa'], true)) {
+                        self::assertTrue(str_contains($header, 'short line then the long line exactly once'));
+                        self::assertSame($voice === 'duet', str_contains($header, 'alternate whole tappas'));
+                        self::assertSame(str_contains($body, '[Call]'), str_contains($header, 'middle [Call]'));
+                    } else {
+                        self::assertTrue(str_contains($header, ManualMusic::TEXT[$style]));
+                    }
+                }
+            }
         }
     }
 }
