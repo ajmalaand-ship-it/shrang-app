@@ -265,7 +265,13 @@ class PashtoAutomaticTest extends TestCase
                         self::assertSame(1, substr_count($header, $expected));
                         self::assertSame($refrain, str_contains($header, ManualMusic::REFRAIN));
                         self::assertSame(str_contains($body, '['), str_contains($header, 'Do not sing the labels in brackets.'));
-                        self::assertFalse((bool) preg_match('/BPM|Use the full|exactly \d+ seconds?|grieving|subdued|Follow the section labels|A refrain is repeated poetry|surnai|flute|trumpet|saxophone/i', $header));
+                        self::assertFalse((bool) preg_match('/Use the full|exactly \d+ seconds?|grieving|subdued|Follow the section labels|A refrain is repeated poetry|surnai|trumpet|saxophone/i', $header));
+                        if ($style !== 'wedding_song') self::assertFalse((bool) preg_match('/BPM|flute/i', $header));
+                        if ($style === 'wedding_song') {
+                            self::assertSame(1, substr_count($header, 'Loud, joyful Pashto wedding party song, sung in Pashto, made for dancing.'));
+                            self::assertStringContainsString('205 BPM', $header);
+                            self::assertStringContainsString('flute', $header);
+                        }
                         $singer = ManualMusic::singer($style, $meta['performance']);
                         self::assertTrue(str_contains($header, "About $seconds seconds.\n$singer\n"));
                         self::assertSame($voice === 'female', str_contains($header, 'Creative direction: joyful piano'));
