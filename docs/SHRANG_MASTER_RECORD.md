@@ -1,4 +1,12 @@
 # SHRANG MASTER RECORD
+## January 1, 2027 · Six manual Pashto choices for the Admin singer
+
+Gates 5 and 7. Ajmal authorized deployment, grouped commits and main push. Rubab and Tabla, Soft music, Attan, Wedding song and Patriotic use the five supplied texts verbatim. Folk and Modern Tappas retain the existing arrangement and instrument rotation. Use the short Ghazal voice, honor custom sound, avoid the legacy grief keyword override and request an approximate duration. The opening control still applies. No new recording, generation, payment, public rollout or Automatic setting change. All six remain off for Automatic pending listening.
+
+With fake services and live opening and Tappa limits, 56 lyric bodies matched byte for byte across 60, 180, 240 and 300 seconds. Long Tappas retain the existing whole poem. 40 protected requests, 14 old-singer language codes and 48 Qawwali and Sitar and Mangay samples matched. All 224 voice, length and pronunciation switch cases passed. No fixture changed. The single 1,948-test run found a missing test import and a protected source mismatch. Restored the import and original protected file. Both passed in the final 161 focused tests. Core smoke passed with system Node and Chromium after the bundled driver failed to load. All eight song and cover workers restarted on new PIDs. The deployed text matched the 56 synthetic examples with equivalent choices. Musical quality and actual singing remain for Ajmal to assess.
+
+Full live check passed 2,823 public, 69 member and 112 Admin pages with zero failures. Admin Create contained all six styles. The seven-day owner archive matched the private copy and redirected guests.
+
 ## December 31, 2026 · Voice only for the Pashto Admin singer
 
 Gates 5 and 7. Ajmal authorized the private comparison, local finishing, deployment, commit and main push. The request stays unchanged. The existing Music library separator estimates accompaniment. A separate low-priority voice-only worker uses the singing stem unless the estimated backing is below −40 dB relative to the mix. It shortens quiet intervals over 4 seconds to 2 seconds with fades and protects the opening. The finished file becomes primary. The source stays in private Admin storage. One local retry precedes release of reserved credits. Provider edits are unavailable for this source. The Automatic change is visual only.
