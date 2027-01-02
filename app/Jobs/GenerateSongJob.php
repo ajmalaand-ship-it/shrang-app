@@ -568,9 +568,10 @@ class GenerateSongJob implements ShouldQueue
                         return \Illuminate\Support\Facades\Context::getHidden('manual_reading', []);
                     }, hidden: ['manual_poem' => $sourceLyrics, 'manual_form' => $manualPoem && !ManualMusic::hasRefrain($source)]);
                     $providerParams['lyrics'] = $words;
-                    $providerParams['prompt'] = ManualMusic::request(
-                        $styleKey, $duration, $job->request_metadata['performance'], $sound, $words, $source, $reading
+                    $manualRequest = fn (?string $mode) => ManualMusic::request(
+                        $styleKey, $duration, $job->request_metadata['performance'], $sound, $words, $source, $reading, $mode
                     );
+                    $providerParams['prompt'] = $manualRequest(null);
                 } else {
                     $providerParams['prompt'] = $perform();
                 }
@@ -598,8 +599,10 @@ class GenerateSongJob implements ShouldQueue
                 $providerParams = app(MusicGuide::class)->prepare($job,$styleKey,$referenceSeconds,$classical,$providerParams,$open);
             }
             if ($manualMusic && !$retry && isset($providerParams['music_reference'])) {
-                // Keep the selected recording and the same directions on a reference retry.
-                $providerParams['prompt'] = $unguided['prompt'];
+                // A refused recording retries with the original, unguided request.
+                $providerParams['prompt'] = $styleKey === 'wedding_song'
+                    ? $manualRequest($job->request_metadata['music_library']['mode'])
+                    : $unguided['prompt'];
                 $providerParams['lyrics'] = $unguided['lyrics'];
             }
             if ($open) {

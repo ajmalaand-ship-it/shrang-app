@@ -205,6 +205,84 @@ class PashtoAutomaticTest extends TestCase
         }
     }
 
+    public function test_wedding_recordings_and_final_requests(): void
+    {
+        config(['ai.gemini.api_key' => 'synthetic']);
+        $inputs = [];
+        Http::fake([
+            '*/v1beta/interactions' => function ($request) use (&$inputs) {
+                $inputs[] = $request['input'];
+
+                return Http::response([], count($inputs) === 4 ? 415 : 401);
+            },
+            '*' => Http::response([], 400),
+        ]);
+        $plain = 'Loud, joyful Pashto wedding party song, sung in Pashto, made for dancing, with dhol, daira, tabla, harmonium, rubab, flute, keyboard, bass and hand claps, at about 130 BPM. Full energy and fast, driving drums from the first second to the last. Between the verses the singing stops and the whole band plays a lively dance break. Free, joyful, full-voiced singing from the heart, like a singer at a real wedding party, riding on the beat. {GUESTS}';
+        $guided = 'Loud, joyful Pashto wedding party song, sung in Pashto, made for dancing, in the style of this recording. Take its speed, drum groove, instruments and party energy, and make a new melody. Full energy and fast, driving drums from the first second to the last. Between the verses the singing stops and the whole band plays a lively dance break. Free, joyful, full-voiced singing from the heart, like a singer at a real wedding party, riding on the beat. {GUESTS}';
+        $path = storage_path('framework/testing/'.Str::uuid());
+        app()->useStoragePath($path);
+        $library = app(\App\Services\MusicLibrary::class);
+        try {
+            foreach ([null, 'first', 'second', 'first', 'second'] as $i => $id) {
+                if ($i === 1) {
+                    foreach (['first' => 2, 'second' => 6] as $key => $start) {
+                        $dir = $library->root().'/'.$key;
+                        \Illuminate\Support\Facades\File::ensureDirectoryExists($dir);
+                        (new \Symfony\Component\Process\Process(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i',
+                            "sine=frequency=4{$start}0:duration=38", "$dir/music.mp3"]))->mustRun();
+                        $library->change(function (&$catalog) use ($key, $start) {
+                            $catalog['pieces'][$key] = ['name' => "Test $key", 'mode' => 'style', 'style' => 'wedding_song',
+                                'state' => 'approved', 'on' => true, 'seconds' => 38, 'start' => $start];
+                        });
+                    }
+                }
+                if ($i === 4) {
+                    $library->change(function (&$catalog) {
+                        $catalog['pieces']['second']['mode'] = 'direct';
+                    });
+                }
+                $before = count($inputs);
+                $this->post(route('create.song'), [
+                    'visibility' => 'private', 'submission_token' => (string) Str::uuid(),
+                    'language' => 'ps', 'language_choice' => 'ps', 'song_length' => 60,
+                    'style' => 'wedding_song', 'voice' => 'duet', 'lyrics' => self::WORDS, 'pronounce' => 1,
+                ])->assertSessionHasNoErrors();
+                $job = GenerationJob::whereStatus('pending')->where('job_class', GenerateSongJob::class)->sole();
+                app()->call([Queue::pushed(GenerateSongJob::class)->last(), 'handle']);
+                $meta = $job->refresh()->request_metadata;
+                self::assertCount($before + ($i === 3 ? 2 : 1), $inputs);
+                $input = $inputs[$before];
+                if ($id) {
+                    $choice = $meta['music_library'];
+                    self::assertSame([$id, $id === 'first' ? 2 : 6], [$choice['id'], $choice['start']]);
+                    self::assertTrue($input[1]['data'] === $library->excerpt($choice, 60));
+                }
+                $text = $id ? $input[0]['text'] : $input;
+                self::assertTrue($text === $meta['song_outbound_attempts'][0]['prompt']);
+                if ($i === 4) {
+                    self::assertTrue(str_contains($text, '205 BPM') && str_contains($text, ManualMusic::PRONUNCIATION));
+                    continue;
+                }
+                $singer = ManualMusic::singer('wedding_song', $meta['performance']);
+                $words = $meta['pashto_singing']['sung_lines'];
+                $form = OpenMusic::HINTS[OpenMusic::arrange(self::WORDS, self::WORDS, null)['form']];
+                self::assertSame('Follow the meaning of the words.', $form);
+                self::assertSame('A man and a woman sing together.', $singer);
+                $expected = fn ($music) => str_replace('{GUESTS}', 'The guests clap along.', $music)
+                    ."\n$form\nSing only the written lines. End soon after the last line.\nAbout 60 seconds.\n$singer\n\nLyrics:\n$words";
+                self::assertTrue($text === $expected($id ? $guided : $plain));
+                if ($i === 3) self::assertTrue(end($inputs) === $expected($plain));
+                $header = explode("\n\nLyrics:", $i === 3 ? end($inputs) : $text)[0];
+                self::assertTrue(ManualMusic::sent($meta) === $header);
+                $page = $this->get('/admin/jobs')->assertOk()->getContent();
+                self::assertTrue(str_contains($page, e($header)));
+                if ($id) self::assertTrue(str_contains($page, "Test $id"));
+            }
+        } finally {
+            \Illuminate\Support\Facades\File::deleteDirectory($path);
+        }
+    }
+
     public function test_manual_styles(): void
     {
         config(['ai.gemini.api_key' => 'synthetic', 'ai.pashto.openai_enabled' => true, 'ai.pashto.providers' => ['main' => 'openai', 'backup' => 'gemini'], 'ai.pashto.openai_key' => 'synthetic']);
@@ -257,8 +335,8 @@ class PashtoAutomaticTest extends TestCase
                         [$header, $body] = explode("\n\nLyrics:\n", $sent, 2);
                         self::assertTrue($body === $out['lyrics']);
                         self::assertTrue(ManualMusic::sent($meta) === $header);
-                        self::assertTrue(str_ends_with($header, ManualMusic::PRONUNCIATION));
-                        self::assertSame(1, substr_count($header, ManualMusic::PRONUNCIATION));
+                        self::assertSame($style !== 'wedding_song', str_ends_with($header, ManualMusic::PRONUNCIATION));
+                        self::assertSame($style === 'wedding_song' ? 0 : 1, substr_count($header, ManualMusic::PRONUNCIATION));
                         $refrain = !$tappa && $words === $poems[2];
                         $expected = str_replace('{GUESTS}', $refrain ? "The guests clap and join in the poem's own refrain." : 'The guests clap along.', $music);
                         self::assertTrue(str_starts_with($header, $expected."\n"));
@@ -268,12 +346,12 @@ class PashtoAutomaticTest extends TestCase
                         self::assertFalse((bool) preg_match('/Use the full|exactly \d+ seconds?|grieving|subdued|Follow the section labels|A refrain is repeated poetry|surnai|trumpet|saxophone/i', $header));
                         if ($style !== 'wedding_song') self::assertFalse((bool) preg_match('/BPM|flute/i', $header));
                         if ($style === 'wedding_song') {
-                            self::assertSame(1, substr_count($header, 'Loud, joyful Pashto wedding party song, sung in Pashto, made for dancing.'));
-                            self::assertStringContainsString('205 BPM', $header);
+                            self::assertSame(1, substr_count($header, 'Loud, joyful Pashto wedding party song, sung in Pashto, made for dancing,'));
+                            self::assertStringContainsString('130 BPM', $header);
                             self::assertStringContainsString('flute', $header);
                         }
                         $singer = ManualMusic::singer($style, $meta['performance']);
-                        self::assertTrue(str_contains($header, "About $seconds seconds.\n$singer\n"));
+                        self::assertTrue(str_contains($sent, "About $seconds seconds.\n$singer\n"));
                         self::assertSame($voice === 'female', str_contains($header, 'Creative direction: joyful piano'));
                         if ($tappa) {
                             self::assertSame($voice === 'duet', str_contains($header, 'alternate whole tappas'));

@@ -1,4 +1,8 @@
 # SHRANG MASTER RECORD
+## January 1, 2027 · Admin Pashto Wedding song on Lyria-4
+
+Gates 5 and 7. Ajmal authorized the recording-specific Wedding directions, deployment, one commit and main push. New music in this style follows the selected recording. Without a recording the direction specifies about 130 BPM. Both omit the pronunciation sentence and preserve the full pronunciation pipeline, form, guest rule and voice. Keep this music retains its previous request. Rotation, recording starts and Jobs use existing behavior. Simulated requests covered both texts, rejection recovery, Jobs and direct mode. Owner limited tests to changed and protected music code. 19 passed with 6,265 assertions. No paid calls, uploads or songs.
+
 ## January 1, 2027 · Seven Admin Pashto music instructions
 
 Gates 5 and 7. Ajmal authorized the final seven texts, form and singer rules, Admin picker and Jobs changes, deployment, one commit and main push. This supersedes the earlier manual directions below. No public launch. All seven are out of Automatic. The five non-Tappa choices retain original order, the existing length fit and authored returns and labels. They use the existing New music form reader unless the poem supplies a refrain. Both Tappas keep their delivered lyric layout, limits, calls and alternating duet. Only the singing copy treats round brackets as backing vocals. The Admin opening setting still exists but adds no timed direction to the seven. The existing pronunciation stages and user sound priority remain.
