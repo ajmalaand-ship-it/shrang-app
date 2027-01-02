@@ -47,7 +47,7 @@ final class MusicLibraryTest extends TestCase
             $input = $request['input'];
             $sent[] = strlen(base64_decode($input[1]['data']));
             self::assertStringStartsWith("My sound\nPashto qawwali party.",$input[0]['text']);
-            self::assertStringEndsWith("About 155 seconds.\nLyrics:\n".$words,$input[0]['text']);
+            self::assertStringEndsWith("About 155 seconds.\n".\App\Services\Pashto\ManualMusic::PRONUNCIATION."\n\nLyrics:\n".$words,$input[0]['text']);
             if (count($sent)!==3) return Http::response(['error'=>['code'=>'invalid_audio']],400);
             return Http::response(['id'=>'fixture','steps'=>[['type'=>'model_output','content'=>[
                 ['type'=>'text','text'=>$words],['type'=>'audio','data'=>$input[1]['data']],

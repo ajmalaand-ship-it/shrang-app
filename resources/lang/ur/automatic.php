@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'logari' => 'لوگری',
+    'logari_help' => 'لوگر کی جوشیلی رقص کی موسیقی، رباب، ہارمونیم اور ڈھول کے ساتھ۔',
+    'new_version' => 'نیا ورژن',
+    'approved_version' => 'منظور شدہ ورژن',
     'tappa_style' => 'لوک ٹپے',
     'modern_tappa_style' => 'جدید ٹپے',
     'free_music' => "آزاد موسیقی",

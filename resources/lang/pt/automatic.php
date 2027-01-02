@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'logari' => 'Logari',
+    'logari_help' => 'Música de dança animada de Logar com rubab, harmônio e dhol.',
+    'new_version' => 'Nova versão',
+    'approved_version' => 'Versão aprovada',
     'tappa_style' => 'Tappa folclórica',
     'modern_tappa_style' => 'Tappa moderna',
     'free_music' => "Música livre",

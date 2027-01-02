@@ -392,7 +392,7 @@ final class CreateV2Test extends TestCase
         self::assertSame(\App\Services\Pashto\Automatic::options(), $styles['ps']);
         self::assertSame([
             '', 'free_music', 'modern_emotional', 'modern_ghazal', 'qawwali', 'sitar_mangay',
-            'rubab_tabla', 'modern_chaharpareh', 'tappa', 'modern_tappa', 'attan_wedding',
+            'rubab_tabla', 'modern_chaharpareh', 'tappa', 'modern_tappa', 'attan_wedding', 'logari',
             'wedding_song', 'patriotic', 'voice_only',
         ], array_keys($styles['ps']));
         self::assertArrayNotHasKey('lullaby', $prompts->pashtoOptions());

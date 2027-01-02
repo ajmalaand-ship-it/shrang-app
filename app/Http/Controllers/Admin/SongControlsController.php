@@ -38,7 +38,11 @@ final class SongControlsController
         $value = $request->input('value');
         $parts = SongControls::parts($language);
         $binary = in_array($value, ['0', '1'], true);
-        if (str_starts_with($key, 'tools.') && in_array(substr($key, 6), ['short','four','five','fix','sing', ...\App\Services\SongChanges::actions()], true)) {
+        if ($language === 'ps' && $four && in_array($key, SongControls::VERSIONS, true)) {
+            $request->validate(['value' => 'in:new,approved']);
+            $path = "ps_versions.$key";
+            $default = 'new';
+        } elseif (str_starts_with($key, 'tools.') && in_array(substr($key, 6), ['short','four','five','fix','sing', ...\App\Services\SongChanges::actions()], true)) {
             $request->validate(['value'=>$key === 'tools.sing' ? 'in:off,admins' : 'in:off,admins,everyone']);
             $path = $key;
             $default = $songs->scope(substr($key, 6));

@@ -10,6 +10,7 @@ use App\Models\MediaAsset;
 use App\Models\User;
 use App\Services\AdminSettingsService;
 use App\Services\Pashto\Automatic;
+use App\Services\Pashto\Inspiration;
 use App\Services\Pashto\ManualMusic;
 use App\Services\Pashto\OpenMusic;
 use App\Services\Pashto\SongPronunciation;
@@ -80,21 +81,30 @@ class PashtoAutomaticTest extends TestCase
         foreach ([OpenMusic::STYLE => self::WORDS, 'modern_ghazal' => "د شنو ونو سیوری ښکلی دی\nزما د کلي نوم خوږ دی\nپه غره کې واوره ورېږي\nد سهار باد هم خوږ دی"] as $key => $words) {
             $reading['best'] = $key;
             $reading['second'] = $key === OpenMusic::STYLE ? 'modern_ghazal' : OpenMusic::STYLE;
-            $pair = [];
-            foreach (['', $key] as $style) {
-                $this->post(route('create.song'), ['visibility' => 'private', 'submission_token' => (string) Str::uuid(), 'language' => 'ps',
-                    'song_length' => 180, 'style' => $style, 'voice' => 'female', 'lyrics' => $words])->assertSessionHasNoErrors();
-                $job = GenerationJob::whereStatus('pending')->where('job_class', GenerateSongJob::class)->sole();
-                // Replay with identical instrument shuffling and history.
-                mt_srand(1);
-                app()->call([Queue::pushed(GenerateSongJob::class)->last(), 'handle']);
-                mt_srand();
-                $meta = $job->refresh()->request_metadata;
-                self::assertSame($key, $meta['style']);
-                self::assertSame($style === '', isset($meta['automatic']));
-                $pair[] = $meta['song_outbound_attempts'][0]['prompt'];
+            foreach (['new', 'approved'] as $version) {
+                app(\App\Services\SongControls::class)->save('ps_versions.'.$key, $version, 'new', auth()->id());
+                $pair = [];
+                foreach (['', $key] as $style) {
+                    $this->post(route('create.song'), ['visibility' => 'private', 'submission_token' => (string) Str::uuid(), 'language' => 'ps',
+                        'song_length' => 180, 'style' => $style, 'voice' => 'female', 'lyrics' => $words])->assertSessionHasNoErrors();
+                    $job = GenerationJob::whereStatus('pending')->where('job_class', GenerateSongJob::class)->sole();
+                    // Replay with identical instrument shuffling and history.
+                    mt_srand(1);
+                    app()->call([Queue::pushed(GenerateSongJob::class)->last(), 'handle']);
+                    mt_srand();
+                    $meta = $job->refresh()->request_metadata;
+                    self::assertSame($key, $meta['style']);
+                    self::assertSame($style === '', isset($meta['automatic']));
+                    $pair[] = $meta['song_outbound_attempts'][0]['prompt'];
+                }
+                self::assertTrue($pair[0] === $pair[1], $key);
+                foreach ([ManualMusic::PRONUNCIATION, ManualMusic::COMPOSE] as $instruction) {
+                    self::assertSame($version === 'new' ? 1 : 0, substr_count($pair[0], $instruction));
+                }
+                self::assertStringNotContainsString('Possible inspiration', $pair[0]);
+                $lyrics[$version] = explode("Lyrics:\n", $pair[0], 2)[1];
             }
-            self::assertTrue($pair[0] === $pair[1], $key);
+            self::assertTrue($lyrics['new'] === $lyrics['approved']);
         }
     }
 
@@ -116,7 +126,12 @@ class PashtoAutomaticTest extends TestCase
             self::assertTrue(isset($meta['pashto_singing'],$meta['pronunciation']), $style.' missing shared preparation');
             if (in_array($style, Automatic::SIMPLE, true)) {
                 $sent = $meta['song_outbound_attempts'][0]['prompt'];
-                self::assertTrue($sent === Automatic::minimal($style, 180, 'female', '', $meta['pashto_singing']['sung_lines']));
+                $words = $meta['pashto_singing']['sung_lines'];
+                $expected = Automatic::minimal($style, 180, 'female', '', $words);
+                if ($style === 'voice_only') {
+                    $expected = str_replace("\n\n".$words, "\n".ManualMusic::PRONUNCIATION."\n\n".$words, $expected);
+                }
+                self::assertTrue($sent === $expected);
                 self::assertStringContainsString("\n\n", $meta['pashto_singing']['sung_lines']);
                 self::assertArrayNotHasKey('music_library', $meta);
             }
@@ -269,7 +284,7 @@ class PashtoAutomaticTest extends TestCase
                 self::assertSame('Follow the meaning of the words.', $form);
                 self::assertSame('A man and a woman sing together.', $singer);
                 $expected = fn ($music) => str_replace('{GUESTS}', 'The guests clap along.', $music)
-                    ."\n$form\nSing only the written lines. End soon after the last line.\nAbout 60 seconds.\n$singer\n\nLyrics:\n$words";
+                    ."\n$form\nSing only the written lines. End soon after the last line.\nAbout 60 seconds.\n$singer\n".ManualMusic::PRONUNCIATION."\n\nLyrics:\n$words";
                 self::assertTrue($text === $expected($id ? $guided : $plain));
                 if ($i === 3) self::assertTrue(end($inputs) === $expected($plain));
                 $header = explode("\n\nLyrics:", $i === 3 ? end($inputs) : $text)[0];
@@ -335,8 +350,9 @@ class PashtoAutomaticTest extends TestCase
                         [$header, $body] = explode("\n\nLyrics:\n", $sent, 2);
                         self::assertTrue($body === $out['lyrics']);
                         self::assertTrue(ManualMusic::sent($meta) === $header);
-                        self::assertSame($style !== 'wedding_song', str_ends_with($header, ManualMusic::PRONUNCIATION));
-                        self::assertSame($style === 'wedding_song' ? 0 : 1, substr_count($header, ManualMusic::PRONUNCIATION));
+                        self::assertTrue(str_ends_with($header, ManualMusic::PRONUNCIATION));
+                        self::assertSame(1, substr_count($header, ManualMusic::PRONUNCIATION));
+                        self::assertSame($style === 'wedding_song' ? 0 : 1, substr_count($header, ManualMusic::COMPOSE));
                         $refrain = !$tappa && $words === $poems[2];
                         $expected = str_replace('{GUESTS}', $refrain ? "The guests clap and join in the poem's own refrain." : 'The guests clap along.', $music);
                         self::assertTrue(str_starts_with($header, $expected."\n"));
@@ -370,6 +386,98 @@ class PashtoAutomaticTest extends TestCase
             }
         }
         $this->get('/admin/jobs')->assertOk()->assertSee('<details data-performance>', false);
+    }
+
+    public function test_logari_uses_its_own_recordings(): void
+    {
+        $storage = storage_path();
+        $path = storage_path('framework/testing/'.Str::uuid());
+        app()->useStoragePath($path);
+        $library = app(\App\Services\MusicLibrary::class);
+        try {
+            $library->change(function (&$catalog) {
+                foreach (['a' => 'logari', 'b' => 'attan_wedding', 'c' => 'logari'] as $id => $style) {
+                    $catalog['pieces'][$id] = ['style' => $style, 'state' => 'approved', 'on' => true,
+                        'mode' => 'style', 'name' => $id, 'start' => 3, 'seconds' => 36];
+                }
+            });
+            foreach (['a', 'c', 'a'] as $id) {
+                self::assertSame($id, $library->choose('logari', true)['id']);
+            }
+        } finally {
+            app()->useStoragePath($storage);
+            \Illuminate\Support\Facades\File::deleteDirectory($path);
+        }
+    }
+
+    public function test_logari_uses_one_reading_and_respects_the_sound_description(): void
+    {
+        config(['ai.gemini.api_key' => 'synthetic']);
+        $reads = 0;
+        $sent = [];
+        Http::fake([
+            '*/v1beta/models/*' => function ($request) use (&$reads) {
+                if (isset($request['generationConfig']['responseSchema']['properties']['theme'])) $reads++;
+                $reading = ['moods' => ['joy'], 'theme' => 'joy'] + self::READING;
+                return Http::response(['candidates' => [['finishReason' => 'STOP', 'content' => [
+                    'parts' => [['text' => json_encode($reading)]],
+                ]]]]);
+            },
+            '*/v1beta/interactions' => function ($request) use (&$sent) {
+                $sent[] = $request['input'];
+                return Http::response([], 401);
+            },
+            '*' => Http::response([], 400),
+        ]);
+        foreach (['', 'Quiet flute'] as $i => $sound) {
+            $this->post(route('create.song'), [
+                'visibility' => 'private', 'submission_token' => (string) Str::uuid(),
+                'language' => 'ps', 'language_choice' => 'ps', 'song_length' => 180,
+                'style' => 'logari', 'voice' => 'male', 'lyrics' => self::WORDS, 'pronounce' => 1,
+                'creative_direction' => $sound,
+            ])->assertSessionHasNoErrors();
+            app()->call([Queue::pushed(GenerateSongJob::class)->last(), 'handle']);
+            self::assertTrue(str_starts_with($sent[$i], 'Traditional Logari song from Logar'));
+            self::assertSame(1 - $i, substr_count($sent[$i], 'Possible inspiration, if it suits the poem: singer and rubab take turns.'));
+            self::assertSame($i, substr_count($sent[$i], 'Quiet flute'));
+        }
+        self::assertSame(2, $reads);
+    }
+
+    public function test_logari_is_admin_only_and_inspiration_follows_the_reading(): void
+    {
+        $this->get(route('create'))->assertOk()->assertSee('Lively dance music from Logar');
+        $this->get(route('admin.library', ['section' => 'logari']))->assertOk()->assertSee('Logari');
+        self::assertNotContains('logari', Automatic::allowed());
+        self::assertNotContains('logari', Automatic::STYLES);
+        self::assertSame('logari', PromptService::styleForReuse('logari', auth()->user(), 'ps'));
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            app()->setLocale($locale);
+            $keys = array_keys(Automatic::options());
+            self::assertSame('logari', $keys[array_search('attan_wedding', $keys, true) + 1]);
+            foreach (['logari', 'logari_help', 'new_version', 'approved_version'] as $key) {
+                self::assertTrue(app('translator')->hasForLocale('automatic.'.$key, $locale));
+            }
+        }
+        $this->actingAs(User::factory()->create(['role' => 'user', 'is_active' => true]));
+        self::assertArrayNotHasKey('logari', Automatic::options());
+        self::assertTrue(PromptService::restrictedStyle('logari', auth()->user(), 'ps'));
+
+        $tie = ['moods' => ['story', 'joy']];
+        self::assertSame(0, Inspiration::choose('logari', $tie, null));
+        self::assertSame(1, Inspiration::choose('logari', $tie, 0));
+        self::assertSame(0, Inspiration::choose('logari', ['theme' => 'joy'], 0));
+        self::assertNull(Inspiration::choose('logari', ['theme' => 'loss'], 1));
+        foreach (ManualMusic::TEXT as $style => $plain) {
+            self::assertNull(Inspiration::choose($style, [], null));
+            foreach (['longing', 'joy', 'story', 'hope', 'love', 'pride', 'resolve', 'grief'] as $mood) {
+                $id = Inspiration::choose($style, ['moods' => [$mood]], null);
+                if ($id === null) continue;
+                $line = Inspiration::line($style, $id, true);
+                self::assertStringStartsWith('Possible inspiration, if it suits the poem: ', $line);
+                self::assertDoesNotMatchRegularExpression('/BPM|speed|pace|tempo/i', $line);
+            }
+        }
     }
 
     public function test_manual_poem_and_voice_rules(): void

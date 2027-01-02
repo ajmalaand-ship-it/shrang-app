@@ -40,6 +40,7 @@
         if ($code==='ps' && \App\Services\Pashto\Automatic::enabled(auth()->user())) {
             $v2Styles[$code]=\App\Services\Pashto\Automatic::options();
             $sentences['pashto_groups']=[];
+            if (isset($v2Styles[$code]['logari'])) $sentences['ps']['logari'] = __('automatic.logari_help');
             foreach (\App\Services\Pashto\Automatic::SIMPLE as $id) $sentences['ps'][$id]=__('automatic.'.$id.'_help');
         }
         foreach (array_keys($v2Styles[$code]) as $styleKey) {

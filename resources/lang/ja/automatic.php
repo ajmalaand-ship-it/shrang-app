@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'logari' => 'ロガリ',
+    'logari_help' => 'ルバーブ、ハルモニウム、ドールが響くロガール地方の軽快な舞曲。',
+    'new_version' => '新しいバージョン',
+    'approved_version' => '承認済みバージョン',
     'tappa_style' => '民謡調のタッパ',
     'modern_tappa_style' => '現代風のタッパ',
     'free_music' => "自由な音楽",

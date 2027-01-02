@@ -9,10 +9,11 @@ class ProtectedStudioTest extends TestCase
     public function test_owner_protected_style_sources_match_december_30(): void
     {
         // Baseline 75f18646. Runtime dictionary data is deliberately outside this lock.
+        // January 1: only the two owner-approved version builders changed.
         foreach ([
             'app/Services/Pashto/Qawwali.php'=>'34b2ea261271e0a00774e318fe066dfc97022a53587901710fd1f3caa01af07e',
-            'app/Services/Pashto/OpenMusic.php'=>'7154697f6cd28177554e5044a0e35088b7885653af4b42b701416bf7cd0c0cb8',
-            'app/Services/MusicGuide.php'=>'2a54e601dd2098ea5e8a2be5ce8087c56021c7c09dfcc9ab2227ec7419188fc7',
+            'app/Services/Pashto/OpenMusic.php'=>'a59cc58d2726cb483a9ac5926588c5967bd2e560d6cfaa70bf6bdd3a96f4f113',
+            'app/Services/MusicGuide.php'=>'faa88cd6c66d483701983783257205d9b1cd9241445eb61d4c0edd87e6912a61',
             'app/Services/MusicLibrary.php'=>'170675c9cd8e4796b1c0437fe7c2ba1769a21d60a523a86ce6903354f69df980',
             'app/Services/Pashto/SingingPipeline.php'=>'d5c5ab88518e1f26216ede35ca395826fbfc482b0a51c4d6eed29ac4b96aa757',
             'app/Services/Pashto/WordReadings.php'=>'3aa7e79cc7ca31378f55c270be1f60148efae3718e7bcd5532fe057868ff83b2',

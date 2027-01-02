@@ -11,6 +11,13 @@ final class SongControls
 {
     public const KEY = 'song_controls';
 
+    public const VERSIONS = ['modern_ghazal', 'modern_emotional'];
+
+    public function approved(string $style): bool
+    {
+        return ($this->values()['ps_versions'][$style] ?? 'new') === 'approved';
+    }
+
     public const LENGTHS = [30, 60, 180, 240, 300];
 
     public const PARTS = ['marks', 'dictionary', 'letters', 'endings'];

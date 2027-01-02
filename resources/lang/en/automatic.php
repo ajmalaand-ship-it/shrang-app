@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'logari' => 'Logari',
+    'logari_help' => 'Lively dance music from Logar with rubab, harmonium and dhol.',
+    'new_version' => 'New version',
+    'approved_version' => 'Approved version',
     'tappa_style' => 'Folk Tappa',
     'modern_tappa_style' => 'Modern Tappa',
     'free_music' => "Free music",

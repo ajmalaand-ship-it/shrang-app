@@ -89,7 +89,8 @@ final class MusicGuide
     }
 
     private const RECIPE = 'Traditional ghazal sung in Pashto. A short harmonium, soft tabla and rubab phrase leads into the matla. '
-        .'Calm and steady, singer and music together. Give repeats new melodies. Instruments answer between couplets. Sing only written lines. End soon after the last line.';
+        .'Calm and steady, singer and music together. Give repeats new melodies. Instruments answer between couplets.';
+    private const ENDING = 'Sing only written lines. End soon after the last line.';
 
     public static function captions(string $display, string $source, int $seconds): string
     {
@@ -112,11 +113,18 @@ final class MusicGuide
         return $lyrics;
     }
 
+    public static function newHeader(int $seconds, array $pick, string $voice): string
+    {
+        $singer = SoloVoice::classical($pick['lead'] ?? $voice, $pick['colour'] ?? 0);
+
+        return self::RECIPE."\n".Pashto\ManualMusic::COMPOSE."\n".self::ENDING."\nAbout $seconds seconds.\n$singer\n";
+    }
+
     public static function header(?string $mode, int $seconds, bool $classical, array $pick, string $voice): string
     {
         $lead = $pick['lead'] ?? $voice;
         if ($classical) {
-            return SoloVoice::classical($lead, $pick['colour'] ?? 0).' '.self::RECIPE." About $seconds seconds.\n";
+            return SoloVoice::classical($lead, $pick['colour'] ?? 0).' '.self::RECIPE.' '.self::ENDING." About $seconds seconds.\n";
         }
         $music = match ($mode) {
             'style' => "Create a new song of about $seconds seconds inspired by the groove and sound of this instrumental. Use a new structure following the supplied lyric sections.",

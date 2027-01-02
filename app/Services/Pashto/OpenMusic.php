@@ -154,7 +154,7 @@ final class OpenMusic
             ."Sing only the poem. The only other words allowed are the chosen calls. End soon after the last line.\nLyrics:\n".$plan['lyrics'];
     }
 
-    public static function prompt(array $plan, array $pick, string $voice, string $sound, int $seconds, bool $sample): string
+    public static function prompt(array $plan, array $pick, string $voice, string $sound, int $seconds, bool $sample, bool $newDirections = false): string
     {
         $singer = SoloVoice::classical($pick['lead'] ?? $voice, $pick['colour'] ?? 0);
         $singer = rtrim($singer, '.').(str_ends_with($singer, 'together.') ? '' : ' sings')." for about $seconds seconds.";
@@ -172,8 +172,13 @@ final class OpenMusic
         $music = 'Modern Pashto studio song'.($sample ? ' in the style of this music' : '').', sung in Pashto. '
             .($instruments ? '' : 'Choose what suits the poem from '.implode(', ', $pick['instrument_order']).', and let them take turns. ')
             .($strongDrums ? '' : 'Drums and bass stay soft under the voice and rise only when needed. ')
-            .'Singer and music together. Find the melody, repeats and breaks yourself. '
-            .'Sing only the written words. End soon after the last line.';
+            .'Singer and music together. Find the melody, repeats and breaks yourself.';
+        $ending = 'Sing only the written words. End soon after the last line.';
+        if ($newDirections) {
+            return $music."\n".ManualMusic::COMPOSE."\n".self::HINTS[$plan['form']]."\n".$ending."\n"
+                .$sound.$singer."\nLyrics:\n".$plan['lyrics'];
+        }
+        $music .= ' '.$ending;
 
         return $sound.$singer."\n"
             .$music."\n".self::HINTS[$plan['form']]."\nLyrics:\n".$plan['lyrics'];

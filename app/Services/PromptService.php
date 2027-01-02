@@ -19,6 +19,9 @@ class PromptService
 
     public static function restrictedStyle(mixed $style, ?User $user, mixed $language): bool
     {
+        if (is_string($style) && strcasecmp(trim($style), 'logari') === 0) {
+            return $style !== 'logari' || $language !== 'ps' || !$user?->isAdmin() || !OpenMusic::mangayLengths($user);
+        }
         if (in_array($style,Pashto\Automatic::SIMPLE,true)) return $language!=='ps' || !Pashto\Automatic::enabled($user);
         if ($language === 'ps' && is_string($style) && strcasecmp(trim($style), OpenMusic::QAWWALI) === 0) {
             return $style !== OpenMusic::QAWWALI || !Pashto\Qawwali::lengths($user);
@@ -33,7 +36,7 @@ class PromptService
     public static function styleForReuse(?string $style, ?User $user, ?string $language): string
     {
         if ($language==='ps' && Pashto\Automatic::enabled($user)) {
-            if ($style === 'tappa' && $user->isAdmin()) return $style;
+            if (in_array($style, ['tappa', 'logari'], true) && $user->isAdmin()) return $style;
             if (in_array($style,['slow_ghazal','fast_ghazal'],true)) return 'modern_ghazal';
             if (in_array($style,['romantic','sad_migration','love','sad'],true)) return '';
             if (in_array($style,Pashto\Automatic::SIMPLE,true)) return $style;
@@ -275,6 +278,7 @@ class PromptService
 
     public function styleTranslation(string $language, string $style): ?string
     {
+        if ($language === 'ps' && $style === 'logari') return 'automatic.logari';
         if ($language==='ps' && in_array($style,Pashto\Automatic::SIMPLE,true)) return 'automatic.'.$style;
         if ($language === 'ps' && $style === OpenMusic::MANGAY) return 'ui.music_style_labels.ps_sitar_mangay';
         if ($language === 'ps' && $style === OpenMusic::QAWWALI) return 'ui.music_style_labels.qawwali';
@@ -296,6 +300,7 @@ class PromptService
     {
         $options = ['' => __('ui.music_style_labels.ps_automatic')];
         $keys = self::PASHTO_CHOICES;
+        if ($mangay && !$forCreate) array_splice($keys, array_search('attan_wedding', $keys, true) + 1, 0, ['logari']);
         if ($mangay) array_splice($keys, array_search('rubab_tabla', $keys, true) + 1, 0, [OpenMusic::MANGAY]);
         foreach ($keys as $key) {
             $options[$key] = __($this->styleTranslation('ps', $key));

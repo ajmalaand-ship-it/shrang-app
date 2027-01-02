@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'logari' => 'لوغري',
+    'logari_help' => 'موسيقى رقص حيوية من لوغر مع الرباب والهارمونيوم والدهل.',
+    'new_version' => 'النسخة الجديدة',
+    'approved_version' => 'النسخة المعتمدة',
     'tappa_style' => 'التابا الشعبية',
     'modern_tappa_style' => 'التابا العصرية',
     'free_music' => "موسيقى حرة",

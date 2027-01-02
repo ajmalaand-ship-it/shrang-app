@@ -126,7 +126,7 @@ class AudioController extends Controller
                 throw ValidationException::withMessages(['credits'=>__('ui.pricing_live.changed')]);
             }
             if (!$isBedMusic && !$songLength) throw ValidationException::withMessages(['credits'=>__('ui.pricing_live.duration_unknown')]);
-            if (in_array($validated['style']??'',\App\Services\Pashto\Automatic::SIMPLE,true)
+            if (in_array($validated['style']??'', [...\App\Services\Pashto\Automatic::SIMPLE, 'logari'], true)
                 && ($language!=='ps' || !in_array($songLength,\App\Services\Pashto\OpenMusic::mangayLengths($user),true))) {
                 throw ValidationException::withMessages(['song_length'=>__('ui.create_v2.option_unavailable')]);
             }

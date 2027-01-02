@@ -45,6 +45,7 @@ final class Automatic
     {
         $keys = self::STYLES;
         $admin = auth()->user()?->isAdmin();
+        if ($admin) array_splice($keys, array_search('attan_wedding', $keys, true) + 1, 0, ['logari']);
         if ($admin) array_splice($keys, array_search('modern_tappa', $keys, true), 0, ['tappa']);
         array_unshift($keys, 'free_music');
         $keys[] = 'voice_only';

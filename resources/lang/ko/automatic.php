@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'logari' => '로가리',
+    'logari_help' => '루밥, 하모니움, 돌로 연주하는 로가르 지역의 활기찬 춤곡입니다.',
+    'new_version' => '새 버전',
+    'approved_version' => '승인된 버전',
     'tappa_style' => '민속 타파',
     'modern_tappa_style' => '현대 타파',
     'free_music' => "자유 음악",

@@ -65,6 +65,16 @@
         @else
             <p>{{ $audiences[$old] }} <small>{{ __('songs.fallback') }}</small></p>
         @endif
+        @if($four && $language === 'ps')
+            @foreach(SongControls::VERSIONS as $style)
+                <h3 id="version-{{ $style }}">{{ \App\Services\Pashto\Automatic::label($style) }}</h3>
+                <form class="row" method="post" action="{{ $url }}&key={{ $style }}" aria-labelledby="version-{{ $style }}">@csrf
+                    @foreach(['new', 'approved'] as $version)
+                        <button name="value" value="{{ $version }}" aria-pressed="{{ $songs->approved($style) === ($version === 'approved') ? 'true' : 'false' }}">{{ __('automatic.'.$version.'_version') }}</button>
+                    @endforeach
+                </form>
+            @endforeach
+        @endif
         @if(count($parts) > 1)
             <h3>{{ __('songs.help') }}</h3>
             @if(!$preset)<p>{{ __('songs.custom') }}</p>@endif

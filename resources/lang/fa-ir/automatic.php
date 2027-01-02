@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'logari' => 'لوگری',
+    'logari_help' => 'موسیقی شاد رقص از لوگر با رباب، هارمونیوم و دهل.',
+    'new_version' => 'نسخهٔ جدید',
+    'approved_version' => 'نسخهٔ تأییدشده',
     'tappa_style' => 'تپه‌های محلی',
     'modern_tappa_style' => 'تپه‌های مدرن',
     'free_music' => "موسیقی آزاد",

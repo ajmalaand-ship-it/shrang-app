@@ -83,6 +83,13 @@ final class PoemReading
                 $properties['stanzaLengths'] = ['type'=>'ARRAY','items'=>['type'=>'INTEGER']];
                 $instruction .= ' For stanzas give stanzaLengths in lines, excluding headings and blank lines. Identify the poem form even without blank lines: ghazal, stanza (charpara or nazm), tappa (including landai), or free if unclear.';
             }
+            $inspire = \Illuminate\Support\Facades\Context::getHidden('manual_inspiration', false);
+            if ($inspire) {
+                $moods = [...Automatic::FIELDS['feeling'], 'calm', 'warm', 'story', 'loneliness', 'memory',
+                    'tenderness', 'strong', 'dignity', 'resolve'];
+                $properties['moods'] = ['type' => 'ARRAY', 'items' => ['type' => 'STRING', 'enum' => $moods]];
+                $instruction .= ' From the poem alone give moods: up to two equally dominant feelings or storytelling qualities. Leave empty if neutral.';
+            }
             $extra = [];
             if ($allowed) {
                 $instruction = str_replace('Set grief true for sadness, pain, wounds or mourning regardless of theme. ', '', $instruction);
@@ -169,8 +176,12 @@ final class PoemReading
                 }
                 $result['equalFit']=($data['equalFit']??false)===true;
             }
-            if ($manualForm) {
-                \Illuminate\Support\Facades\Context::addHidden('manual_reading', array_intersect_key($result, array_flip(['form', 'stanzaLengths'])));
+            if ($manualForm || $inspire) {
+                $manual = array_intersect_key($result, array_flip(['form', 'stanzaLengths', 'theme', 'energy', 'grief']));
+                if ($inspire && is_array($data['moods'] ?? null)) {
+                    $manual['moods'] = array_slice(array_intersect($moods, $data['moods']), 0, 2);
+                }
+                \Illuminate\Support\Facades\Context::addHidden('manual_reading', $manual);
             }
             return $result;
         } catch (\Illuminate\Http\Client\ConnectionException $e) {

@@ -31,6 +31,17 @@ final class SongControlsTest extends TestCase
         $this->get(route('admin.ai.index'))->assertOk()->assertSee('Moved to Songs')->assertDontSee('intro_seconds');
         $save = fn ($key, $value) => $this->post($url, compact('key', 'value') + ['language' => 'ps', 'singer' => 'four'])->assertSessionHasNoErrors()->assertRedirect();
         $songs = app(SongControls::class);
+        $this->get($url)->assertSee('New version')->assertSee('Approved version');
+        $this->get($url.'?language=fa_af')->assertDontSee('Approved version');
+        foreach (SongControls::VERSIONS as $style) {
+            self::assertFalse($songs->approved($style));
+            $save($style, 'approved');
+            foreach (SongControls::VERSIONS as $other) {
+                self::assertSame($style === $other, $songs->approved($other));
+            }
+            $save($style, 'new');
+            self::assertFalse($songs->approved($style));
+        }
         self::assertNull($songs->intro(30));
         $save('intro.30', '0');
         self::assertSame(0, $songs->intro(30));
@@ -43,7 +54,7 @@ final class SongControlsTest extends TestCase
         self::assertNull($songs->profile('ps', false));
         $save('dictionary', '1');
         self::assertSame(['dictionary' => true], array_filter($songs->profile('ps', true)));
-        self::assertSame(4, AuditLog::where('action', 'ai.settings.updated')->count());
+        self::assertSame(8, AuditLog::where('action', 'ai.settings.updated')->count());
         $save('audience', 'everyone');
         self::assertFalse($songs->useFour('ps', 300, false, true));
         self::assertTrue($songs->useFour('ps', 300, true, false));

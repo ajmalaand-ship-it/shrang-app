@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'logari' => 'لوګري',
+    'logari_help' => 'د لوګر د نڅا مسته موسیقي له رباب، هارمونیې او ډول سره.',
+    'new_version' => 'نوې بڼه',
+    'approved_version' => 'منل شوې بڼه',
     'tappa_style' => 'ولسي ټپې',
     'modern_tappa_style' => 'نوې ټپې',
     'free_music' => "ازاده موسیقي",

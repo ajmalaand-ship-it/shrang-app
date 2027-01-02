@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'logari' => 'लोगरी',
+    'logari_help' => 'रबाब, हारमोनियम और ढोल के साथ लोगर का जोशीला नृत्य संगीत।',
+    'new_version' => 'नया संस्करण',
+    'approved_version' => 'स्वीकृत संस्करण',
     'tappa_style' => 'लोक टप्पा',
     'modern_tappa_style' => 'आधुनिक टप्पा',
     'free_music' => "स्वतंत्र संगीत",
